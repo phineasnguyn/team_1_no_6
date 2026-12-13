@@ -19,10 +19,10 @@ js('prettier/bin/prettier.cjs','--check','src')
 js('vitest/vitest.mjs','run')
 js('vite/bin/vite.js','build')
 if(full){
+ if(process.env.TEST_DB!=='isolated')throw Error('Use an isolated test stack, set TEST_DB=isolated')
  run(process.execPath,['tests/api/t2.mjs'])
  js('@playwright/test/cli.js','test')
  if(existsSync('final-api/shop/checkout.php')){
- if(process.env.TEST_DB!=='isolated')throw Error('Use an isolated test stack, set TEST_DB=isolated')
  for(const f of ['accounts','risk'])run(process.execPath,['tests/api/'+f+'.mjs'])
  }
 }

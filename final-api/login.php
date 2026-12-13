@@ -23,5 +23,9 @@ if ($who['role'] === 'user') {
     query('UPDATE users SET last_login=NOW() WHERE id=?', [$who['id']]);
 }
 resetSession();
-$_SESSION[$who['role']] = actor($who['role'], $who['id']) + ['role' => $who['role'],'login_at' => date('Y-m-d H:i')];
+$current = actor($who['role'], $who['id']);
+if (!$current || ($current['session_version'] ?? 0) !== ($who['session_version'] ?? 0)) {
+    throw new ApiException(403, 'Tài khoản đã thay đổi. Vui lòng đăng nhập lại.');
+}
+$_SESSION[$who['role']] = $current + ['role' => $who['role'],'login_at' => date('Y-m-d H:i')];
 ok(sessionInfo());

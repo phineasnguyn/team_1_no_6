@@ -17,7 +17,20 @@ async function load(page = 1) {
     error.value = e.message;
   }
 }
-onMounted(() => load());
+import { useRoute, useRouter } from 'vue-router';
+const route = useRoute(),
+  router = useRouter();
+onMounted(async () => {
+  await load();
+  if (route.query.id) {
+    try {
+      edit(await api(path + '?id=' + encodeURIComponent(route.query.id)));
+    } catch (e) {
+      notify(e.message);
+      router.replace(route.path);
+    }
+  }
+});
 function edit(item) {
   a.value = item ? { ...item } : { name: '', sort_order: 0, visible_flag: 1 };
   error.value = '';
@@ -82,7 +95,10 @@ async function remove(item) {
               <td>{{ it.sort_order }}</td>
               <td>{{ it.product_count }}</td>
               <td>{{ it.visible_flag ? 'Hiển thị' : 'Đang ẩn' }}</td>
-              <td><button class="plain" @click="remove(it)">Xóa</button></td>
+              <td>
+                <button class="plain" @click="$router.push({ query: { id: it.id } })">Sửa</button
+                ><button class="plain" @click="remove(it)">Xóa</button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -113,6 +129,7 @@ async function remove(item) {
           class="outline"
           @click="
             step--;
+            if (!step) $router.replace($route.path);
             error = '';
           "
         >
@@ -123,7 +140,14 @@ async function remove(item) {
     </form>
     <div v-else>
       <p>Đã lưu danh mục thành công.</p>
-      <button @click="step = 0">Về danh sách</button>
+      <button
+        @click="
+          step = 0;
+          $router.replace($route.path);
+        "
+      >
+        Về danh sách
+      </button>
     </div>
   </section>
 </template>

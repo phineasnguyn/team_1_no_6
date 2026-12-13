@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+const UPLOAD_DIR = __DIR__ . '/../../web/avatar/';
+function imageInput(bool $required, bool $preview): ?string
+{
+    $f = $_FILES['avatar'] ?? null;
+    if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) {
+        if ($required) {
+            invalid('avatar', 'Hãy chọn ảnh.');
+        }return null;
+    }
+    if ($f['error'] !== UPLOAD_ERR_OK || $f['size'] > 2 * 1024 * 1024) {
+        invalid('avatar', 'Ảnh tối đa 2 MB.');
+    }
+    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+    $mime = ['jpg' => 'image/jpeg','jpeg' => 'image/jpeg','png' => 'image/png','gif' => 'image/gif'][$ext] ?? '';
+    if (!$mime || mime_content_type($f['tmp_name']) !== $mime || (@getimagesize($f['tmp_name'])['mime'] ?? '') !== $mime) {
+        invalid('avatar', 'Chỉ nhận JPG, PNG hoặc GIF hợp lệ.');
+    }
+    if ($preview) {
+        return null;
+    }
+    $name = bin2hex(random_bytes(16)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], UPLOAD_DIR . $name)) {
+        throw new ApiException(500, 'Không thể lưu ảnh.');
+    }
+    return $name;
+}
+function removeImage(?string $file): void
+{
+    if ($file && preg_match('/^[a-f0-9]{32}\.(png|jpg|jpeg|gif)$/D', $file) && is_file(UPLOAD_DIR . $file)) {
+        unlink(UPLOAD_DIR . $file);
+    }
+}
+function preview(array $a): bool
+{
+    return in_array($a['preview'] ?? false, [true,'1','true'], true);
+}

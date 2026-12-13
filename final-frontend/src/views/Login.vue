@@ -11,7 +11,11 @@ async function submit() {
   busy.value = true;
   try {
     await api('login.php', a);
-    router.push(state.actor.role === 'user' && route.query.shop ? '/' : '/home');
+    router.push(
+      state.actor.role === 'user' && route.query.shop
+        ? { path: '/', query: JSON.parse(sessionStorage.getItem('filters') || '{}') }
+        : '/home',
+    );
   } catch (e) {
     error.value = e.message;
     a.password = '';
@@ -39,6 +43,10 @@ async function submit() {
       /></label>
       <p class="error" role="alert" v-if="error">{{ error }}</p>
       <button :disabled="busy">Đăng nhập</button>
+      <div class="heading">
+        <RouterLink to="/forgot">Quên mật khẩu?</RouterLink
+        ><RouterLink to="/register">Đăng ký ↗</RouterLink>
+      </div>
     </form>
   </div>
 </template>

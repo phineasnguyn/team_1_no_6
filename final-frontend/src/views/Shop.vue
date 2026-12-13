@@ -1,15 +1,41 @@
 <script setup>
+import ZoomPhoto from '../components/ZoomPhoto.vue';
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowDownRight } from '@lucide/vue';
-import { api, params, photo, price } from '../services/api';
+import { api, params, photo, price, state, notify } from '../services/api';
 import Pager from '../components/Pager.vue';
 const route = useRoute(),
   router = useRouter();
 const data = ref({ items: [] }),
   error = ref(''),
   busy = ref(false);
-const filters = reactive({ q: '', per_page: 10, ...route.query });
+import Filters from '../components/Filters.vue';
+const initial = { q: '', category_id: '', min: '', max: '', sort: '', per_page: 10 };
+const filters = reactive({ ...initial, ...route.query }),
+  qty = reactive({}),
+  adding = ref(false);
+function clear() {
+  Object.assign(filters, initial);
+  load();
+}
+async function add(p) {
+  if (!state.actor) {
+    sessionStorage.setItem('filters', JSON.stringify(filters));
+    return router.push('/login?shop=1');
+  }
+  adding.value = true;
+  try {
+    state.count = (
+      await api('shop/cart.php', { action: 'add', product_id: p.id, quantity: qty[p.id] ?? 1 })
+    ).count;
+    notify('Đã thêm ' + p.name + ' vào giỏ hàng');
+  } catch (e) {
+    notify(e.message);
+  } finally {
+    adding.value = false;
+  }
+}
 async function load(page = 1, scroll = true) {
   busy.value = true;
   error.value = '';
@@ -59,6 +85,7 @@ function browse() {
         /><button class="plain" aria-label="Tìm kiếm"><Search :size="19" /></button>
       </form>
     </div>
+    <Filters :model="filters" :categories="data.categories" @search="load()" @clear="clear" />
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="busy">Đang tải…</p>
     <p v-else-if="!data.items.length">
@@ -73,15 +100,29 @@ function browse() {
       </button>
     </p>
     <div class="grid">
-      <article v-for="p in data.items" :key="p.id">
+      <article v-for="(p, i) in data.items" :key="p.id">
         <div class="product">
-          <img :src="photo(p.avatar)" :alt="p.name" loading="lazy" /><span v-if="!p.quantity"
-            >Hết hàng</span
-          >
+          <ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /><span v-if="!p.quantity">Hết hàng</span>
         </div>
-        <small>{{ p.category }} · {{ p.quantity ? 'Còn ' + p.quantity : 'Hết hàng' }}</small>
+        <small
+          >{{ String(data.pagination.offset + i + 1).padStart(2, '0') }} · {{ p.category }} ·
+          {{ p.quantity ? 'Còn ' + p.quantity : 'Hết hàng' }}</small
+        >
         <h3>{{ p.name }}</h3>
         <div>{{ price(p.price) }}</div>
+        <form class="buy" v-if="state.actor?.role !== 'admin'" @submit.prevent="add(p)">
+          <input
+            type="number"
+            :aria-label="'Số lượng ' + p.name"
+            placeholder="1"
+            min="1"
+            :max="p.quantity"
+            :value="qty[p.id] ?? 1"
+            @input="qty[p.id] = $event.target.value"
+            :disabled="!p.quantity"
+            required
+          /><button class="outline" :disabled="adding || !p.quantity">Thêm vào giỏ</button>
+        </form>
       </article>
     </div>
     <Pager

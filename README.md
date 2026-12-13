@@ -2,6 +2,9 @@
 
 Đồ án Phát triển ứng dụng web. Xem [bảng mốc](docs/requirements/checkpoints.md), [kiến trúc](docs/architecture/overview.md) và [tiến độ](docs/progress.md).
 
+## Các mốc
+- T2 dùng main và tag checkpoint-t2.1. Bản T4 cần thêm database/03-orders.sql. [Nâng cấp](docs/architecture/upgrades.md) và [bằng chứng T4](docs/testing/t4.md).
+- Bật Mailpit để thử email, xem tại http://127.0.0.1:8025. Biến SMTP_HOST và SMTP_PORT của API phải trỏ tới máy nhận thử. Chạy full với TEST_DB=isolated trên dữ liệu mới dành riêng cho kiểm thử.
 ## Chạy cục bộ bằng Docker Compose
 Yêu cầu Docker Desktop Linux hoặc Docker Engine với Compose v2+. Từ gốc repo, sao chép .env.example thành .env và thay hai mật khẩu demo. Không commit .env.
 ```sh

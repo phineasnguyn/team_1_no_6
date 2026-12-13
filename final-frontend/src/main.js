@@ -7,7 +7,18 @@ import Categories from './views/Categories.vue';
 import Home from './views/Home.vue';
 import { state, api } from './services/api';
 import './style.css';
+import './details.css';
+import Account from './views/Account.vue';
+import Users from './views/Users.vue';
+import Products from './views/Products.vue';
+import Cart from './views/Cart.vue';
+import Orders from './views/Orders.vue';
 const routes = [
+  ...['register', 'activate', 'forgot'].map((name) => ({ path: '/' + name, component: Account })),
+  { path: '/cart', component: Cart, meta: { role: 'user' } },
+  { path: '/admin/products', component: Products, meta: { role: 'admin' } },
+  { path: '/admin/users', component: Users, meta: { role: 'admin' } },
+  { path: '/admin/orders', component: Orders, meta: { role: 'admin' } },
   { path: '/', component: Shop },
   { path: '/login', component: Login },
   { path: '/home', component: Home, meta: { role: 'member' } },
@@ -22,6 +33,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   try {
     await api('session.php');
+    state.count = state.actor?.role === 'user' ? (await api('shop/cart.php')).count : 0;
     if (
       to.meta.role &&
       (!state.actor || (to.meta.role !== 'member' && state.actor.role !== to.meta.role))

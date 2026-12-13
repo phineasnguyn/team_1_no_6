@@ -40,14 +40,14 @@ function sessionInfo(): array
 function boot(string $required = '', array $methods = ['GET']): array
 {
     $origin = getenv('APP_URL') ?: 'http://127.0.0.1:5173';
-    api_init(array_unique([$origin,'http://localhost:5173','http://127.0.0.1:5173','http://127.0.0.1:8000']));
+    api_init(array_unique([$origin,'http://localhost:5173','http://127.0.0.1:5173','http://127.0.0.1:8000','http://127.0.0.1:5174']));
     $method = require_method($methods);
     session_start(['use_strict_mode' => 1,'cookie_httponly' => 1,'cookie_samesite' => 'Lax','cookie_secure' => str_starts_with($origin, 'https://')]);
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
     $who = sessionInfo()['actor'];
     if ($who) {
         $fresh = actor($who['role'], $who['id']);
-        if (!$fresh) {
+        if (!$fresh || ($fresh['session_version'] ?? 0) !== ($who['session_version'] ?? 0)) {
             resetSession();
             $who = null;
         } else {

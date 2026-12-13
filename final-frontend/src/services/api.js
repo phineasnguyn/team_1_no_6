@@ -40,6 +40,11 @@ export async function api(path, body) {
   }
   return result.data;
 }
+export function formData(object) {
+  const data = new FormData();
+  for (const [k, v] of Object.entries(object)) if (v !== null && v !== undefined) data.append(k, v);
+  return data;
+}
 export function params(values) {
   return new URLSearchParams(
     Object.entries(values).filter(([, v]) => v !== '' && v !== undefined && v !== null),
