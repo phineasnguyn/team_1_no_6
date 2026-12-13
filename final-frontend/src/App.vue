@@ -1,0 +1,54 @@
+<script setup>
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { UserRound, LogOut, ChevronDown, ArrowUpRight } from '@lucide/vue';
+import { api, state, photo, notify } from './services/api';
+const router = useRouter();
+const menu = ref(false);
+async function logout() {
+  try {
+    await api('logout.php', {});
+    state.count = 0;
+    menu.value = false;
+    router.push('/login');
+  } catch (e) {
+    notify(e.message);
+  }
+}
+</script>
+<template>
+  <div @click="menu = false" class="shell">
+    <div class="ribbon">THE WINTER PRINCE <span>✳</span> HÀ NỘI &nbsp; • &nbsp; MÙA ĐÔNG 2026</div>
+    <header>
+      <nav>
+        <RouterLink to="/">Cửa hàng</RouterLink
+        ><RouterLink v-if="state.actor" to="/home">Trang chủ</RouterLink>
+      </nav>
+      <RouterLink class="logo" to="/">The Winter Prince</RouterLink>
+      <nav class="right">
+        <RouterLink class="line" to="/login" v-if="!state.actor"
+          ><UserRound :size="18" /> Đăng nhập</RouterLink
+        >
+        <div class="account" v-else>
+          <button class="plain" @click.stop="menu = !menu" :aria-expanded="menu">
+            <img v-if="state.actor.avatar" :src="photo(state.actor.avatar)" alt="" /><UserRound
+              v-else
+              :size="20"
+            />{{ state.actor.name }}<ChevronDown :size="15" />
+          </button>
+          <div class="dropdown" v-if="menu">
+            <small>Đăng nhập · {{ state.actor.login_at }}</small>
+            <RouterLink to="/home">Trang chủ</RouterLink>
+            <button class="plain" @click="logout"><LogOut :size="16" />Đăng xuất</button>
+          </div>
+        </div>
+      </nav>
+    </header>
+    <main><RouterView :key="$route.path" /></main>
+    <div class="toast" v-if="state.message" role="status">{{ state.message }}</div>
+    <footer>
+      <span class="logo">The Winter Prince</span><span>Hà Nội, Việt Nam &nbsp; / &nbsp; © 2026</span
+      ><RouterLink class="line" to="/">Cửa hàng <ArrowUpRight :size="16" /></RouterLink>
+    </footer>
+  </div>
+</template>

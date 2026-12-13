@@ -1,0 +1,5 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(login|logout|session|(?:shop|user|admin)/[a-z_]+)\.php$ - [END]
+RewriteRule ^web/(avatar|collection)/[a-z0-9]+\.(jpg|jpeg|png|gif)$ - [END]
+RewriteRule ^ - [F]

@@ -1,3 +1,18 @@
 # The Winter Prince · Team 1 · No6
 
 Đồ án Phát triển ứng dụng web. Xem [bảng mốc](docs/requirements/checkpoints.md), [kiến trúc](docs/architecture/overview.md) và [tiến độ](docs/progress.md).
+
+## Chạy cục bộ bằng Docker Compose
+Yêu cầu Docker Desktop Linux hoặc Docker Engine với Compose v2+. Từ gốc repo, sao chép .env.example thành .env và thay hai mật khẩu demo. Không commit .env.
+```sh
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+```
+Mở http://127.0.0.1:5173 sau khi Vite cài xong thư viện. Kiểm tra http://127.0.0.1:8000/session.php. Dừng bằng `docker compose down`. Không xóa volume. SQL trong database được chạy theo tên khi khởi tạo cơ sở dữ liệu mới. Với bản cũ, sao lưu và chỉ nhập script bổ sung theo mốc.
+- Admin mẫu `admin001` / `Admin123!`. User mẫu `user1@example.test` / `User123!`. Chỉ dùng trong môi trường học tập.
+- Demo khách tìm Ivory, đăng nhập user xem trang chủ, đăng xuất rồi vào admin tạo danh mục qua ba bước. Thử tên trùng, xóa danh mục có sản phẩm. Xem [kiểm thử T2](docs/testing/t2.md).
+- Trên máy có Node 26.14, chạy `npm ci` và `npx playwright install chromium` trong final-frontend. Từ gốc chạy `node scripts/check.mjs quick`, `node scripts/check.mjs full` trên môi trường thử độc lập và `node scripts/verify-checkpoint.mjs T2`. Biến LOCAL_PHP=1 chọn PHP cài trực tiếp.
+## Chạy trực tiếp
+Dùng PHP 8.6 với pdo_mysql, mbstring, fileinfo, openssl, Composer 2, MySQL 8.4 và Node 26.14. Tạo DB final_course utf8mb4, nhập lần lượt các tệp SQL theo thứ tự. Cấp tài khoản riêng SELECT/INSERT/UPDATE/DELETE. Đặt DB_HOST, DB_PORT, DB_NAME, DB_USER và DB_PASSWORD trong môi trường PHP. Trong final-api chạy `composer install` rồi `php -S 127.0.0.1:8000 router.php`. Ở terminal thứ hai vào final-frontend chạy `npm ci` và `npm run dev -- --host 127.0.0.1`. Dùng địa chỉ 127.0.0.1 nhất quán. Chỉ dùng máy chủ PHP CLI để phát triển.
+

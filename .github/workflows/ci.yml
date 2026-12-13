@@ -1,0 +1,31 @@
+name: Winter CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      TEST_DB: isolated
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.14.0
+      - name: Prepare isolated environment
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          docker compose up -d --build
+      - name: Install browser
+        working-directory: final-frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Wait for Vue and API
+        run: curl -fsS --retry 40 --retry-all-errors --retry-delay 3 http://127.0.0.1:5173/api/session.php -o /dev/null
+      - name: Verify project
+        run: node scripts/check.mjs full
+      - if: always()
+        run: docker compose down

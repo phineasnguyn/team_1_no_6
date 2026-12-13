@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 function db(): PDO
@@ -11,11 +12,11 @@ function db(): PDO
 
     // Update these settings for your local MySQL database.
     $config = [
-        'host' => '127.0.0.1',
-        'port' => 3306,
-        'name' => 'final_course',
-        'username' => 'root',
-        'password' => '',
+        'host' => getenv('DB_HOST') ?: '127.0.0.1',
+        'port' => (int) (getenv('DB_PORT') ?: 3306),
+        'name' => getenv('DB_NAME') ?: 'final_course',
+        'username' => getenv('DB_USER') ?: 'root',
+        'password' => getenv('DB_PASSWORD') ?: '',
     ];
     $dsn = sprintf(
         'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',

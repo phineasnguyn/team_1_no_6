@@ -1,0 +1,20 @@
+# Ảnh minh họa
+Ảnh mẫu từ [Unsplash](https://unsplash.com/license), dùng minh họa học tập. Mã nguồn ảnh theo tên tệp trong web/collection.
+
+- [19.jpg](https://images.unsplash.com/photo-1534215754734-18e55d13e346)
+- [22.jpg](https://images.unsplash.com/photo-1553062407-98eeb64c6a62)
+- [7.jpg](https://images.unsplash.com/photo-1542272604-787c3835535d)
+- [18.jpg](https://images.unsplash.com/photo-1523275335684-37898b6baf30)
+- [25.jpg](https://images.unsplash.com/photo-1506629082955-511b1aa562c8)
+- [26.jpg](https://images.unsplash.com/photo-1516762689617-e1cffcef479d)
+- [20.jpg](https://images.unsplash.com/photo-1511499767150-a48a237f0083)
+- [0.jpg](https://images.unsplash.com/photo-1539109136881-3be0616acf4b)
+- [17.jpg](https://images.unsplash.com/photo-1548036328-c9fa89d128fa)
+- [9.jpg](https://images.unsplash.com/photo-1576566588028-4147f3842f27)
+- [13.jpg](https://images.unsplash.com/photo-1539533018447-63fcce2678e3)
+- [16.jpg](https://images.unsplash.com/photo-1503342217505-b0a15ec3261c)
+- [21.jpg](https://images.unsplash.com/photo-1549298916-b41d501d3772)
+- [24.jpg](https://images.unsplash.com/photo-1618354691373-d851c5c3a990)
+- [12.jpg](https://images.unsplash.com/photo-1434389677669-e08b4cac3105)
+- [5.jpg](https://images.unsplash.com/photo-1551028719-00167b16eac5)
+- [14.jpg](https://images.unsplash.com/photo-1539533113208-f6df8cc8b543)

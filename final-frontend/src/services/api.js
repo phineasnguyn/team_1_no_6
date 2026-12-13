@@ -1,0 +1,47 @@
+import { reactive } from 'vue';
+export const state = reactive({ actor: null, csrf: '', message: '', count: 0 });
+let timer;
+export function notify(message) {
+  state.message = message;
+  clearTimeout(timer);
+  timer = setTimeout(() => (state.message = ''), 4200);
+}
+export const price = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
+export const photo = (name) =>
+  name ? '/api/web/' + (/^\d+\.jpg$/.test(name) ? 'collection/' : 'avatar/') + name : '';
+export async function api(path, body) {
+  const headers = { Accept: 'application/json' };
+  let opts = { headers, credentials: 'same-origin' };
+  if (body !== undefined) {
+    headers['X-CSRF-Token'] = state.csrf;
+    opts.method = 'POST';
+    if (body instanceof FormData) opts.body = body;
+    else {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+  }
+  const res = await fetch('/api/' + path, opts);
+  if (!res.headers.get('content-type')?.includes('application/json'))
+    throw Error('Máy chủ chưa sẵn sàng. Vui lòng thử lại.');
+  const result = await res.json();
+  if (!result.success) {
+    if (res.status === 401 && path !== 'login.php' && state.actor) {
+      state.actor = null;
+      state.count = 0;
+      location.hash = '/login';
+      await api('session.php');
+    }
+    throw Object.assign(Error(result.message), { errors: result.errors, code: res.status });
+  }
+  if (result.data?.csrf) {
+    state.actor = result.data.actor;
+    state.csrf = result.data.csrf;
+  }
+  return result.data;
+}
+export function params(values) {
+  return new URLSearchParams(
+    Object.entries(values).filter(([, v]) => v !== '' && v !== undefined && v !== null),
+  ).toString();
+}

@@ -1,0 +1,5 @@
+vendor
+web/avatar/*
+!web/avatar/.gitkeep
+*.log
+.env

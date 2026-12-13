@@ -1,2 +1,2 @@
 # Trạng thái
-13/12/2026 · SETUP thực hiện. Đã xác định 18 màn hình, clone repo, bảo toàn năm tệp starter. Mốc nộp tiếp theo T2. Đọc docs/plans/active/setup.md trước khi tiếp tục.
+13/12/2026 · T2-A01, B02, B03, C15 đã chạy trên máy. Xem [kết quả T2](testing/t2.md). Chỉ nộp main tại T2, kiểm tra CI và đường dẫn Git. Việc phát triển kế tiếp trên nhánh riêng là T4-A12.

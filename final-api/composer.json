@@ -1,0 +1,1 @@
+{"name":"team1/winter-prince","require":{"php":"^8.6","ext-pdo_mysql":"*","ext-mbstring":"*","ext-fileinfo":"*"},"require-dev":{"squizlabs/php_codesniffer":"^4.0"},"config":{"sort-packages":true}}
