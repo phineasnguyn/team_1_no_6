@@ -20,12 +20,12 @@ jobs:
         run: |
           cp .env.example .env
           docker compose config --quiet
-          docker compose up -d --build
       - name: Install browser
         working-directory: final-frontend
         run: |
           npm ci
           npx playwright install --with-deps chromium
+      - run: docker compose up -d --build
       - name: Wait for Vue and API
         run: curl -fsS --retry 40 --retry-all-errors --retry-delay 3 http://127.0.0.1:5173/api/session.php -o /dev/null
       - name: Verify project
