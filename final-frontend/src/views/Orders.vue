@@ -3,12 +3,16 @@ import { reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Pager from '../components/Pager.vue';
 import { api, notify, price, params } from '../services/api';
-const url = 'admin/order.php',
+const admin = useRoute().meta.role === 'admin';
+const url = admin ? 'admin/order.php' : 'shop/orders.php',
   route = useRoute(),
   router = useRouter();
 const labels = { 1: 'Mới đặt', 2: 'Đang giao', 3: 'Hoàn tất', 9: 'Đã hủy' };
 const f = reactive({ per_page: 10, page: 1 }),
-  statuses = ref(['1', '2']);
+  statuses = ref(admin ? ['1', '2'] : []);
+const chosen = ref(''),
+  reason = ref(''),
+  reasons = ['Đặt nhầm', 'Muốn đổi sản phẩm', 'Muốn đổi địa chỉ', 'Tìm được giá tốt hơn', 'Khác'];
 const data = ref({}),
   order = ref(null),
   err = ref(''),
@@ -24,7 +28,11 @@ async function load(page = f.page) {
     f.page = page;
     const id = route.query.id;
     const result = await api(
-      url + '?' + params(id ? { id } : { ...f, status: statuses.value.join(',') || 'all' }),
+      url +
+        '?' +
+        params(
+          id ? { id } : { ...f, status: (admin ? statuses.value.join(',') : chosen.value) || 'all' },
+        ),
     );
     if (request !== version) return;
     if (id) order.value = result;
@@ -47,18 +55,19 @@ watch(
 function open(action) {
   op.value = action;
   note.value = '';
+  reason.value = '';
   dialog.value.showModal();
 }
 async function change() {
   busy.value = true;
   try {
     const { id, status } = order.value;
-    const result = await api(url, {
+    const result = await api(admin ? url : 'shop/order_cancel.php', {
       id,
       status,
       action: op.value,
       note: note.value,
-      cancel_reason: note.value,
+      cancel_reason: admin ? note.value : reason.value === 'Khác' ? 'Khác: ' + note.value : reason.value,
     });
     notify(result.mail_sent ? 'Đã cập nhật đơn và gửi email.' : 'Đã cập nhật đơn. Chưa gửi được email.');
     await load();
@@ -78,8 +87,14 @@ async function change() {
     >
     <p v-if="err" class="error" role="alert">{{ err }}</p>
     <template v-if="!order"
-      ><h1>Đơn hàng</h1>
-      <form class="stack" @submit.prevent="load(1)">
+      ><h1>{{ admin ? 'Đơn hàng' : 'Đơn hàng của tôi' }}</h1>
+      <label v-if="!admin"
+        >Trạng thái<select v-model="chosen" @change="load(1)">
+          <option value="">Tất cả</option>
+          <option v-for="(label, k) in labels" :key="k" :value="k">{{ label }}</option>
+        </select></label
+      >
+      <form v-if="admin" class="stack" @submit.prevent="load(1)">
         <div class="filters">
           <input
             type="search"
@@ -103,8 +118,8 @@ async function change() {
             <tr>
               <th>Mã đơn</th>
               <th>Ngày đặt</th>
-              <th>Khách hàng</th>
-              <th>Người nhận</th>
+              <th v-if="admin">Khách hàng</th>
+              <th v-if="admin">Người nhận</th>
               <th>Số SP</th>
               <th>Tổng tiền</th>
               <th>Trạng thái</th>
@@ -117,8 +132,8 @@ async function change() {
                 <RouterLink :to="{ query: { id: o.id } }">{{ o.order_code }}</RouterLink>
               </td>
               <td>{{ o.created.slice(0, 16) }}</td>
-              <td>{{ o.name }}<br />{{ o.email }}</td>
-              <td>{{ o.receiver_name }}<br />{{ o.phone }}</td>
+              <td v-if="admin">{{ o.name }}<br />{{ o.email }}</td>
+              <td v-if="admin">{{ o.receiver_name }}<br />{{ o.phone }}</td>
               <td>{{ o.units }}</td>
               <td>{{ price(o.total_amount) }}</td>
               <td>
@@ -158,7 +173,7 @@ async function change() {
               <th>Đơn giá</th>
               <th>Số lượng</th>
               <th>Thành tiền</th>
-              <th>Tồn kho</th>
+              <th v-if="admin">Tồn kho</th>
             </tr>
           </thead>
           <tbody>
@@ -167,15 +182,15 @@ async function change() {
               <td>{{ price(p.price) }}</td>
               <td>{{ p.quantity }}</td>
               <td>{{ price(p.price * p.quantity) }}</td>
-              <td>{{ p.stock }}</td>
+              <td v-if="admin">{{ p.stock }}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="heading">
         <h2>{{ price(order.total_amount) }}</h2>
-        <div class="line" v-if="order.status <= 2">
-          <button @click="open('next')">
+        <div class="line" v-if="order.status === 1 || (admin && order.status === 2)">
+          <button v-if="admin" @click="open('next')">
             {{ order.status === 1 ? 'Xác nhận giao hàng' : 'Hoàn tất' }}</button><button
             class="outline"
             @click="open('cancel')"
@@ -192,9 +207,19 @@ async function change() {
       <dialog ref="dialog">
         <form @submit.prevent="change" class="stack">
           <h2>{{ op === 'cancel' ? 'Hủy đơn' : labels[order.status + 1] }}</h2>
-          <label
+          <label v-if="!admin"
+            >Lý do hủy<select required v-model="reason">
+              <option disabled value="">Chọn lý do</option>
+              <option v-for="r in reasons" :key="r">{{ r }}</option>
+            </select></label
+          >
+          <label v-if="admin || reason === 'Khác'"
             >{{ op === 'cancel' ? 'Lý do hủy' : 'Ghi chú'
-            }}<textarea v-model.trim="note" maxlength="255" :required="op === 'cancel'"></textarea>
+            }}<textarea
+              v-model.trim="note"
+              :maxlength="admin ? 255 : 249"
+              :required="op === 'cancel'"
+            ></textarea>
           </label>
           <div class="line">
             <button class="outline" type="button" @click="dialog.close()">Quay lại</button

@@ -43,6 +43,10 @@ async function logout() {
           <div class="dropdown" v-if="menu">
             <small>Đăng nhập · {{ state.actor.login_at }}</small>
             <RouterLink to="/home">Trang chủ</RouterLink>
+            <template v-if="state.actor.role === 'user'"
+              ><RouterLink to="/profile">My Profile · Hồ sơ</RouterLink
+              ><RouterLink to="/orders">Đơn hàng của tôi</RouterLink></template
+            >
             <button class="plain" @click="logout"><LogOut :size="16" />Đăng xuất</button>
           </div>
         </div>

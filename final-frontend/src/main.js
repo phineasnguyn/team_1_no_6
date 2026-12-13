@@ -13,7 +13,11 @@ import Users from './views/Users.vue';
 import Products from './views/Products.vue';
 import Cart from './views/Cart.vue';
 import Orders from './views/Orders.vue';
+import Profile from './views/Profile.vue';
 const routes = [
+  { path: '/admin/report', component: () => import('./views/Report.vue'), meta: { role: 'admin' } },
+  { path: '/orders', component: Orders, meta: { role: 'user' } },
+  { path: '/profile', component: Profile, meta: { role: 'user' } },
   ...['register', 'activate', 'forgot'].map((name) => ({ path: '/' + name, component: Account })),
   { path: '/cart', component: Cart, meta: { role: 'user' } },
   { path: '/admin/products', component: Products, meta: { role: 'admin' } },

@@ -23,6 +23,6 @@ if(full){
  run(process.execPath,['tests/api/t2.mjs'])
  js('@playwright/test/cli.js','test')
  if(existsSync('final-api/shop/checkout.php')){
- for(const f of ['accounts','risk'])run(process.execPath,['tests/api/'+f+'.mjs'])
+ for(const f of ['accounts','t5','risk'])run(process.execPath,['tests/api/'+f+'.mjs'])
  }
 }

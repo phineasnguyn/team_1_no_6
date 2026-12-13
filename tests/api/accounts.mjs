@@ -134,7 +134,21 @@ try {
   await login(await client(), fresh, false);
   await manage('unlock');
   await user('/shop/cart.php', undefined, false);
-  await login(await client(), fresh);
+  const profile=await client(), peer=await client()
+  await login(profile,fresh)
+  await login(peer,fresh)
+  const changed=await profile('/user/profile.php',{id:1,email:'ignored@example.test',name:'Thử hồ sơ'})
+  assert.equal(changed.data.actor.id,id)
+  assert.equal(changed.data.actor.email,email)
+  assert.equal(changed.data.actor.name,'Thử hồ sơ')
+  const modify={action:'password',current:fresh,password,confirm:password}
+  for(const diff of [{current:'bad'}, {confirm:'bad'}, {password:fresh,confirm:fresh}])await profile('/user/profile.php',{...modify,...diff},false)
+  const after=await profile('/user/profile.php',modify)
+  assert.notEqual(after.data.csrf,changed.data.csrf)
+  await profile('/shop/cart.php')
+  await peer('/shop/cart.php',undefined,false)
+  await login(await client(),fresh,false)
+  await login(await client(),password)
 } finally {
   if (id && (await account())?.id === id) {
     await admin('/admin/users.php', { id, action: 'delete' });
