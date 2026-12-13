@@ -1,0 +1,20 @@
+#!/bin/sh
+# winter-managed
+set -eu
+name=$(basename "$0")
+if [ -f ".githooks/$name" ] && [ -f scripts/gate.mjs ]; then
+  exec sh ".githooks/$name" "$@"
+fi
+echo "Winter: nhánh cũ chưa chứa bộ kiểm tra, chỉ áp dụng kiểm tra cơ bản." >&2
+case "$name" in
+  pre-commit) git diff --cached --check ;;
+  pre-push)
+    while read -r src oid dst previous; do
+      if [ "$dst" = refs/heads/main ] && [ "$src" != "(delete)" ]; then
+        if git cat-file -e "$oid:database/03-orders.sql" 2>/dev/null; then
+          echo "Winter: main đang ở T2. Kiểm tra lại mốc nộp." >&2
+          exit 1
+        fi
+      fi
+    done ;;
+esac

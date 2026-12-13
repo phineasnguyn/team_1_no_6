@@ -2,6 +2,9 @@
 
 Codex đọc AGENTS.md theo thư mục. Đặt các quy tắc ngắn dùng chung ở gốc repo và giữ tiêu chí dài trong docs. PLANS.md quy định nội dung của từng kế hoạch. Giữ kết quả chạy, phần chưa kiểm và bước tiếp theo trong docs/progress.md. Tham khảo [hướng dẫn AGENTS.md](https://developers.openai.com/codex/guides/agents-md/), [Agent Skills](https://developers.openai.com/codex/skills/) và [kế hoạch thực thi của OpenAI](https://cookbook.openai.com/articles/codex_exec_plans).
 
+## Bắt đầu phiên mới
+Mở thư mục team_1_no_6. Xem [cách kích hoạt và giới hạn của hook](quality-gates.md). Chạy `node scripts/task.mjs list` và `node scripts/task.mjs show MÃ` để đọc việc đang làm. Nếu được hỏi tiến độ, chỉ đọc và báo trạng thái. Nếu được giao sửa mã, dùng [PLANS.md](../../PLANS.md) để nhận việc, cập nhật nhật ký, kiểm tra và bàn giao. Phân công các agent trên cùng mã việc với phạm vi tệp riêng. Agent chính đối chiếu diff và đóng việc.
+
 ## Ba tình huống
 - `$implement-feature T5-A14` — giải thích vì sao ID lấy từ phiên, viết ca người dùng cố thay email, triển khai, thử và ghi cách kiểm tra.
 - `$review-feature T4-C17` — chỉ đọc, đối chiếu dữ liệu trước và sau khi có hai người mua chiếc cuối. Báo dòng có thể mất dữ liệu và đưa cách tái hiện.

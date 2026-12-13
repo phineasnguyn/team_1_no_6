@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+if [ -n "${LOCALAPPDATA:-}" ] && command -v cygpath >/dev/null 2>&1; then
+  tools="$(cygpath -u "$LOCALAPPDATA")/WinterPrinceTools"
+  if [ -x "$tools/node.exe" ] && [ -x "$tools/php-8.6.0-nts-Win32-vs18-x64/php.exe" ]; then
+    export PATH="$tools:$tools/php-8.6.0-nts-Win32-vs18-x64:$PATH"
+    export LOCAL_PHP=1
+  fi
+fi
+exec node scripts/gate.mjs "$@"

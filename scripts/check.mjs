@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+if (!["quick", "full"].includes(process.argv[2]))
+  throw Error("Specify quick or full");
 const full = process.argv[2] === "full";
 const native = process.env.LOCAL_PHP === "1";
 const frontend = resolve("final-frontend");
@@ -15,6 +17,8 @@ function php(...args) {
 }
 const js = (file, ...args) =>
   run(process.execPath, ["node_modules/" + file, ...args], frontend);
+run(process.execPath, ["scripts/task.mjs", "list"]);
+run(process.execPath, ["scripts/verify-checkpoint.mjs", "T5"]);
 php(
   "vendor/bin/phpcs",
   "--standard=PSR12",
@@ -50,6 +54,7 @@ if (full) {
           target.origin,
       );
   }
+  run(process.execPath, ["--test", "tests/workflow/gates.test.mjs"]);
   run(process.execPath, ["tests/api/t2.mjs"]);
   js("@playwright/test/cli.js", "test");
   if (existsSync("final-api/shop/checkout.php")) {

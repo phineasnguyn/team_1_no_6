@@ -3,6 +3,16 @@ Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 v
 
 [Bắt đầu trên máy Windows đã cài](docs/demo.md) · [Tiến độ](docs/progress.md) · [Checklist](docs/requirements/checkpoints.md) · [Báo cáo](docs/report.md) · [ERD](docs/architecture/overview.md) · [API](docs/architecture/api.md) · [Học cùng agent](docs/learning/agents.md)
 
+## Bắt đầu một phiên làm việc
+Đọc [quy trình Git và Codex](docs/learning/quality-gates.md), [quy ước](CONTRIBUTING.md) và [cách ghi kế hoạch](PLANS.md). Trên nhánh có bộ công cụ này, sau khi xem mã hook, chạy tại gốc repo với Node và Git.
+
+```sh
+node scripts/gate.mjs install
+node scripts/task.mjs list
+```
+
+Cài Git hook một lần cho mỗi bản clone. Để dùng thêm hook Codex, mở đúng thư mục repo rồi xem xét các lệnh trong Settings → Hooks hoặc `/hooks`. Các nhánh nộp cũ chưa chứa bộ công cụ này.
+
 ## Chạy bằng Docker Compose
 Dùng Docker Desktop với Linux containers hoặc Docker Engine và Compose v2. Tại gốc repo sao chép .env.example thành .env nếu chưa có. Thay DB_ROOT_PASSWORD và DB_PASSWORD. Không commit .env. Dừng dịch vụ cục bộ trùng cổng trước khi chạy.
 
@@ -44,4 +54,4 @@ node scripts/check.mjs full
 docker compose -p $project down
 Remove-Item Env:COMPOSE_PROJECT_NAME,Env:DB_NAME,Env:TEST_DB
 ```
-Chạy trong terminal riêng với cấu hình SMTP mặc định và mật khẩu DB thử. Bộ full từ T5 đối chiếu dấu hiệu môi trường thử qua PHP và Vite. Trên máy Windows chạy trực tiếp, đọc [thiết lập QA](docs/testing/windows.md). Xem bằng chứng theo [T2](docs/testing/t2.md), [T4](docs/testing/t4.md) và [T5](docs/testing/t5.md).
+Khi đóng việc có thay đổi rủi ro cao, thay dòng chạy full ở trên bằng `node scripts/task.mjs finish MÃ full` sau khi chuẩn bị [kế hoạch](PLANS.md) và stage mã. Chạy trong terminal riêng với cấu hình SMTP mặc định và mật khẩu DB thử. Bộ full từ T5 đối chiếu dấu hiệu môi trường thử qua PHP và Vite. Trên máy Windows chạy trực tiếp, đọc [thiết lập QA](docs/testing/windows.md). Xem bằng chứng theo [T2](docs/testing/t2.md), [T4](docs/testing/t4.md) và [T5](docs/testing/t5.md).

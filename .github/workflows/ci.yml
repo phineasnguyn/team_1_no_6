@@ -13,10 +13,19 @@ jobs:
       TEST_DB: isolated
       DB_NAME: winter_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26.14.0
+      - name: Check task scope, commits and submission stage
+        env:
+          GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GATE_HEAD: ${{ github.sha }}
+          GATE_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: node scripts/gate.mjs ci
       - name: Prepare isolated environment
         run: |
           cp .env.example .env
@@ -26,10 +35,11 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - run: docker compose up -d --build
+      - id: stack
+        run: docker compose up -d --build
       - name: Wait for Vue and API
         run: curl -fsS --retry 40 --retry-all-errors --retry-delay 3 http://127.0.0.1:5173/api/session.php -o /dev/null
       - name: Verify project
         run: node scripts/check.mjs full
-      - if: always()
+      - if: always() && steps.stack.outcome != 'skipped'
         run: docker compose down
