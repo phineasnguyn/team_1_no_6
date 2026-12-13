@@ -1,0 +1,2 @@
+# Install for a user with access to the dedicated Compose project. Replace the path before use.
+0 * * * * cd /opt/team_1_no_6 && /usr/bin/docker compose exec -T -u www-data api php batch/delete_inactive_users.php

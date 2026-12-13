@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+function lockUser(array $actor): void
+{
+    if (!row('SELECT id FROM users WHERE id=? AND status=1 AND session_version=? FOR UPDATE', [$actor['id'],$actor['session_version']])) {
+        throw new ApiException(403, 'Tài khoản đã thay đổi.');
+    }
+}
 function cartState(int $uid, bool $lock = false): array
 {
     $sql = 'SELECT c.product_id,c.quantity,p.avatar,p.name,p.price,p.quantity AS stock,g.visible_flag FROM carts c JOIN products p ON c.product_id=p.id JOIN categories g ON p.category_id=g.id WHERE c.user_id=? ORDER BY c.product_id';
@@ -12,22 +18,24 @@ function cartState(int $uid, bool $lock = false): array
     }
     return ['items' => $items,'total' => $total,'count' => array_sum(array_column($items, 'quantity'))];
 }
-function changeCart(int $uid, array $a): void
+function changeCart(array $who, array $a): void
 {
+    $uid = $who['id'];
     $pid = positive_integer($a['product_id'] ?? null, 'product_id');
     $action = $a['action'] ?? '';
     if ($action === 'delete') {
-        query('DELETE FROM carts WHERE user_id=? AND product_id=?', [$uid,$pid]);
+        transaction(function () use ($who, $uid, $pid) {
+            lockUser($who);
+            query('DELETE FROM carts WHERE user_id=? AND product_id=?', [$uid,$pid]);
+        });
         return;
     }
     if (!in_array($action, ['add','set'], true)) {
         throw new ApiException(422, 'Thao tác không hợp lệ.');
     }
     $qty = positive_integer($a['quantity'] ?? null, 'quantity');
-    transaction(function () use ($uid, $pid, $action, $qty) {
-        if (!row('SELECT id FROM users WHERE id=? AND status=1 FOR UPDATE', [$uid])) {
-            throw new ApiException(403, 'Tài khoản không hoạt động.');
-        }
+    transaction(function () use ($uid, $pid, $action, $qty, $who) {
+        lockUser($who);
         $p = row('SELECT p.quantity FROM products p JOIN categories c ON p.category_id=c.id WHERE p.id=? AND c.visible_flag=1 FOR UPDATE', [$pid]);
         if (!$p) {
             throw new ApiException(404, 'Sản phẩm không tồn tại.');

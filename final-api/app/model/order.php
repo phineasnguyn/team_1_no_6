@@ -22,9 +22,7 @@ function checkout(array $actor, array $a): array
     $address = shippingData($a);
     $preview = ($a['preview'] ?? false) === true;
     $order = transaction(function () use ($actor, $uid, $address, $preview, $a) {
-        if (!row('SELECT id FROM users WHERE id=? AND status=1 AND session_version=? FOR UPDATE', [$uid,$actor['session_version']])) {
-            throw new ApiException(403, 'Tài khoản đã thay đổi.');
-        }
+        lockUser($actor);
         $cart = cartState($uid, true);
         if (!$cart['items']) {
             throw new ApiException(409, 'Giỏ hàng đang trống.');
@@ -75,7 +73,7 @@ function checkout(array $actor, array $a): array
 function detail(int $id, array $actor, bool $lock = false): array
 {
     $admin = $actor['role'] === 'admin';
-    $order = row('SELECT o.*,u.name,u.email FROM orders o JOIN users u ON o.user_id=u.id WHERE o.id=?' . ($admin ? '' : ' AND o.user_id=?') . ($lock ? ' FOR UPDATE' : ''), $admin ? [$id] : [$id,$actor['id']]);
+    $order = row('SELECT o.*,u.name,u.email FROM orders o JOIN users u ON o.user_id=u.id WHERE o.id=?' . ($admin ? '' : ' AND o.user_id=?') . ($lock ? ' FOR UPDATE OF o' : ''), $admin ? [$id] : [$id,$actor['id']]);
     if (!$order) {
         throw new ApiException(404, 'Đơn hàng không tồn tại.');
     }
@@ -95,10 +93,16 @@ function changeOrder(array $actor, array $a): array
     $from = $admin ? numberField($a, 'status', 1, 2) : 1;
     $to = $cancel ? 9 : $from + 1;
     $note = field($a, $cancel ? 'cancel_reason' : 'note', 255, $cancel);
-    if (!$admin && !in_array($note, ['Đặt nhầm','Muốn đổi sản phẩm','Muốn đổi địa chỉ','Tìm được giá tốt hơn'], true) && !preg_match('/^Khác: \S/u', $note)) {
+    if (!$admin && !in_array($note, ['Đặt nhầm','Muốn đổi sản phẩm','Muốn đổi địa chỉ','Tìm được giá tốt hơn'], true) && $note !== 'Khác') {
         invalid('cancel_reason', 'Vui lòng chọn lý do hợp lệ.');
     }
+    if (!$admin && $note === 'Khác') {
+        $note = field($a, 'reason_detail', 255);
+    }
     $order = transaction(function () use ($id, $actor, $admin, $cancel, $from, $to, $note) {
+        if (!$admin) {
+            lockUser($actor);
+        }
         $order = detail($id, $actor, true);
         $sql = 'UPDATE orders SET status=?,cancel_reason=?,cancelled_by=? WHERE id=? AND status=?';
         $args = [$to,$cancel ? $note : null,$cancel ? ($admin ? 2 : 1) : null,$id,$from];

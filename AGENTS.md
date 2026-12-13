@@ -16,6 +16,10 @@
 - Ghi lịch sử, đổi trạng thái, trừ hoặc hoàn kho phải nguyên tử. Bổ sung ca hồi quy trước khi sửa lỗi nghiệp vụ.
 - Giữ bí mật, đề gốc, dữ liệu lớp và hội thoại ngoài repo. Không xóa volume, reset dữ liệu người dùng, vô hiệu test hoặc công khai demo. Chỉ push, nộp bài hay gửi thư ra ngoài khi được giao.
 
+## Quy trình tái sử dụng
+- Xem [cách chọn agent](docs/learning/agents.md) và .agents/skills. Dùng implement-feature để sửa tính năng, review-feature để rà chỉ đọc và verify-checkpoint trước bàn giao.
+- Đọc [hướng dẫn QA](docs/testing/windows.md) trước bộ full trên Windows. Vite dùng API_TARGET, test dùng API_URL và WEB_URL. Tách các URL này khỏi bản demo.
+
 ## Xác minh
 - Chạy node scripts/check.mjs quick và các test liên quan. Trước khi giao mốc chạy node scripts/check.mjs full rồi node scripts/verify-checkpoint.mjs với mốc cần kiểm tra.
 - Chạy test ghi dữ liệu trên CSDL thử riêng. Không chỉnh seed để né lỗi.

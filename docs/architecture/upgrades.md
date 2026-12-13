@@ -15,3 +15,6 @@ docker compose exec -T db sh -c 'mysql -uwinter -p"$MYSQL_PASSWORD" final_course
 docker compose up -d --build
 ```
 Trên Windows chạy trực tiếp, dùng lệnh SOURCE database/03-orders.sql trong mysql client đã chọn đúng DB. Xác minh đăng nhập, giỏ rỗng và tra đơn. Nếu cần phục hồi, giữ nguyên DB hiện tại để điều tra, chạy lại mã T2 với DB riêng đã phục hồi và ảnh đã sao lưu.
+
+## T4 sang T5
+T5 dùng lại schema 03. Không cần nhập thêm dữ liệu cho DB đang dùng. 04-history.sql chỉ dành cho DB demo hoặc kiểm thử vừa tạo, còn đúng các ID mẫu. Không chạy script này lần hai hoặc vào DB có đơn thật. Để tái hiện T2, dùng tag checkpoint-t2.1 và một DB riêng với 01–02.

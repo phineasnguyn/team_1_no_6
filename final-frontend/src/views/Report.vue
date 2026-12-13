@@ -1,4 +1,5 @@
 <script setup>
+import ReportChart from '../components/ReportChart.vue';
 import { ref, reactive, onMounted } from 'vue';
 import { api, params, price } from '../services/api';
 const f = reactive({}),
@@ -51,7 +52,11 @@ onMounted(load);
         >
       </div>
       <p>Doanh thu ghi nhận khi giao thành công. Số đơn tính theo ngày đặt.</p>
-      <details open>
+      <div class="pair">
+        <ReportChart :months="r.months" :values="r.revenue" revenue />
+        <ReportChart :months="r.months" :values="r.orders" />
+      </div>
+      <details>
         <summary>Số liệu theo tháng</summary>
         <div class="table">
           <table>

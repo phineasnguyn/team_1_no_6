@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { reactive, ref, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Pager from '../components/Pager.vue';
 import { api, notify, price, params } from '../services/api';
@@ -21,6 +21,11 @@ const dialog = ref(null),
   op = ref(''),
   note = ref('');
 let version = 0;
+let pendingCancel;
+function startCancel(id) {
+  pendingCancel = id;
+  router.push({ query: { id } });
+}
 async function load(page = f.page) {
   const request = ++version;
   err.value = '';
@@ -35,8 +40,14 @@ async function load(page = f.page) {
         ),
     );
     if (request !== version) return;
-    if (id) order.value = result;
-    else {
+    if (id) {
+      order.value = result;
+      if (pendingCancel === result.id && result.status === 1) {
+        await nextTick();
+        open('cancel');
+      }
+      pendingCancel = null;
+    } else {
       data.value = result;
       order.value = null;
     }
@@ -67,7 +78,8 @@ async function change() {
       status,
       action: op.value,
       note: note.value,
-      cancel_reason: admin ? note.value : reason.value === 'Khác' ? 'Khác: ' + note.value : reason.value,
+      cancel_reason: admin ? note.value : reason.value,
+      reason_detail: note.value,
     });
     notify(result.mail_sent ? 'Đã cập nhật đơn và gửi email.' : 'Đã cập nhật đơn. Chưa gửi được email.');
     await load();
@@ -139,7 +151,12 @@ async function change() {
               <td>
                 <span :class="'status s' + o.status">{{ labels[o.status] }}</span>
               </td>
-              <td><RouterLink :to="{ query: { id: o.id } }">Chi tiết ↗</RouterLink></td>
+              <td>
+                <RouterLink :to="{ query: { id: o.id } }">Chi tiết ↗</RouterLink
+                ><button v-if="!admin && o.status === 1" class="plain" @click="startCancel(o.id)">
+                  Hủy đơn
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -215,11 +232,7 @@ async function change() {
           >
           <label v-if="admin || reason === 'Khác'"
             >{{ op === 'cancel' ? 'Lý do hủy' : 'Ghi chú'
-            }}<textarea
-              v-model.trim="note"
-              :maxlength="admin ? 255 : 249"
-              :required="op === 'cancel'"
-            ></textarea>
+            }}<textarea v-model.trim="note" maxlength="255" :required="op === 'cancel'"></textarea>
           </label>
           <div class="line">
             <button class="outline" type="button" @click="dialog.close()">Quay lại</button

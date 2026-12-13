@@ -67,7 +67,7 @@ onMounted(() => load());
               {{ u.name }}<br /><small>{{ u.email }}</small>
             </td>
             <td>{{ labels[u.status] }}</td>
-            <td>{{ u.created }}</td>
+            <td>{{ u.created.slice(0, 16) }}</td>
             <td>
               <button class="plain" v-if="u.status" @click="act(u, u.status === 1 ? 'lock' : 'unlock')">
                 {{ u.status === 1 ? 'Khóa' : 'Mở khóa' }}

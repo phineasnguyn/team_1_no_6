@@ -8,4 +8,4 @@ require_once __DIR__ . '/../app/model/order.php';
 if ($method === 'POST') {
     ok(changeOrder($who, $a));
 }
-ok(isset($_GET['id']) ? detail(positive_integer($_GET['id'], 'id'), $who) : orders($who));
+ok(transaction(fn()=>isset($_GET['id']) ? detail(positive_integer($_GET['id'], 'id'), $who) : orders($who)));

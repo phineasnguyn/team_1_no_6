@@ -23,6 +23,9 @@
   background: #17283e;
   color: #f5ecdd;
 }
+.metrics > :first-child small {
+  color: #e2d9c8;
+}
 .metrics strong {
   display: block;
   font-size: clamp(17px, 1.5vw, 28px);
@@ -55,6 +58,10 @@ summary {
 .product .photo {
   width: 100%;
   height: 100%;
+}
+dialog {
+  margin: auto;
+  max-height: 90dvh;
 }
 .zoom {
   width: fit-content;
@@ -199,6 +206,9 @@ table a {
     background: #17283e;
     color: #f5ecdd;
   }
+  .metrics > :first-child small {
+    color: #e2d9c8;
+  }
   .metrics strong {
     display: block;
     font-size: clamp(17px, 1.5vw, 28px);
@@ -231,6 +241,10 @@ table a {
   .product .photo {
     width: 100%;
     height: 100%;
+  }
+  dialog {
+    margin: auto;
+    max-height: 90dvh;
   }
   .zoom {
     width: fit-content;

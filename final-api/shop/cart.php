@@ -6,6 +6,6 @@ require_once __DIR__ . '/../app/common/auth.php';
 require_once __DIR__ . '/../app/model/cart.php';
 [$method,$a,$who] = boot('user', ['GET','POST']);
 if ($method === 'POST') {
-    changeCart($who['id'], $a);
+    changeCart($who, $a);
 }
 ok(cartState($who['id']));

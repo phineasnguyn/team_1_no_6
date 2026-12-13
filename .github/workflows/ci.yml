@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 18
     env:
       TEST_DB: isolated
+      DB_NAME: winter_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

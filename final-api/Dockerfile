@@ -10,4 +10,4 @@ WORKDIR /var/www/html
 COPY composer.* ./
 RUN composer install --no-interaction --prefer-dist
 COPY . .
-RUN chown www-data:www-data web/avatar
+RUN mkdir -p batch/log && chown www-data:www-data web/avatar batch/log
