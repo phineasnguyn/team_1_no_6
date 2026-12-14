@@ -40,7 +40,16 @@ router.beforeEach(async (to) => {
     if (state.actor?.role === 'admin' && (to.name === 'login' || to.meta.role === 'user')) {
       return '/home';
     }
-    state.count = state.actor?.role === 'user' ? (await api('shop/cart.php')).count : 0;
+    state.count = 0;
+    if (state.actor?.role === 'user') {
+      try {
+        state.count = (await api('shop/cart.php')).count;
+      } catch (error) {
+        // A cart outage does not revoke a session verified by session.php.
+        if (error.code === 401 || !state.actor) throw error;
+        state.message = 'Chưa thể cập nhật số lượng trong giỏ hàng.';
+      }
+    }
     if (
       to.meta.role &&
       (!state.actor || (to.meta.role !== 'member' && state.actor.role !== to.meta.role))
