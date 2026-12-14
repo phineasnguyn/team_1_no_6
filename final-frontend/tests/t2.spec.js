@@ -358,3 +358,87 @@ test('B03 · search, count, cancel, protected products and page after deletion',
     for (const id of ids) await post({ action: 'delete', id });
   }
 });
+
+test('C15 · continuous numbering and product details across page sizes', async ({ page }, testInfo) => {
+  await page.goto('/');
+  const shop = page.locator('#shop');
+  const cards = shop.getByRole('article');
+  const response = await page.request.get('/api/shop/products.php?per_page=20');
+  expect(response.ok()).toBe(true);
+  const { data } = await response.json();
+  expect(data.items).toHaveLength(16);
+  await expect(shop.locator('sup')).toHaveText('16');
+  const checkPage = async (start, end) => {
+    const items = data.items.slice(start - 1, end);
+    await expect(cards.locator('h3')).toHaveText(items.map((p) => p.name));
+    await expect(cards.locator('small')).toHaveText(
+      items.map((p, i) => {
+        const stock = p.quantity ? 'Còn ' + p.quantity : 'Hết hàng';
+        return String(start + i).padStart(2, '0') + ' · ' + p.category + ' · ' + stock;
+      }),
+    );
+  };
+  await checkPage(1, 10);
+  await shop.getByRole('button', { name: 'Sau', exact: true }).click();
+  await checkPage(11, 16);
+  await expect(shop.locator('.pager span')).toHaveText('2 / 2');
+  await shop.screenshot({ path: testInfo.outputPath('catalog-page-2.png') });
+  await shop.getByLabel('Số dòng mỗi trang').selectOption('20');
+  await checkPage(1, 16);
+  await expect(shop.locator('.pager span')).toHaveText('1 / 1');
+  await expect(cards.locator('.product span')).toHaveText(['Hết hàng', 'Hết hàng']);
+  for (const [i, p] of data.items.entries()) {
+    const card = cards.nth(i);
+    await expect(card.getByText(p.price.toLocaleString('vi-VN') + ' ₫', { exact: true })).toBeVisible();
+    const img = card.getByRole('img', { name: p.name, exact: true });
+    await expect(img).toHaveAttribute('src', '/api/web/collection/' + p.avatar);
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate((image) => image.decode());
+  }
+});
+
+test('C15 · new searches reset the page and empty results offer recovery', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  const shop = page.locator('#shop');
+  const search = async (keyword) => {
+    await shop.getByLabel('Tìm sản phẩm').fill(keyword);
+    await shop.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+  };
+  const cards = shop.getByRole('article');
+  await shop.getByRole('button', { name: 'Sau', exact: true }).click();
+  await expect(cards).toHaveCount(6);
+  await search('Ivory');
+  await expect(cards.locator('h3')).toHaveText(['Áo len Ivory']);
+  await expect(cards.locator('small')).toHaveText(/^01 ·/);
+  await expect(shop.locator('.pager span')).toHaveText('1 / 1');
+  await search('Phom thoải mái');
+  await expect(shop.locator('sup')).toHaveText('16');
+  await expect(cards).toHaveCount(10);
+  await shop.getByRole('button', { name: 'Sau', exact: true }).click();
+  await expect(cards).toHaveCount(6);
+  await expect(cards.first().locator('small')).toHaveText(/^11 ·/);
+  await search('nội bộ');
+  await expect(shop.locator('sup')).toHaveText('0');
+  await expect(cards).toHaveCount(0);
+  await expect(shop.getByText('Không tìm thấy sản phẩm.')).toBeVisible();
+  await shop.screenshot({ path: testInfo.outputPath('catalog-empty.png') });
+  await shop.getByRole('button', { name: 'Xem lại' }).click();
+  await expect(shop.getByLabel('Tìm sản phẩm')).toHaveValue('');
+  await expect(cards).toHaveCount(10);
+  await expect(cards.first().locator('small')).toHaveText(/^01 ·/);
+});
+
+test('C15 · changing the keyword before clicking Next starts a new result set', async ({ page }) => {
+  await page.goto('/');
+  const shop = page.locator('#shop');
+  const next = shop.getByRole('button', { name: 'Sau', exact: true });
+  await expect(next).toBeEnabled();
+  await shop.getByLabel('Tìm sản phẩm').fill('Ivory');
+  await next.click();
+  await expect(shop.locator('sup')).toHaveText('1');
+  await expect(shop.locator('.pager span')).toHaveText('1 / 1');
+  await expect(shop.locator('article h3')).toHaveText(['Áo len Ivory']);
+  await expect(shop.locator('article small')).toHaveText(/^01 ·/);
+});

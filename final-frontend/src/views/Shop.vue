@@ -36,21 +36,29 @@ async function add(p) {
     adding.value = false;
   }
 }
+let appliedKeyword = filters.q;
+let latestRequest = 0;
 async function load(page = 1, scroll = true) {
+  const request = ++latestRequest;
+  const keyword = filters.q;
   busy.value = true;
   error.value = '';
   try {
-    filters.page = page;
+    // A pager click can also submit a newly typed keyword.
+    filters.page = keyword === appliedKeyword ? page : 1;
     const query = params(filters);
-    data.value = await api('shop/products.php?' + query);
+    const result = await api('shop/products.php?' + query);
+    if (request !== latestRequest) return;
+    appliedKeyword = keyword;
+    data.value = result;
     if (scroll) {
       await router.replace('/?' + query);
       document.getElementById('shop')?.scrollIntoView();
     }
   } catch (e) {
-    error.value = e.message;
+    if (request === latestRequest) error.value = e.message;
   } finally {
-    busy.value = false;
+    if (request === latestRequest) busy.value = false;
   }
 }
 onMounted(() => load(+filters.page || 1, false));
