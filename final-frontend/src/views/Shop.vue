@@ -1,6 +1,6 @@
 <script setup>
 import ZoomPhoto from '../components/ZoomPhoto.vue';
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowDownRight } from '@lucide/vue';
 import { api, params, photo, price, state, notify } from '../services/api';
@@ -45,15 +45,28 @@ async function load(page = 1, scroll = true) {
   error.value = '';
   try {
     // A pager click can also submit a newly typed keyword.
-    filters.page = keyword === appliedKeyword ? page : 1;
-    const query = params(filters);
-    const result = await api('shop/products.php?' + query);
+    const valid = !Array.isArray(page) && /^[1-9]\d*$/.test(page) && Number(page) <= 1000000;
+    const requested = valid && keyword === appliedKeyword ? Number(page) : 1;
+    // Reuse exactly the submitted filters even if the user is typing again.
+    const submitted = { ...filters, page: requested };
+    const fetchPage = () => api('shop/products.php?' + params(submitted));
+    let result = await fetchPage();
     if (request !== latestRequest) return;
+    if (requested > result.pagination.total_pages) {
+      submitted.page = result.pagination.total_pages;
+      result = await fetchPage();
+      if (request !== latestRequest) return;
+      if (submitted.page > result.pagination.total_pages) {
+        data.value = { items: [] };
+        throw Error('Danh sách vừa thay đổi. Vui lòng thử lại.');
+      }
+    }
     appliedKeyword = keyword;
+    filters.page = submitted.page;
     data.value = result;
-    if (scroll) {
-      await router.replace('/?' + query);
-      document.getElementById('shop')?.scrollIntoView();
+    if (scroll || !valid || submitted.page !== requested) {
+      await router.replace('/?' + params(submitted));
+      if (scroll && request === latestRequest) document.getElementById('shop')?.scrollIntoView();
     }
   } catch (e) {
     if (request === latestRequest) error.value = e.message;
@@ -61,7 +74,10 @@ async function load(page = 1, scroll = true) {
     if (request === latestRequest) busy.value = false;
   }
 }
-onMounted(() => load(+filters.page || 1, false));
+onMounted(() => load(filters.page, false));
+onBeforeUnmount(() => {
+  latestRequest++;
+});
 function browse() {
   document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
 }
