@@ -19,8 +19,12 @@ Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b
 
 Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/completed/OPS-002.md) đã hoàn thành. [Ba phần tự trình bày](learning/OPS-002.md) đều đạt. [T4-A12-1](plans/active/T4-A12-1.md) chờ đủ điều kiện gửi thư thử ra ngoài. Các mốc cũ giữ bằng chứng riêng.
 
+## Bản T2.2 chờ duyệt
+
+14/12/2026 · [OPS-006](testing/OPS-006.md) đã đẩy release/t2.2 tại 359a7e4. [Winter CI](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49250718996) đạt. T2-C15-2, sửa lỗi mạng, kiểm tra phiên, hướng dẫn README và kiểm tra chéo 10 commit đã xong. Chờ duyệt riêng trước khi cập nhật main và tạo tag.
+
 ## Việc sẵn sàng tiếp theo
-Trước khi phát hành T2, lập việc riêng để xử lý lỗi URL vượt trang, hướng dẫn TEST_DB và kiểm tra phát hành của nhánh cũ. [Biên bản ngày 14/12](testing/OPS-002.md) xác nhận dòng Git nhóm 1 và đối chiếu main, tag checkpoint-t2.1 tại ff0b094 với bản thử fix/t2-c15-1 tại 92ccdbb. Chưa xác nhận hạn T2 cụ thể.
+Các việc còn mở trong OPS-002 đã được xử lý trên nhánh ứng viên. [Biên bản ngày 14/12](testing/OPS-002.md) xác nhận dòng Git nhóm 1 và đối chiếu main, tag checkpoint-t2.1 tại ff0b094 với bản thử fix/t2-c15-1 tại 92ccdbb. Chưa xác nhận hạn T2 cụ thể.
 
 1. Khi có SMTP và địa chỉ nhận thử được cho phép, kiểm tra thư thực theo [hướng dẫn demo](demo.md). Ghi bằng chứng đã che địa chỉ và token. Nếu không có, giữ Mailpit và ghi rõ giới hạn.
 2. Docker Engine đã chạy lại. Khi cần kiểm thử ghi dữ liệu, dùng stack riêng mới tạo. Không xóa volume và không sửa DB đang dùng để chạy test.
@@ -40,3 +44,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 14/12/2026 · [T2-A01-3](plans/completed/T2-A01-3.md) · PASS full
 - 14/12/2026 · [T2-A01-4](plans/completed/T2-A01-4.md) · PASS full
 - 14/12/2026 · [T2-C15-4](plans/completed/T2-C15-4.md) · PASS quick
+- 14/12/2026 · [OPS-006](plans/completed/OPS-006.md) · PASS quick
