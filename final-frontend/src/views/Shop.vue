@@ -10,21 +10,29 @@ const data = ref({ items: [] }),
   error = ref(''),
   busy = ref(false);
 const filters = reactive({ q: '', per_page: 10, ...route.query });
+let appliedKeyword = filters.q;
+let latestRequest = 0;
 async function load(page = 1, scroll = true) {
+  const request = ++latestRequest;
+  const keyword = filters.q;
   busy.value = true;
   error.value = '';
   try {
-    filters.page = page;
+    // A pager click can also submit a newly typed keyword.
+    filters.page = keyword === appliedKeyword ? page : 1;
     const query = params(filters);
-    data.value = await api('shop/products.php?' + query);
+    const result = await api('shop/products.php?' + query);
+    if (request !== latestRequest) return;
+    appliedKeyword = keyword;
+    data.value = result;
     if (scroll) {
       await router.replace('/?' + query);
       document.getElementById('shop')?.scrollIntoView();
     }
   } catch (e) {
-    error.value = e.message;
+    if (request === latestRequest) error.value = e.message;
   } finally {
-    busy.value = false;
+    if (request === latestRequest) busy.value = false;
   }
 }
 onMounted(() => load(+filters.page || 1, false));
@@ -73,13 +81,16 @@ function browse() {
       </button>
     </p>
     <div class="grid">
-      <article v-for="p in data.items" :key="p.id">
+      <article v-for="(p, i) in data.items" :key="p.id">
         <div class="product">
           <img :src="photo(p.avatar)" :alt="p.name" loading="lazy" /><span v-if="!p.quantity"
             >Hết hàng</span
           >
         </div>
-        <small>{{ p.category }} · {{ p.quantity ? 'Còn ' + p.quantity : 'Hết hàng' }}</small>
+        <small
+          >{{ String(data.pagination.offset + i + 1).padStart(2, '0') }} · {{ p.category }} ·
+          {{ p.quantity ? 'Còn ' + p.quantity : 'Hết hàng' }}</small
+        >
         <h3>{{ p.name }}</h3>
         <div>{{ price(p.price) }}</div>
       </article>

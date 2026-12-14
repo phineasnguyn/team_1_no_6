@@ -12,6 +12,51 @@ async function call(url,body,status=200){
  return status === 200 ? data.data : data
 }
 await call('session.php')
+// C15: check the public catalog as a guest, before any sign-in.
+const products = "shop/products.php";
+const first = await call(products);
+const second = await call(products + "?page=2");
+const all = await call(products + "?per_page=20");
+assert.equal(first.pagination.per_page, 10);
+for (const [result, offset, count] of [
+  [first, 0, 10],
+  [second, 10, 6],
+  [all, 0, 16],
+]) {
+  assert.equal(result.pagination.total, 16);
+  assert.equal(result.pagination.offset, offset);
+  assert.equal(result.items.length, count);
+}
+const ids = (result) => result.items.map((item) => item.id);
+assert.deepEqual([...ids(first), ...ids(second)], ids(all));
+assert.deepEqual(
+  ids(all),
+  [...new Set(ids(all))].sort((a, b) => b - a),
+);
+assert.deepEqual(
+  all.items
+    .filter((item) => item.quantity === 0)
+    .map((item) => [item.name, item.price]),
+  [
+    ["Áo thun Original", 299000],
+    ["Đồng hồ Snow", 850000],
+  ],
+);
+const byName = await call(products + "?q=Ivory");
+assert.equal(byName.pagination.total, 1);
+assert.equal(byName.items[0].name, "Áo len Ivory");
+const byDescription = await call(
+  products + "?per_page=20&q=" + encodeURIComponent("Phom thoải mái"),
+);
+assert.deepEqual(ids(byDescription), ids(all));
+assert.equal(
+  (await call(products + "?q=" + encodeURIComponent("nội bộ"))).pagination
+    .total,
+  0,
+);
+console.log(
+  "PASS C15 · guest catalog, visible products, pagination, name, description and stock",
+);
 await call('admin/categories.php',undefined,401)
 const empty = { login: "Hãy nhập login id", password: "Hãy nhập password" };
 const short = {
