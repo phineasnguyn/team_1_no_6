@@ -88,18 +88,12 @@ function categoryList(): array
 {
     return listing('c.*,(SELECT COUNT(*) FROM products WHERE category_id=c.id) AS product_count', "FROM categories c WHERE c.name LIKE ? ESCAPE '!'", [pattern()], 'c.id DESC');
 }
-function saveCategory(array $a): array
+function categoryNameExists(string $name, int $id): bool
 {
-    $id = isset($a['id']) ? positive_integer($a['id'], 'id') : 0;
-    $name = field($a, 'name', 50);
-    $sort = numberField($a, 'sort_order', 0, 999);
-    $visible = numberField($a, 'visible_flag', 0, 1);
-    if (row('SELECT id FROM categories WHERE name=? AND id<>?', [$name,$id])) {
-        invalid('name', 'Tên danh mục đã tồn tại.');
-    }
-    if (($a['preview'] ?? false) === true) {
-        return ['preview' => true];
-    }
+    return row('SELECT id FROM categories WHERE name=? AND id<>?', [$name, $id]) !== null;
+}
+function saveCategory(string $name, int $sort, int $visible, int $id): array
+{
     if ($id) {
         if (!row('SELECT id FROM categories WHERE id=?', [$id])) {
             throw new ApiException(404, 'Không tìm thấy danh mục.');
@@ -112,8 +106,18 @@ function saveCategory(array $a): array
 }
 function deleteCategory(int $id): array
 {
-    if (query('DELETE FROM categories WHERE id=? AND NOT EXISTS (SELECT 1 FROM products WHERE category_id=?)', [$id,$id])->rowCount() === 0) {
-        throw new ApiException(409, 'Danh mục không tồn tại hoặc đang có sản phẩm.');
+    $deleted = query(
+        'DELETE FROM categories WHERE id=? AND NOT EXISTS (SELECT 1 FROM products WHERE category_id=?)',
+        [$id, $id]
+    );
+    if (!$deleted->rowCount()) {
+        if (!row('SELECT id FROM categories WHERE id=?', [$id])) {
+            throw new ApiException(404, 'Danh mục không tồn tại.');
+        }
+        throw new ApiException(
+            409,
+            'Danh mục đang có sản phẩm, không thể xóa. Hãy chuyển sản phẩm sang danh mục khác hoặc ẩn danh mục.'
+        );
     }
     return [];
 }

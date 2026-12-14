@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 test('T2 · public catalog and categories', async ({ page }) => {
+  expect(process.env.TEST_DB).toBe('isolated');
   await page.goto('/');
   await expect(page.locator('article')).toHaveCount(10);
   await expect(page.getByText('Áo khoác mẫu nội bộ')).toHaveCount(0);
@@ -13,9 +14,10 @@ test('T2 · public catalog and categories', async ({ page }) => {
   await page.getByText('Quản lý danh mục', { exact: false }).click();
   await page.getByText('+ Thêm danh mục').click();
   const name = 'QA ' + Date.now();
+  await page.getByLabel('Thứ tự hiển thị').fill('0');
   await page.getByLabel('Tên danh mục').fill(name);
   await page.getByRole('button', { name: 'Xác nhận' }).click();
-  await page.getByRole('button', { name: 'Lưu danh mục' }).click();
+  await page.getByRole('button', { name: 'Đăng ký' }).click();
   await page.getByText('Về danh sách').click();
   const row = page.getByRole('row').filter({ hasText: name });
   await expect(row).toBeVisible();
@@ -196,4 +198,163 @@ test('A01-2 · native rejection also reports whitespace in the other field', asy
     await expect(password).toHaveValue('');
   }
   expect(posts).toBe(0);
+});
+
+async function categoriesPage(page) {
+  await page.goto('/#/admin/categories');
+  await page.getByRole('button', { name: '+ Thêm danh mục' }).click();
+}
+
+test('B03 · field errors, read-only preview, two forms and completion', async ({
+  page,
+  context,
+}, testInfo) => {
+  expect(process.env.TEST_DB).toBe('isolated');
+  await signIn(page, true);
+  await categoriesPage(page);
+  const name = page.getByLabel('Tên danh mục', { exact: true });
+  const order = page.getByLabel('Thứ tự hiển thị', { exact: true });
+  const visible = page.getByRole('checkbox', { name: 'Hiển thị' });
+  const preview = page.getByRole('button', { name: 'Xác nhận', exact: true });
+  await expect(name).toHaveValue('');
+  await expect(order).toHaveValue('');
+  await expect(visible).toBeChecked();
+  await preview.click();
+  await expect(name).toHaveAccessibleDescription('Hãy nhập tên danh mục.');
+  await expect(order).toHaveAccessibleDescription('Hãy nhập thứ tự hiển thị.');
+  await name.fill('Á'.repeat(51));
+  await order.fill('1.5');
+  await visible.uncheck();
+  await preview.click();
+  await expect(name).toHaveAccessibleDescription('Không nhập quá 50 ký tự.');
+  await expect(order).toHaveAccessibleDescription('Thứ tự phải là số nguyên từ 0 đến 999.');
+  await expect(order).toHaveValue('1.5');
+  await name.fill('Đồ len');
+  await order.fill('999');
+  await preview.click();
+  await expect(name).toHaveAccessibleDescription('Tên danh mục đã tồn tại.');
+  await expect(visible).not.toBeChecked();
+  await page.screenshot({ path: testInfo.outputPath('category-error.png'), fullPage: true });
+  const title = 'Khăn mùa đông ' + Date.now();
+  await name.fill(title);
+  await page.screenshot({ path: testInfo.outputPath('category-input.png'), fullPage: true });
+  await preview.click();
+  const summary = page.locator('dl');
+  await expect(summary.locator('dd')).toHaveText([title, '999', 'Đang ẩn']);
+  await expect(page.locator('form input')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('category-preview.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Sửa lại' }).click();
+  await expect(name).toHaveValue(title);
+  await expect(order).toHaveValue('999');
+  await expect(visible).not.toBeChecked();
+  await preview.click();
+  await expect(summary).toBeVisible();
+  const other = await context.newPage();
+  await categoriesPage(other);
+  const otherName = other.getByLabel('Tên danh mục', { exact: true });
+  await otherName.fill(title);
+  await other.getByLabel('Thứ tự hiển thị').fill('0');
+  await other.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(other.locator('dl dd')).toHaveText([title, '0', 'Hiển thị']);
+  await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
+  await expect(page.getByText('Bạn đã đăng ký thành công danh mục.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Trở về trang chủ' })).toHaveAttribute('href', /#\/home$/);
+  await page.screenshot({ path: testInfo.outputPath('category-done.png'), fullPage: true });
+  await other.getByRole('button', { name: 'Đăng ký', exact: true }).click();
+  await expect(otherName).toHaveAccessibleDescription('Tên danh mục đã tồn tại.');
+  await expect(otherName).toHaveValue(title);
+  await expect(other.getByLabel('Thứ tự hiển thị')).toHaveValue('0');
+  await other.close();
+  await page.getByText('Về danh sách').click();
+  const row = page.getByRole('row').filter({ hasText: title });
+  await expect(row.locator('td').nth(4)).toHaveText('Đang ẩn');
+  page.once('dialog', (d) => d.accept());
+  await row.getByRole('button', { name: 'Xóa' }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test('B03 · search, count, cancel, protected products and page after deletion', async ({ page }) => {
+  expect(process.env.TEST_DB).toBe('isolated');
+  await signIn(page, true);
+  await page.goto('/#/admin/categories');
+  const search = async (q) => {
+    await page.getByLabel('Tên danh mục').fill(q);
+    await page.getByRole('button', { name: 'Tìm kiếm' }).click();
+  };
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(10);
+  await search('nội bộ');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.locator('td').nth(3)).toHaveText('1');
+  await expect(rows.locator('td').nth(4)).toHaveText('Đang ẩn');
+  page.once('dialog', (d) => d.accept());
+  await rows.getByRole('button', { name: 'Xóa' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Danh mục đang có sản phẩm, không thể xóa. Hãy chuyển sản phẩm sang danh mục khác hoặc ẩn danh mục.',
+  );
+  await expect(rows).toHaveCount(1);
+  const prefix = 'QA trang ' + Date.now();
+  await search(prefix);
+  await expect(page.getByText('0 danh mục', { exact: true })).toBeVisible();
+  const session = await page.request.get('/api/session.php');
+  const { data } = await session.json();
+  const post = async (body) => {
+    const res = await page.request.post('/api/admin/categories.php', {
+      data: body,
+      headers: { 'X-CSRF-Token': data.csrf },
+    });
+    expect(res.status()).toBe(200);
+    return (await res.json()).data;
+  };
+  const ids = [];
+  try {
+    for (let i = 0; i < 11; i++) {
+      const item = await post({ name: prefix + ' ' + i, sort_order: i, visible_flag: 1 });
+      ids.push(item.id);
+    }
+    await search(prefix);
+    await expect(page.getByText('11 danh mục', { exact: true })).toBeVisible();
+    await expect(rows).toHaveCount(10);
+    await expect(rows.first().locator('td').nth(1)).toHaveText(prefix + ' 10');
+    const size = page.getByLabel('Số dòng mỗi trang');
+    await size.selectOption('20');
+    await expect(rows).toHaveCount(11);
+    await size.selectOption('10');
+    await expect(rows).toHaveCount(10);
+    await page.getByRole('button', { name: 'Sau', exact: true }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.locator('td').first()).toHaveText('11');
+    await search('x'.repeat(101));
+    await expect(page.getByRole('alert')).toHaveText('Từ khóa tìm kiếm không được vượt quá 100 ký tự.');
+    await page.getByLabel('Tên danh mục').fill(prefix);
+    const remove = rows.getByRole('button', { name: 'Xóa' });
+    let prompt;
+    page.once('dialog', (d) => {
+      prompt = d.message();
+      return d.dismiss();
+    });
+    await remove.click();
+    expect(prompt).toBe('Bạn có chắc chắn muốn xóa danh mục ' + prefix + ' 0?');
+    await expect(rows).toHaveCount(1);
+    page.once('dialog', (d) => d.accept());
+    const response = page.waitForResponse(
+      (r) => r.url().endsWith('categories.php') && r.request().method() === 'POST',
+    );
+    await remove.click();
+    expect((await response).status()).toBe(200);
+    ids.shift();
+    await expect(rows).toHaveCount(10);
+    await expect(page.getByText('1 / 1', { exact: true })).toBeVisible();
+    await expect(page.getByText('10 danh mục', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Tên danh mục')).toHaveValue(prefix);
+
+    // Simulate a second tab deleting the newest row before this tab confirms.
+    await post({ action: 'delete', id: ids.pop() });
+    page.once('dialog', (d) => d.accept());
+    await rows.first().getByRole('button', { name: 'Xóa' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Danh mục không tồn tại.');
+    await expect(rows).toHaveCount(9);
+  } finally {
+    for (const id of ids) await post({ action: 'delete', id });
+  }
 });

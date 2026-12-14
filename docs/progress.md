@@ -11,12 +11,14 @@ Cập nhật 14/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chín
 Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Chưa xác nhận trọn BB vì thiếu thư đến hộp thư bên ngoài. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
 ## Bảng việc
-Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b094 và development/t5 c66fd97. [Kế hoạch hoàn thiện](plans/no6-completion.md) ưu tiên T2-A01-1 → T2-A01-2 → T2-B03-1 → T2-C15-1 trước OPS-002. Đã đóng [T2-A01-1](plans/completed/T2-A01-1.md) trên nhánh sửa riêng fix/t2-a01-1 tại ac4ab75 và đồng bộ vào development/t5. Xem [biên bản hai phiên bản](testing/T2-A01-1.md). Đã đóng [T2-A01-2](plans/completed/T2-A01-2.md) về lỗi tại từng ô đăng nhập trên fix/t2-a01-2 tại d19e978 và đồng bộ vào development/t5. Xem [kết quả kiểm thử và hướng dẫn tự thử](testing/T2-A01-2.md). main vẫn là bản nộp cũ. T2 còn hai việc trong kế hoạch.
+Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b094 và development/t5 c66fd97. [Kế hoạch hoàn thiện](plans/no6-completion.md) ưu tiên T2-A01-1 → T2-A01-2 → T2-B03-1 → T2-C15-1 trước OPS-002. Đã đóng [T2-A01-1](plans/completed/T2-A01-1.md) trên nhánh sửa riêng fix/t2-a01-1 tại ac4ab75 và đồng bộ vào development/t5. Xem [biên bản hai phiên bản](testing/T2-A01-1.md). Đã đóng [T2-A01-2](plans/completed/T2-A01-2.md) về lỗi tại từng ô đăng nhập trên fix/t2-a01-2 tại d19e978 và đồng bộ vào development/t5. Xem [kết quả kiểm thử và hướng dẫn tự thử](testing/T2-A01-2.md). main vẫn là bản nộp cũ.
+
+Đã đóng [T2-B03-1](plans/completed/T2-B03-1.md) trên fix/t2-b03-1 tại f574fad và đồng bộ vào development/t5. Xem [đối chiếu dữ liệu danh mục](testing/T2-B03-1.md). Còn một việc sửa T2 trước tổng duyệt.
 
 Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/active/OPS-002.md) sẵn sàng để diễn tập. [T4-A12-1](plans/active/T4-A12-1.md) chờ đủ điều kiện gửi thư thử ra ngoài. Các mốc cũ giữ bằng chứng riêng.
 
 ## Việc sẵn sàng tiếp theo
-Tiếp theo là [T2-B03-1](plans/active/T2-B03-1.md) về thêm và xóa danh mục, No2 và No3. Nếu main chưa ghép hai bản sửa đăng nhập, tiếp tục từ fix/t2-a01-2 tại d19e978 để giữ cả hai thay đổi.
+Tiếp theo là [T2-C15-1](plans/active/T2-C15-1.md) về số thứ tự và bộ lọc sản phẩm. Nếu main chưa ghép ba bản sửa, tiếp tục từ fix/t2-b03-1 tại f574fad để giữ cả đăng nhập và danh mục.
 
 1. Khi có SMTP và địa chỉ nhận thử được cho phép, kiểm tra thư thực theo [hướng dẫn demo](demo.md). Ghi bằng chứng đã che địa chỉ và token. Nếu không có, giữ Mailpit và ghi rõ giới hạn.
 2. Docker Engine đã chạy lại. Khi cần kiểm thử ghi dữ liệu, dùng stack riêng mới tạo. Không xóa volume và không sửa DB đang dùng để chạy test.
@@ -28,3 +30,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 14/12/2026 · [OPS-001](plans/completed/OPS-001.md) · PASS full
 - 14/12/2026 · [T2-A01-1](plans/completed/T2-A01-1.md) · PASS full
 - 14/12/2026 · [T2-A01-2](plans/completed/T2-A01-2.md) · PASS full
+- 14/12/2026 · [T2-B03-1](plans/completed/T2-B03-1.md) · PASS full
