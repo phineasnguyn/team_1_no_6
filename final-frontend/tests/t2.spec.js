@@ -94,3 +94,106 @@ for (const width of [1280, 390]) {
     });
   }
 }
+
+test('A01-2 · native constraints show both errors before any request', async ({ page }, testInfo) => {
+  await page.goto('/#/login');
+  const login = page.getByLabel('Email hoặc tên quản trị', { exact: true });
+  const password = page.getByLabel('Mật khẩu', { exact: true });
+  const submit = page.getByRole('button', { name: 'Đăng nhập' });
+  let posts = 0;
+  page.on('request', (r) => {
+    if (r.url().endsWith('/login.php')) posts++;
+  });
+  await submit.click();
+  await expect(login).toHaveAccessibleDescription('Hãy nhập login id');
+  await expect(password).toHaveAccessibleDescription('Hãy nhập password');
+  await expect(login).toBeFocused();
+  await expect(login).toHaveAttribute('aria-invalid', 'true');
+  await expect(password).toHaveAttribute('aria-invalid', 'true');
+  await login.pressSequentially('abc');
+  await expect(login).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(password).toHaveAccessibleDescription('Hãy nhập password');
+  await password.pressSequentially('12345');
+  await submit.click();
+  await expect(login).toHaveAccessibleDescription('Hãy nhập login id tối thiểu 4 ký tự');
+  await expect(password).toHaveAccessibleDescription('Hãy nhập mật khẩu tối thiểu 6 ký tự');
+  await expect(login).toHaveValue('abc');
+  await expect(password).toHaveValue('');
+  expect(posts).toBe(0);
+  await page.screenshot({ path: testInfo.outputPath('login-fields.png') });
+});
+
+test('A01-2 · server errors, retry and success on mobile', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/login');
+  const login = page.getByLabel('Email hoặc tên quản trị', { exact: true });
+  const password = page.getByLabel('Mật khẩu', { exact: true });
+  const submit = page.getByRole('button', { name: 'Đăng nhập' });
+  await login.fill('  abc  ');
+  await password.fill('      ');
+  const response = page.waitForResponse((r) => r.url().endsWith('/login.php'));
+  await submit.click();
+  expect((await response).status()).toBe(422);
+  await expect(login).toHaveAccessibleDescription('Hãy nhập login id tối thiểu 4 ký tự');
+  await expect(password).toHaveAccessibleDescription('Hãy nhập password');
+  await expect(password).toHaveValue('');
+  await expect(login).toHaveValue('  abc  ');
+  await page.screenshot({ path: testInfo.outputPath('login-mobile.png'), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await login.fill('user1@example.test');
+  await password.fill('Incorrect!');
+  await submit.click();
+  await expect(page.getByRole('alert')).toHaveText('Tài khoản hoặc mật khẩu không đúng.');
+  await expect(login).toHaveValue('user1@example.test');
+  await expect(password).toHaveValue('');
+  await expect(password).toBeFocused();
+  await expect(login).not.toHaveAttribute('aria-describedby');
+  await expect(password).not.toHaveAttribute('aria-describedby');
+  await password.fill('User123!');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await submit.click();
+  await expect(page).toHaveURL(/#\/home$/);
+});
+
+test('A01-2 · account notices stay separate from input errors', async ({ page }) => {
+  await page.goto('/#/login');
+  for (const [email, message] of [
+    ['pending@example.test', 'Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email.'],
+    ['locked@example.test', 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.'],
+  ]) {
+    await page.locator('[autocomplete=username]').fill(email);
+    const password = page.locator('[autocomplete=current-password]');
+    await password.fill('User123!');
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await expect(page.getByRole('alert')).toHaveText(message);
+    await expect(password).toHaveValue('');
+    await expect(page.locator('[aria-invalid=true]')).toHaveCount(0);
+  }
+});
+
+test('A01-2 · native rejection also reports whitespace in the other field', async ({ page }) => {
+  await page.goto('/#/login');
+  const login = page.getByLabel('Email hoặc tên quản trị', { exact: true });
+  const password = page.getByLabel('Mật khẩu', { exact: true });
+  let posts = 0;
+  page.on('request', (r) => {
+    if (r.url().endsWith('/login.php')) posts++;
+  });
+  for (const [id, pass, idError, passError] of [
+    ['    ', '12345', 'Hãy nhập login id', 'Hãy nhập mật khẩu tối thiểu 6 ký tự'],
+    ['  abc  ', '', 'Hãy nhập login id tối thiểu 4 ký tự', 'Hãy nhập password'],
+    ['abc', '      ', 'Hãy nhập login id tối thiểu 4 ký tự', 'Hãy nhập password'],
+    ['abcd', '12345', '', 'Hãy nhập mật khẩu tối thiểu 6 ký tự'],
+    ['abc', '123456', 'Hãy nhập login id tối thiểu 4 ký tự', ''],
+  ]) {
+    await login.press('ControlOrMeta+a');
+    await login.pressSequentially(id);
+    if (pass) await password.pressSequentially(pass);
+    await password.press('Enter');
+    await expect(login).toHaveAccessibleDescription(idError);
+    await expect(password).toHaveAccessibleDescription(passError);
+    await expect(idError ? login : password).toBeFocused();
+    await expect(password).toHaveValue('');
+  }
+  expect(posts).toBe(0);
+});
