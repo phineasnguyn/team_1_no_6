@@ -4,14 +4,14 @@ services:
     command: ["--default-time-zone=+07:00"]
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Copy .env.example and change passwords}
-      MYSQL_DATABASE: final_course
+      MYSQL_DATABASE: ${DB_NAME:-final_course}
       MYSQL_USER: winter
       MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
     volumes:
       - data:/var/lib/mysql
       - ./database:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uwinter -p\"$$MYSQL_PASSWORD\" final_course -e 'SELECT 1 FROM products LIMIT 1'"]
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uwinter -p\"$$MYSQL_PASSWORD\" ${DB_NAME:-final_course} -e 'SELECT 1 FROM products LIMIT 1'"]
       interval: 4s
       timeout: 4s
       retries: 40
@@ -21,10 +21,10 @@ services:
     environment:
       DB_HOST: db
       DB_USER: winter
-      DB_NAME: final_course
+      DB_NAME: ${DB_NAME:-final_course}
       DB_PASSWORD: ${DB_PASSWORD}
       APP_URL: ${APP_URL:-http://127.0.0.1:5173}
-    ports: ["127.0.0.1:8000:80"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:80"]
     volumes: ["avatars:/var/www/html/web/avatar"]
     depends_on:
       db:
@@ -38,7 +38,7 @@ services:
     environment:
       API_TARGET: http://api
     command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
-    ports: ["127.0.0.1:5173:5173"]
+    ports: ["127.0.0.1:${WEB_PORT:-5173}:5173"]
     depends_on: [api]
 volumes:
   data:
