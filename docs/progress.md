@@ -4,7 +4,7 @@ Cập nhật 14/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chín
 
 | Mốc | Nhánh và bằng chứng | Trạng thái |
 | --- | --- | --- |
-| T2 | main, ff0b094, checkpoint-t2.1. [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49131509194), [kiểm thử](testing/t2.md) | Đã đẩy GitHub. Tag checkpoint-t2 cũ có lỗi CI, dùng bản .1 |
+| T2 | main, 359a7e4, [checkpoint-t2.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t2.2). [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49252309300), [biên bản](testing/OPS-007.md) | Đã phát hành lên GitHub, chưa nộp Classroom |
 | T4 | development/t4, db99b37, checkpoint-t4. [Kiểm thử](testing/t4.md) | Cục bộ, chưa nộp |
 | T5 | development/t5, mã BB tại 859d5c9, bản mới nhất gồm NC và sửa sau review. [Kiểm thử](testing/t5.md) | Cục bộ, chưa nộp |
 
@@ -19,9 +19,9 @@ Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b
 
 Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/completed/OPS-002.md) đã hoàn thành. [Ba phần tự trình bày](learning/OPS-002.md) đều đạt. [T4-A12-1](plans/active/T4-A12-1.md) chờ đủ điều kiện gửi thư thử ra ngoài. Các mốc cũ giữ bằng chứng riêng.
 
-## Bản T2.2 chờ duyệt
+## Đã phát hành T2.2
 
-14/12/2026 · [OPS-006](testing/OPS-006.md) đã đẩy release/t2.2 tại 359a7e4. [Winter CI](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49250718996) đạt. T2-C15-2, sửa lỗi mạng, kiểm tra phiên, hướng dẫn README và kiểm tra chéo 10 commit đã xong. Chờ duyệt riêng trước khi cập nhật main và tạo tag.
+14/12/2026 · [Ứng viên OPS-006](testing/OPS-006.md) đã được duyệt. [OPS-007](testing/OPS-007.md) xác minh main, release/t2.2 và tag checkpoint-t2.2 cùng trỏ đến 359a7e4. Winter CI trên main đạt. Giữ nguyên checkpoint-t2.1 để đối chiếu.
 
 ## Việc sẵn sàng tiếp theo
 Các việc còn mở trong OPS-002 đã được xử lý trên nhánh ứng viên. [Biên bản ngày 14/12](testing/OPS-002.md) xác nhận dòng Git nhóm 1 và đối chiếu main, tag checkpoint-t2.1 tại ff0b094 với bản thử fix/t2-c15-1 tại 92ccdbb. Chưa xác nhận hạn T2 cụ thể.
@@ -45,3 +45,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 14/12/2026 · [T2-A01-4](plans/completed/T2-A01-4.md) · PASS full
 - 14/12/2026 · [T2-C15-4](plans/completed/T2-C15-4.md) · PASS quick
 - 14/12/2026 · [OPS-006](plans/completed/OPS-006.md) · PASS quick
+- 14/12/2026 · [OPS-007](plans/completed/OPS-007.md) · PASS quick
