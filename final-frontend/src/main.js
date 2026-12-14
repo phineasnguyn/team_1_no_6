@@ -47,7 +47,11 @@ router.beforeEach(async (to) => {
     )
       return '/login';
   } catch {
+    // Without a verified session, never mount a protected view.
+    state.actor = null;
+    state.count = 0;
     state.message = 'Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.';
+    if (to.meta.role) return '/login';
   }
 });
 createApp(App).use(router).mount('#app');
