@@ -33,7 +33,6 @@ async function load(page = 1, scroll = true) {
       result = await fetchPage();
       if (request !== latestRequest) return;
       if (submitted.page > result.pagination.total_pages) {
-        data.value = { items: [] };
         throw Error('Danh sách vừa thay đổi. Vui lòng thử lại.');
       }
     }
@@ -51,7 +50,11 @@ async function load(page = 1, scroll = true) {
       if (scroll && request === latestRequest) document.getElementById('shop')?.scrollIntoView();
     }
   } catch (e) {
-    if (request === latestRequest) error.value = e.message;
+    if (request === latestRequest) {
+      data.value = { items: [] };
+      error.value =
+        e instanceof TypeError ? 'Không thể tải sản phẩm. Hãy kiểm tra kết nối và thử lại.' : e.message;
+    }
   } finally {
     if (request === latestRequest) busy.value = false;
   }

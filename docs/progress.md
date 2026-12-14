@@ -7,3 +7,4 @@
 - 14/12/2026 · [T2-C15-1](plans/completed/T2-C15-1.md) · PASS full
 - 14/12/2026 · [T2-C15-2](plans/completed/T2-C15-2.md) · PASS full
 - 14/12/2026 · [T2-A01-3](plans/completed/T2-A01-3.md) · PASS full
+- 14/12/2026 · [T2-C15-4](plans/completed/T2-C15-4.md) · PASS quick

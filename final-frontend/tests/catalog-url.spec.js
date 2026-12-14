@@ -102,3 +102,23 @@ test('C15-2 same tab hash edits refresh filters without a duplicate request', as
   await expect(page.getByLabel('Số dòng mỗi trang')).toHaveValue('10');
   expect(requests).toBe(4);
 });
+
+test('C15-4 correction outage clears stale results and supports retry', async ({ page }) => {
+  await page.goto('/#/?per_page=20');
+  await expect(page.locator('#shop article')).toHaveCount(16);
+  await page.route(products, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('page') === '1') return route.abort('internetdisconnected');
+    return route.continue();
+  });
+  await page.goto('/#/?q=Ivory&page=99');
+  const shop = page.locator('#shop');
+  await expect(shop.getByRole('alert')).toBeVisible();
+  await expect(shop.locator('article')).toHaveCount(0);
+  await expect(shop.locator('.pager')).toHaveCount(0);
+  await expect(shop.getByRole('alert')).toContainText('kết nối');
+  await page.unroute(products);
+  await shop.locator('input[type=search]').press('Enter');
+  await expect(shop.locator('article h3')).toHaveText(['Áo len Ivory']);
+  await expect.poll(() => query(page).get('page')).toBe('1');
+});
