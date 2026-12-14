@@ -11,9 +11,13 @@ Cập nhật 14/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chín
 Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Chưa xác nhận trọn BB vì thiếu thư đến hộp thư bên ngoài. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
 ## Bảng việc
+Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b094 và development/t5 c66fd97. [Kế hoạch hoàn thiện](plans/no6-completion.md) ưu tiên T2-A01-1 → T2-A01-2 → T2-B03-1 → T2-C15-1 trước OPS-002. Bốn việc mới đều là todo. Đã chạy lại full riêng cho T2 và T5, còn sai lệch ngoài phạm vi các test sẵn có. Chưa sửa mã ứng dụng.
+
 Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/active/OPS-002.md) sẵn sàng để diễn tập. [T4-A12-1](plans/active/T4-A12-1.md) chờ đủ điều kiện gửi thư thử ra ngoài. Các mốc cũ giữ bằng chứng riêng.
 
 ## Việc sẵn sàng tiếp theo
+Ưu tiên [T2-A01-1](plans/active/T2-A01-1.md) trên nền main. Các việc có thể thực hiện khi đủ điều kiện gồm
+
 1. Khi có SMTP và địa chỉ nhận thử được cho phép, kiểm tra thư thực theo [hướng dẫn demo](demo.md). Ghi bằng chứng đã che địa chỉ và token. Nếu không có, giữ Mailpit và ghi rõ giới hạn.
 2. Docker Engine đã chạy lại. Khi cần kiểm thử ghi dữ liệu, dùng stack riêng mới tạo. Không xóa volume và không sửa DB đang dùng để chạy test.
 3. Đọc [báo cáo](report.md), diễn tập ca đặt và hủy, ôn [vấn đáp](learning/viva-questions.md). Kiểm tra lại hạn và tài liệu nộp với lớp trước khi công bố. Cron và demo ngoài mạng chưa bật.
