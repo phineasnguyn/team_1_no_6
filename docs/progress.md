@@ -2,3 +2,4 @@
 13/12/2026 · T2-A01, B02, B03, C15 đã chạy trên máy. Xem [kết quả T2](testing/t2.md). Chỉ nộp main tại T2, kiểm tra CI và đường dẫn Git. Việc phát triển kế tiếp trên nhánh riêng là T4-A12.
 - 14/12/2026 · [OPS-003](plans/completed/OPS-003.md) · PASS full
 - 14/12/2026 · [T2-A01-1](plans/completed/T2-A01-1.md) · PASS full
+- 14/12/2026 · [T2-A01-2](plans/completed/T2-A01-2.md) · PASS full

@@ -398,6 +398,17 @@ article h3 {
 .auth form {
   padding: 6vw;
 }
+.login-field {
+  display: grid;
+  gap: 7px;
+}
+.login-field [role='alert'] {
+  font-size: 14px;
+  color: #9d301f;
+}
+.login-field input[aria-invalid='true'] {
+  border-color: #b63f29;
+}
 .auth h1 {
   margin: 0 0 15px;
 }
