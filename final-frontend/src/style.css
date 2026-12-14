@@ -205,13 +205,31 @@ nav .line {
   color: #dfb98a;
   margin: 0 12px;
 }
+.shell {
+  min-height: 100vh;
+}
 .account {
   position: relative;
+  min-width: 0;
 }
-.account img {
+header .account > button.plain {
+  max-width: 100%;
+}
+.account-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.account .avatar {
+  flex: none;
   height: 32px;
   width: 32px;
-  border-radius: 100%;
+  border-radius: 50%;
+}
+.account .fallback {
+  padding: 5px;
+  background: #e6e8e7;
+  color: #64717b;
 }
 .dropdown {
   position: absolute;

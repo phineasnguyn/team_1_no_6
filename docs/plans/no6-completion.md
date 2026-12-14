@@ -2,13 +2,13 @@
 
 Ngày 14/12/2026 · Team 1 · [Bảng đối chiếu 18 màn hình](../testing/no6-audit.md)
 
-**Mục tiêu đầu tiên** là một bản T2 có thể trình diễn từ SQL mới, đăng nhập đúng vai trò, quản lý danh mục và tìm sản phẩm mẫu. Bốn việc dưới đây ở trạng thái todo. Chưa sửa ứng dụng, đổi mốc nộp hay đẩy mã. Mã vai trò A/B/C theo bảng phân công, một người có thể làm lần lượt.
+**Mục tiêu đầu tiên** là một bản T2 có thể trình diễn từ SQL mới, đăng nhập đúng vai trò, quản lý danh mục và tìm sản phẩm mẫu. Đã hoàn thành việc đầu trên fix/t2-a01-1 tại ac4ab75 và đồng bộ vào development/t5. Chưa ghép main hoặc đẩy mã. Tiếp tục từ bản T2 đã sửa, tránh làm mất thay đổi nếu main chưa cập nhật. Mã vai trò A/B/C theo bảng phân công, một người có thể làm lần lượt.
 
 ## 1. T2 • Thứ tự thực hiện
 
 | Thứ tự | Việc đề xuất | Bằng chứng phải có sau sửa |
 | --- | --- | --- |
-| 1 · A | [T2-A01-1](active/T2-A01-1.md) • chặn quay lại login khi admin có phiên, chuẩn hóa header | Video ngắn hoặc ảnh hai vai trò, đường dẫn sau tải lại và kết quả logout. |
+| 1 · A | [T2-A01-1](completed/T2-A01-1.md) · [Đã thử](../testing/T2-A01-1.md) • chặn quay lại login khi admin có phiên, chuẩn hóa header | Video ngắn hoặc ảnh hai vai trò, đường dẫn sau tải lại và kết quả logout. |
 | 2 · A | [T2-A01-2](active/T2-A01-2.md) • lỗi PHP và Vue theo từng trường | Ca 3/4 và 5/6 ký tự, trống, sai mật khẩu, hai trạng thái user, tên giữ nguyên và mật khẩu đã xóa. |
 | 3 · B | [T2-B03-1](active/T2-B03-1.md) • No2 và No3 cùng luồng danh mục | Ảnh ba bước, lỗi trùng tại ô, ẩn/hiện, dữ liệu trước/sau preview và xóa, hủy thao tác. |
 | 4 · C | [T2-C15-1](active/T2-C15-1.md) • STT và hồi quy danh sách | Đủ 1–16 qua 2 trang hoặc 1 trang 20 dòng, ảnh hàng hết và kết quả tìm theo mô tả. |
