@@ -3,3 +3,4 @@
 - 14/12/2026 · [OPS-003](plans/completed/OPS-003.md) · PASS full
 - 14/12/2026 · [T2-A01-1](plans/completed/T2-A01-1.md) · PASS full
 - 14/12/2026 · [T2-A01-2](plans/completed/T2-A01-2.md) · PASS full
+- 14/12/2026 · [T2-B03-1](plans/completed/T2-B03-1.md) · PASS full

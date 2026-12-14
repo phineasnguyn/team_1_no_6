@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+if (process.env.TEST_DB !== "isolated")
+  throw Error("Use an isolated database for category tests");
 const base=process.env.API_URL||'http://127.0.0.1:8000'
 let cookie='',csrf
 async function call(url,body,status=200){
@@ -70,3 +72,71 @@ await call('admin/categories.php',{name:'Đồ len',sort_order:0,visible_flag:1}
 await call('admin/categories.php',{id:1,action:'delete'},409)
 assert.equal((await call('shop/products.php?q='+encodeURIComponent('nội bộ'))).items.length,0)
 console.log('PASS T2 · sessions, restrictions, duplicate name, hidden category, pagination')
+
+const categories = "admin/categories.php";
+const draft = { name: "QA khăn " + Date.now(), sort_order: 0, visible_flag: 1 };
+const orderError = "Thứ tự phải là số nguyên từ 0 đến 999.";
+for (const [changes, errors] of [
+  [
+    { name: "   ", sort_order: "" },
+    { name: "Hãy nhập tên danh mục.", sort_order: "Hãy nhập thứ tự hiển thị." },
+  ],
+  [{ name: "Á".repeat(51) }, { name: "Không nhập quá 50 ký tự." }],
+  [{ name: " Đồ len " }, { name: "Tên danh mục đã tồn tại." }],
+  ...[-1, 1.2, 1000].map((sort_order) => [
+    { sort_order },
+    { sort_order: orderError },
+  ]),
+]) {
+  const result = await call(
+    categories,
+    { ...draft, ...changes, preview: true },
+    422,
+  );
+  assert.deepEqual(result.errors, errors);
+}
+const findCategory = (q) => call(categories + "?q=" + encodeURIComponent(q));
+const maxName = draft.name.padEnd(50, "ế");
+const hidden = { name: maxName, sort_order: 999, visible_flag: 0 };
+for (const input of [draft, hidden]) {
+  assert.equal(
+    (await call(categories, { ...input, preview: true })).preview,
+    true,
+  );
+  assert.equal((await findCategory(input.name)).pagination.total, 0);
+  const { id } = await call(categories, input);
+  try {
+    const { items, pagination } = await findCategory(input.name);
+    assert.equal(pagination.total, 1);
+    assert.deepEqual(
+      items.map(({ name, sort_order, visible_flag }) => ({
+        name,
+        sort_order,
+        visible_flag,
+      })),
+      [input],
+    );
+    const duplicate = await call(categories, input, 422);
+    assert.equal(duplicate.errors.name, "Tên danh mục đã tồn tại.");
+    assert.equal((await findCategory(input.name)).pagination.total, 1);
+  } finally {
+    await call(categories, { action: "delete", id });
+  }
+  assert.equal((await findCategory(input.name)).pagination.total, 0);
+}
+const internal = (await findCategory("nội bộ")).items[0];
+assert.equal(internal.visible_flag, 0);
+assert.equal(internal.product_count, 1);
+const conflict = await call(
+  categories,
+  { id: internal.id, action: "delete" },
+  409,
+);
+assert.equal(
+  conflict.message,
+  "Danh mục đang có sản phẩm, không thể xóa. Hãy chuyển sản phẩm sang danh mục khác hoặc ẩn danh mục.",
+);
+assert.deepEqual((await findCategory("nội bộ")).items, [internal]);
+console.log(
+  "PASS B03 · fields, preview, visible 0, hidden 999, duplicate, deletion and protected products",
+);
