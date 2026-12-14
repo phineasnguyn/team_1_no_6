@@ -4,7 +4,7 @@ import { state } from '../services/api';
 <template>
   <section class="wrap" v-if="state.actor">
     <p class="kicker">{{ state.actor.role === 'admin' ? 'Quản trị cửa hàng' : 'Tài khoản của bạn' }}</p>
-    <h1>Xin chào, {{ state.actor.name }}</h1>
+    <h1>Xin chào</h1>
     <div class="tiles">
       <template v-if="state.actor.role === 'admin'"
         ><RouterLink to="/admin/categories">Quản lý danh mục ↗</RouterLink></template
