@@ -91,3 +91,22 @@ test('C15-2 keep advanced filters on correction', async ({ page }) => {
   for (const [key, value] of Object.entries({ q: 'Ivory', min: '0', max: '99999999', sort: 'asc' }))
     expect(query(page).get(key)).toBe(value);
 });
+
+test('C15-2 same tab hash edits refresh filters without a duplicate request', async ({ page }) => {
+  let requests = 0;
+  page.on('request', (r) => {
+    if (r.url().includes('/api/shop/products.php?')) requests++;
+  });
+  await page.goto('/#/?page=2');
+  await expect(page.locator('#shop .pager span')).toHaveText('2 / 2');
+  await page.goto('/#/?q=Ivory&per_page=20&page=888');
+  await expect(page.locator('#shop article h3')).toHaveText(['Áo len Ivory']);
+  await expect.poll(() => query(page).get('page')).toBe('1');
+  await expect(page.locator('#shop input[type=search]')).toHaveValue('Ivory');
+  await expect(page.getByLabel('Số dòng mỗi trang')).toHaveValue('20');
+  await page.goto('/#/?page=2');
+  await expect(page.locator('#shop article')).toHaveCount(6);
+  await expect(page.locator('#shop input[type=search]')).toHaveValue('');
+  await expect(page.getByLabel('Số dòng mỗi trang')).toHaveValue('10');
+  expect(requests).toBe(4);
+});

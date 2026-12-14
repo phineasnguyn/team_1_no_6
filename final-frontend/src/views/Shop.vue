@@ -1,6 +1,6 @@
 <script setup>
 import ZoomPhoto from '../components/ZoomPhoto.vue';
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowDownRight } from '@lucide/vue';
 import { api, params, photo, price, state, notify } from '../services/api';
@@ -38,6 +38,7 @@ async function add(p) {
 }
 let appliedKeyword = filters.q;
 let latestRequest = 0;
+let internalUrl;
 async function load(page = 1, scroll = true) {
   const request = ++latestRequest;
   const keyword = filters.q;
@@ -65,7 +66,13 @@ async function load(page = 1, scroll = true) {
     filters.page = submitted.page;
     data.value = result;
     if (scroll || !valid || submitted.page !== requested) {
-      await router.replace('/?' + params(submitted));
+      const target = router.resolve('/?' + params(submitted)).fullPath;
+      internalUrl = target;
+      try {
+        await router.replace(target);
+      } finally {
+        if (internalUrl === target) internalUrl = undefined;
+      }
       if (scroll && request === latestRequest) document.getElementById('shop')?.scrollIntoView();
     }
   } catch (e) {
@@ -75,6 +82,18 @@ async function load(page = 1, scroll = true) {
   }
 }
 onMounted(() => load(filters.page, false));
+// A new hash query can reuse this view. Ignore our own canonical URL.
+watch(
+  () => route.fullPath,
+  (url) => {
+    if (route.path !== '/' || url === internalUrl) return;
+    for (const key of Object.keys(filters)) delete filters[key];
+    Object.assign(filters, initial, route.query);
+    appliedKeyword = filters.q;
+    load(filters.page, false);
+  },
+  { flush: 'sync' },
+);
 onBeforeUnmount(() => {
   latestRequest++;
 });
