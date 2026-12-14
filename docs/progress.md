@@ -17,10 +17,10 @@ Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b
 
 Đã đóng [T2-C15-1](plans/completed/T2-C15-1.md) trên fix/t2-c15-1 tại 92ccdbb. Cả hai bản đã kiểm tra tìm kiếm và phân trang. Xem [đối chiếu danh sách sản phẩm](testing/T2-C15-1.md). Đã đóng bốn việc sửa T2 sau audit. Đã chạy tổng duyệt kỹ thuật, chưa ghép main.
 
-Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/active/OPS-002.md) đang diễn tập. [T4-A12-1](plans/active/T4-A12-1.md) chờ đủ điều kiện gửi thư thử ra ngoài. Các mốc cũ giữ bằng chứng riêng.
+Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/completed/OPS-002.md) đã hoàn thành. [Ba phần tự trình bày](learning/OPS-002.md) đều đạt. [T4-A12-1](plans/active/T4-A12-1.md) chờ đủ điều kiện gửi thư thử ra ngoài. Các mốc cũ giữ bằng chứng riêng.
 
 ## Việc sẵn sàng tiếp theo
-Tiếp tục [OPS-002](plans/active/OPS-002.md) sau khi sinh viên tự trình bày theo [kịch bản A/B/C](learning/OPS-002.md). [Biên bản ngày 14/12](testing/OPS-002.md) xác nhận dòng Git nhóm 1 và đối chiếu main, tag checkpoint-t2.1 tại ff0b094 với bản thử fix/t2-c15-1 tại 92ccdbb. Cần xử lý riêng kiểm tra phát hành của nhánh cũ và URL vượt số trang. Chưa xác nhận hạn T2 cụ thể.
+Trước khi phát hành T2, lập việc riêng để xử lý lỗi URL vượt trang, hướng dẫn TEST_DB và kiểm tra phát hành của nhánh cũ. [Biên bản ngày 14/12](testing/OPS-002.md) xác nhận dòng Git nhóm 1 và đối chiếu main, tag checkpoint-t2.1 tại ff0b094 với bản thử fix/t2-c15-1 tại 92ccdbb. Chưa xác nhận hạn T2 cụ thể.
 
 1. Khi có SMTP và địa chỉ nhận thử được cho phép, kiểm tra thư thực theo [hướng dẫn demo](demo.md). Ghi bằng chứng đã che địa chỉ và token. Nếu không có, giữ Mailpit và ghi rõ giới hạn.
 2. Docker Engine đã chạy lại. Khi cần kiểm thử ghi dữ liệu, dùng stack riêng mới tạo. Không xóa volume và không sửa DB đang dùng để chạy test.
@@ -34,3 +34,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 14/12/2026 · [T2-A01-2](plans/completed/T2-A01-2.md) · PASS full
 - 14/12/2026 · [T2-B03-1](plans/completed/T2-B03-1.md) · PASS full
 - 14/12/2026 · [T2-C15-1](plans/completed/T2-C15-1.md) · PASS full
+- 14/12/2026 · [OPS-002](plans/completed/OPS-002.md) · PASS quick
