@@ -14,11 +14,12 @@ import Products from './views/Products.vue';
 import Cart from './views/Cart.vue';
 import Orders from './views/Orders.vue';
 import Profile from './views/Profile.vue';
+const accountRoutes = ['register', 'activate', 'forgot'];
 const routes = [
   { path: '/admin/report', component: () => import('./views/Report.vue'), meta: { role: 'admin' } },
   { path: '/orders', component: Orders, meta: { role: 'user' } },
   { path: '/profile', component: Profile, meta: { role: 'user' } },
-  ...['register', 'activate', 'forgot'].map((name) => ({ path: '/' + name, component: Account })),
+  ...accountRoutes.map((name) => ({ name, path: '/' + name, component: Account })),
   { path: '/cart', component: Cart, meta: { role: 'user' } },
   { path: '/admin/products', component: Products, meta: { role: 'admin' } },
   { path: '/admin/users', component: Users, meta: { role: 'admin' } },
@@ -35,8 +36,15 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 });
 router.beforeEach(async (to) => {
+  // Normalize only the account path. The activation query must survive the redirect.
+  if (accountRoutes.includes(to.name) && to.path !== '/' + to.name) {
+    return { name: to.name, query: to.query, hash: to.hash, replace: true };
+  }
   try {
     await api('session.php');
+    if (to.name === 'register' && state.actor) {
+      return state.actor.role === 'user' ? '/profile' : '/home';
+    }
     if (state.actor?.role === 'admin' && (to.name === 'login' || to.meta.role === 'user')) {
       return '/home';
     }
@@ -60,7 +68,7 @@ router.beforeEach(async (to) => {
     state.actor = null;
     state.count = 0;
     state.message = 'Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.';
-    if (to.meta.role) return '/login';
+    if (to.meta.role || to.name === 'register') return '/login';
   }
 });
 createApp(App).use(router).mount('#app');

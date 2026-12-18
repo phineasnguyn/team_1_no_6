@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+// The Mailpit response and activation request contain a single-use credential.
+test.use({ trace: 'off' });
 test('T5 · register with photo, activate, maintain account in admin list', async ({
   page: p,
   request,
@@ -9,6 +11,9 @@ test('T5 · register with photo, activate, maintain account in admin list', asyn
   const email = 'ui-' + randomUUID() + '@example.test';
   const password = 'Test9' + randomUUID().slice(0, 8);
   const button = (name) => p.getByRole('button', { name, exact: true });
+  expect(process.env.TEST_DB).toBe('isolated');
+  const session = await request.get('/api/session.php');
+  expect(session.headers()['x-winter-test']).toBe('isolated');
   await p.goto('/#/register');
   await p.getByLabel('Email').fill(email);
   await p.getByLabel('Tên hiển thị').fill('Hồ sơ thử');
@@ -24,8 +29,13 @@ test('T5 · register with photo, activate, maintain account in admin list', asyn
     );
   await expect.poll(async () => !!(await list())).toBeTruthy();
   const { Text } = await (await request.get(mail + 'message/' + (await list()).ID)).json();
-  const token = Text.match(/token=([a-f0-9]{64})/)[1];
-  await p.goto('/#/activate?token=' + token);
+  const link = Text.split(/\r?\n/).find((line) => /^https?:\/\//.test(line));
+  const prefix = new URL(p.url()).origin + '/#/activate?token=';
+  expect(
+    link?.startsWith(prefix) && /^[a-f0-9]{64}$/.test(link.slice(prefix.length)),
+    'Mailpit must contain the complete activation link for this QA site',
+  ).toBe(true);
+  await p.goto(link);
   await expect(p.getByText(/Kích hoạt thành công/)).toBeVisible();
   await p.goto('/#/login');
   await p.locator('[autocomplete=username]').fill('admin001');
