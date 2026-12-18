@@ -46,7 +46,9 @@ for (const path of ['activate', 'activate/', 'AcTiVaTe', 'ACTIVATE/']) {
     const token = 'ab12'.repeat(16);
     await page.goto('/#/' + path + '?token=' + token);
     await expect(page.locator('h1')).toHaveText('Kích hoạt');
-    await expect(page.getByText(/Kích hoạt thành công/)).toBeVisible();
+    await expect(
+      page.getByText('Kích hoạt tài khoản thành công. Bạn có thể đăng nhập.', { exact: true }),
+    ).toBeVisible();
     expect(new URL(page.url()).hash).toBe('#/activate?token=' + token);
     expect(calls).toEqual(['GET /api/user/activate.php?token=' + token]);
     await expect(page.locator('form input')).toHaveCount(0);

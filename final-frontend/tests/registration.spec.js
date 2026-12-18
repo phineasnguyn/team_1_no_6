@@ -35,8 +35,25 @@ test('T5 · register with photo, activate, maintain account in admin list', asyn
     link?.startsWith(prefix) && /^[a-f0-9]{64}$/.test(link.slice(prefix.length)),
     'Mailpit must contain the complete activation link for this QA site',
   ).toBe(true);
-  await p.goto(link);
-  await expect(p.getByText(/Kích hoạt thành công/)).toBeVisible();
+  await p.goto('/#/activate?token=invalid');
+  const invalid = 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.';
+  await expect(p.getByRole('alert')).toHaveText(invalid);
+  // Change the hash in this tab without putting the credential in goto error messages.
+  const openLink = () => p.evaluate((url) => window.location.assign(url), link);
+  await openLink();
+  const success = p.getByText('Kích hoạt tài khoản thành công. Bạn có thể đăng nhập.', { exact: true });
+  await expect(success).toBeVisible();
+  await expect(p.getByRole('alert')).toHaveCount(0);
+  await p.goto('/#/activate');
+  await expect(p.getByRole('alert')).toHaveText(invalid);
+  await expect(success).toHaveCount(0);
+  const reused = p.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/user/activate.php',
+  );
+  await openLink();
+  expect((await reused).status()).toBe(422);
+  await expect(p.getByRole('alert')).toHaveText(invalid);
+  await expect(p.getByRole('link', { name: 'Đăng ký lại' })).toHaveCount(0);
   await p.goto('/#/login');
   await p.locator('[autocomplete=username]').fill('admin001');
   await p.locator('[autocomplete=current-password]').fill('Admin123!');

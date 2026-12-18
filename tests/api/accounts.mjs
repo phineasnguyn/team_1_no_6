@@ -38,11 +38,14 @@ async function client() {
       json && json.code === response.status,
       diagnostic + " invalid API response",
     );
-    assert.ok(
-      json.success === accepted,
+    assert.equal(
+      json.success,
+      response.ok,
       diagnostic + " unexpected success flag",
     );
-    if (accepted) assert.ok(response.ok, diagnostic);
+    if (Array.isArray(accepted))
+      assert.ok(accepted.includes(response.status), diagnostic);
+    else if (accepted) assert.ok(response.ok, diagnostic);
     else assert.ok(response.status >= 400 && response.status < 500, diagnostic);
     if (json.data?.csrf) csrf = json.data.csrf;
     return json;
@@ -122,9 +125,41 @@ try {
   const token = activation.match(/[?&]token=([a-f0-9]{64})\b/i)?.[1];
   assert.ok(token, "Activation link missing");
   const link = "/user/activate.php?token=" + token;
-  await guest(link);
-  await guest(link, undefined, false);
+  const invalid = "Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.";
+  for (const suffix of [
+    "",
+    "?token=",
+    "?token=abc",
+    "?token[]=x",
+    "?token=" + "a".repeat(65),
+    "?token=%20" + token,
+    "?token=wrong&token=" + token,
+    "?%74oken[]=wrong&token=" + token,
+    "?token=wrong&%20token=" + token,
+  ]) {
+    const rejected = await guest(
+      "/user/activate.php" + suffix,
+      undefined,
+      [422],
+    );
+    assert.ok(rejected.message === invalid, "Unexpected invalid link message");
+  }
+  assert.equal(Number((await account()).status), 0);
+  const peerActivation = await client();
+  const results = await Promise.all(
+    [guest, peerActivation].map((send) => send(link, undefined, [200, 422])),
+  );
+  assert.deepEqual(results.map((r) => r.code).sort(), [200, 422]);
+  assert.ok(
+    results.find((r) => !r.success).message === invalid,
+    "Race loser must see an invalid link",
+  );
+  const reused = await guest(link, undefined, [422]);
+  assert.ok(reused.message === invalid, "Activation is single use");
   assert.equal(Number((await account()).status), 1);
+  console.log(
+    "PASS activation: malformed input, two sessions, one winner, reuse denied",
+  );
   await login(guest, password);
   await guest("/shop/cart.php");
 

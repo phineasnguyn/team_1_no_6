@@ -1,6 +1,6 @@
 <script setup>
-import { reactive, ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { reactive, ref, watch, onBeforeUnmount } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { api, formData } from '../services/api';
 import PhotoField from '../components/PhotoField.vue';
 const route = useRoute();
@@ -12,17 +12,62 @@ const a = reactive({}),
   step = ref(1),
   error = ref(''),
   message = ref('');
+const expired = ref(false);
+const navigating = ref(false);
+
+if (activate) {
+  // A new hash can arrive before the router finishes checking the session.
+  const syncAddress = () => {
+    navigating.value = window.location.hash.slice(1) !== route.fullPath;
+  };
+  window.addEventListener('hashchange', syncAddress);
+  onBeforeUnmount(() => window.removeEventListener('hashchange', syncAddress));
+  // Normalizing an alias can finish on the same fullPath without another hashchange.
+  const stopSync = useRouter().afterEach(syncAddress);
+  onBeforeUnmount(stopSync);
+
+  watch(
+    () => (Object.keys(route.query).some((key) => key.startsWith('token[')) ? null : route.query.token),
+    async (token, _previous, onCleanup) => {
+      if (route.name !== 'activate') return;
+      let current = true;
+      onCleanup(() => {
+        current = false;
+      });
+      message.value = '';
+      error.value = '';
+      expired.value = false;
+      busy.value = true;
+      try {
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+          error.value = 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.';
+          return;
+        }
+        await api('user/activate.php?token=' + encodeURIComponent(token));
+        if (current) message.value = 'Kích hoạt tài khoản thành công. Bạn có thể đăng nhập.';
+      } catch (e) {
+        if (!current) return;
+        expired.value = e.code === 410;
+        error.value =
+          expired.value || e.code === 422
+            ? e.message
+            : 'Không thể kết nối để kích hoạt tài khoản. Vui lòng thử lại.';
+      } finally {
+        if (current) busy.value = false;
+      }
+    },
+    { immediate: true },
+  );
+}
+
 async function submit() {
   // The URL may already have changed while the router is verifying the next session.
   if (window.location.hash.slice(1) !== route.fullPath) return;
-  if (busy.value || step.value === 3) return;
+  if (activate || busy.value || step.value === 3) return;
   busy.value = true;
   error.value = '';
   try {
-    if (activate) {
-      await api('user/activate.php?token=' + encodeURIComponent(route.query.token || ''));
-      message.value = 'Kích hoạt thành công. Bạn có thể đăng nhập.';
-    } else if (isRegister) {
+    if (isRegister) {
       await api('user/register.php', formData({ ...a, preview: step.value === 1 ? 1 : 0 }));
       if (step.value === 1) {
         step.value = 2;
@@ -42,9 +87,6 @@ async function submit() {
     busy.value = false;
   }
 }
-onMounted(() => {
-  if (activate) submit();
-});
 </script>
 <template>
   <div class="auth">
@@ -54,8 +96,12 @@ onMounted(() => {
       <h1 v-if="activate">Kích hoạt</h1>
       <h1 v-else-if="isRegister">{{ step === 2 ? 'Xác nhận thông tin' : 'Đăng ký' }}</h1>
       <h1 v-else-if="forgot">Quên mật khẩu</h1>
-      <p v-if="message">{{ message }}</p>
-      <p role="alert" class="error" v-if="error">{{ error }}</p>
+      <p v-if="activate && (busy || navigating)" role="status">Đang kích hoạt…</p>
+      <template v-else>
+        <p v-if="message">{{ message }}</p>
+        <p role="alert" class="error" v-if="error">{{ error }}</p>
+        <RouterLink v-if="expired" to="/register">Đăng ký lại</RouterLink>
+      </template>
       <template v-if="(isRegister || forgot) && step < 3">
         <fieldset :disabled="step === 2" class="stack">
           <label
@@ -87,7 +133,6 @@ onMounted(() => {
         </button>
         <button v-if="step === 2" type="button" class="plain" @click="step = 1">Sửa lại</button>
       </template>
-      <RouterLink v-if="activate && error" to="/register">Đăng ký lại</RouterLink>
       <RouterLink to="/login">← Đăng nhập</RouterLink>
     </form>
   </div>

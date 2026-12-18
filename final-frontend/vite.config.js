@@ -11,6 +11,12 @@ export default defineConfig({
       '/api': {
         target: process.env.API_TARGET || 'http://127.0.0.1:8000',
         rewrite: (path) => path.replace(/^\/api/, ''),
+        configure(proxy) {
+          // Vite logs req.url on proxy failure. Drop the secret only after forwarding failed.
+          proxy.on('error', (_error, req) => {
+            if (req.url?.startsWith('/user/activate.php?')) req.url = '/user/activate.php';
+          });
+        },
       },
     },
   },

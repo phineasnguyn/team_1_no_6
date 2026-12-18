@@ -54,6 +54,30 @@ function registerAccount(array $a): void
     }
     removeImage($existing['avatar'] ?? null);
 }
+function activateAccount(mixed $token): void
+{
+    $invalid = 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.';
+    if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+        throw new ApiException(422, $invalid);
+    }
+    // Consume the token atomically. A second session cannot activate the same account again.
+    $updated = query(
+        "UPDATE users SET status=1, activation_token='', token_expired=NULL
+         WHERE CAST(activation_token AS BINARY)=? AND status=0 AND token_expired>=NOW()",
+        [$token]
+    );
+    if ($updated->rowCount() === 1) {
+        return;
+    }
+    $expired = row(
+        'SELECT id FROM users WHERE CAST(activation_token AS BINARY)=? AND status=0 AND token_expired<NOW()',
+        [$token]
+    );
+    if ($expired) {
+        throw new ApiException(410, 'Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại.');
+    }
+    throw new ApiException(422, $invalid);
+}
 function manageUser(array $a): void
 {
     $id = positive_integer($a['id'] ?? null, 'id');

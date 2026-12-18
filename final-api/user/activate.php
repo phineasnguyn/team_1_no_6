@@ -3,14 +3,17 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../app/common/auth.php';
+require_once __DIR__ . '/../app/model/accounts.php';
+// Unexpected exceptions are logged by api_init. Omit credentials from stack arguments.
+ini_set('zend.exception_ignore_args', '1');
 boot();
-$token = field($_GET, 'token', 64);
-if (preg_match('/^[a-f0-9]{64}$/D', $token)) {
-    if (query("UPDATE users SET status=1,activation_token=NULL,token_expired=NULL WHERE BINARY activation_token=? AND status=0 AND token_expired>=NOW()", [$token])->rowCount() === 1) {
-        ok();
-    }
-    if (row("SELECT id FROM users WHERE activation_token=? AND status=0 AND token_expired<NOW()", [$token])) {
-        throw new ApiException(410, 'Liên kết đã hết hạn. Vui lòng đăng ký lại.');
+// PHP keeps only the last repeated scalar in $_GET. Reject ambiguous links before use.
+$tokenKeys = 0;
+foreach (explode('&', $_SERVER['QUERY_STRING'] ?? '') as $part) {
+    parse_str($part, $parameter);
+    if (array_key_exists('token', $parameter)) {
+        $tokenKeys++;
     }
 }
-throw new ApiException(422, 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.');
+activateAccount($tokenKeys === 1 ? ($_GET['token'] ?? null) : null);
+ok();
