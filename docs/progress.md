@@ -46,3 +46,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 14/12/2026 · [T2-C15-4](plans/completed/T2-C15-4.md) · PASS quick
 - 14/12/2026 · [OPS-006](plans/completed/OPS-006.md) · PASS quick
 - 14/12/2026 · [OPS-007](plans/completed/OPS-007.md) · PASS quick
+- 18/12/2026 · [T4-C09-1](plans/completed/T4-C09-1.md) · PASS full
