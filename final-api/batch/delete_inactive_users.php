@@ -20,25 +20,45 @@ if (!$log || !flock($log, LOCK_EX)) {
     error_log('Cannot lock batch log');
     exit(1);
 }
+$expired = null;
 try {
     $expired = transaction(function () {
         $items = query('SELECT id,avatar FROM users WHERE status=0 AND created<NOW()-INTERVAL 1 DAY ORDER BY id FOR UPDATE')->fetchAll();
+        if (
+            array_filter(array_column($items, 'avatar'))
+            && (!is_dir(UPLOAD_DIR) || !is_writable(UPLOAD_DIR) || (PHP_OS_FAMILY !== 'Windows' && !is_executable(UPLOAD_DIR)))
+        ) {
+            throw new DomainException('Photo directory unavailable');
+        }
         foreach ($items as $item) {
             query('DELETE FROM users WHERE id=? AND status=0 AND created<NOW()-INTERVAL 1 DAY', [$item['id']]);
         }
         return $items;
     });
-    foreach ($expired as $item) {
-        removeImage($item['avatar']);
-    }
-    $message = 'deleted ' . count($expired) . ' users';
-    $code = 0;
 } catch (Throwable $error) {
-    $message = 'ERROR database cleanup failed';
-    error_log($message);
+    $message = $error instanceof DomainException ? 'ERROR photo directory unavailable' : 'ERROR database cleanup failed';
     $code = 1;
 }
-if (fwrite($log, date('Y-m-d H:i:s') . '  ' . $message . PHP_EOL) === false) {
+if ($expired !== null) {
+    // The transaction is committed. Attempt every photo even when one fails.
+    $code = 0;
+    foreach ($expired as $item) {
+        try {
+            if (!removeImage($item['avatar'])) {
+                $code = 1;
+            }
+        } catch (Throwable $error) {
+            $code = 1;
+        }
+    }
+    $message = ($code ? 'ERROR photo cleanup failed after deleting ' : 'deleted ') . count($expired) . ' users';
+}
+if ($code) {
+    error_log($message);
+}
+$line = date('Y-m-d H:i:s') . '  ' . $message . PHP_EOL;
+if (fwrite($log, $line) !== strlen($line) || !fflush($log)) {
+    error_log('Cannot write complete batch log');
     $code = 1;
 }
 fclose($log);

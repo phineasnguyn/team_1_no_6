@@ -28,11 +28,12 @@ function imageInput(bool $required, bool $preview): ?string
     }
     return $name;
 }
-function removeImage(?string $file): void
+function removeImage(?string $file): bool
 {
     if ($file && preg_match('/^[a-f0-9]{32}\.(png|jpg|jpeg|gif)$/D', $file) && is_file(UPLOAD_DIR . $file)) {
-        unlink(UPLOAD_DIR . $file);
+        return unlink(UPLOAD_DIR . $file);
     }
+    return true;
 }
 function preview(array $a): bool
 {
