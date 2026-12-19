@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { pagedList } from '../services/pagination';
 import Pager from '../components/Pager.vue';
 import PhotoField from '../components/PhotoField.vue';
+import FormField from '../components/FormField.vue';
 import Filters from '../components/Filters.vue';
 const router = useRouter(),
   route = useRoute(),
@@ -17,6 +18,8 @@ const router = useRouter(),
   step = ref(0),
   busy = ref(false),
   err = ref('');
+const errors = ref({}),
+  review = ref(null);
 const read = pagedList(url);
 async function load(page = 1, refresh = false) {
   data.value = { categories: data.value.categories };
@@ -33,17 +36,21 @@ function clear() {
   load();
 }
 function edit(p) {
+  errors.value = {};
   a.value = p
     ? { ...p, original_quantity: p.quantity, old: p.avatar, avatar: null }
     : { category_id: '' };
   step.value = 1;
   err.value = '';
 }
+const opening = ref(route.query.id !== undefined);
+let confirmed;
 onMounted(async () => {
   await load();
-  if (route.query.id) {
+  if (opening.value) {
     try {
       edit(await api(url + '?id=' + encodeURIComponent(route.query.id)));
+      opening.value = false;
     } catch (e) {
       notify(e.message);
       router.replace(route.path);
@@ -61,14 +68,37 @@ async function remove(p) {
   }
 }
 async function submit() {
+  if (
+    busy.value ||
+    opening.value ||
+    ![1, 2].includes(step.value) ||
+    window.location.hash.slice(1) !== route.fullPath
+  )
+    return;
+  errors.value = {};
   busy.value = true;
   err.value = '';
   try {
-    await api(url, formData({ ...a.value, preview: step.value === 1 ? 1 : 0 }));
+    if (step.value === 1) {
+      const { id, original_quantity, name, category_id, description, price, quantity, avatar } = a.value;
+      if (avatar?.size > 2 * 1024 * 1024) {
+        errors.value.avatar = 'Avatar không vượt quá 2MB.';
+        return;
+      }
+      confirmed = { id, original_quantity, name, category_id, description, price, quantity, avatar };
+      review.value = await api(url, formData({ ...confirmed, preview: 1 }));
+    } else {
+      await api(url, formData({ ...confirmed, preview: 0 }));
+      confirmed = null;
+    }
     step.value++;
     if (step.value === 3) await load();
   } catch (e) {
-    err.value = e.message;
+    errors.value = e.errors || {};
+    if (
+      !['name', 'category_id', 'description', 'quantity', 'price', 'avatar'].some((k) => errors.value[k])
+    )
+      err.value = e.message;
     step.value = 1;
   } finally {
     busy.value = false;
@@ -80,10 +110,11 @@ async function submit() {
     <RouterLink to="/home">← Quản trị</RouterLink>
     <div class="heading">
       <h1>Sản phẩm</h1>
-      <button v-if="!step" @click="edit()">+ Thêm sản phẩm</button>
+      <button v-if="!step && !opening" @click="edit()">+ Thêm sản phẩm</button>
     </div>
-    <p class="error" v-if="err">{{ err }}</p>
-    <template v-if="!step">
+    <p class="error" role="alert" v-if="err">{{ err }}</p>
+    <p v-if="opening" role="status">Đang tải sản phẩm…</p>
+    <template v-else-if="!step">
       <form class="line" @submit.prevent="load()">
         <input
           type="search"
@@ -136,28 +167,71 @@ async function submit() {
         "
       />
     </template>
-    <form class="stack panel" v-else-if="step < 3" @submit.prevent="submit">
+    <form novalidate class="stack panel" v-else-if="step < 3" @submit.prevent="submit">
       <h2>{{ step === 1 ? (a.id ? 'Sửa sản phẩm' : 'Thêm sản phẩm') : 'Xác nhận thông tin' }}</h2>
-      <fieldset class="stack" :disabled="step === 2">
-        <label>Tên sản phẩm<input v-model="a.name" maxlength="100" required /></label>
-        <label
-          >Danh mục<select v-model="a.category_id" required>
+      <fieldset v-show="step === 1" class="stack" :disabled="busy || step === 2">
+        <FormField label="Tên sản phẩm" :error="errors.name" @clear="delete errors.name" v-slot="attrs"
+          ><input v-bind="attrs" v-model="a.name" required
+        /></FormField>
+        <FormField
+          label="Danh mục"
+          :error="errors.category_id"
+          @clear="delete errors.category_id"
+          v-slot="attrs"
+          ><select v-bind="attrs" v-model="a.category_id" required>
             <option disabled value="">Chọn danh mục</option>
             <option v-for="c in data.categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select></label
+          </select></FormField
         >
-        <label>Mô tả<textarea v-model="a.description" maxlength="1000" required></textarea></label>
-        <label>Số lượng<input type="number" v-model="a.quantity" required min="0" max="99999" /></label>
-        <label
-          >Giá bán (đ)<input type="number" v-model="a.price" required min="1000" max="100000000"
-        /></label>
-        <PhotoField :required="!a.id" :src="photo(a.old)" @select="a.avatar = $event" />
+        <FormField
+          label="Mô tả"
+          :error="errors.description"
+          @clear="delete errors.description"
+          v-slot="attrs"
+        >
+          <textarea v-bind="attrs" v-model="a.description" required></textarea>
+        </FormField>
+        <FormField
+          label="Số lượng"
+          :error="errors.quantity"
+          @clear="delete errors.quantity"
+          v-slot="attrs"
+          ><input v-bind="attrs" type="number" v-model="a.quantity" required min="0" max="99999"
+        /></FormField>
+        <FormField label="Giá bán (đ)" :error="errors.price" @clear="delete errors.price" v-slot="attrs"
+          ><input v-bind="attrs" type="number" v-model="a.price" required min="1000" max="100000000"
+        /></FormField>
       </fieldset>
+      <dl v-if="step === 2 && review" class="stack">
+        <dt>Tên sản phẩm</dt>
+        <dd>{{ review.name }}</dd>
+        <dt>Danh mục</dt>
+        <dd>{{ review.category }}</dd>
+        <dt>Mô tả</dt>
+        <dd>{{ review.description }}</dd>
+        <dt>Số lượng</dt>
+        <dd>{{ review.quantity }}</dd>
+        <dt>Giá bán</dt>
+        <dd>{{ price(review.price) }}</dd>
+      </dl>
+      <PhotoField
+        :required="!a.id"
+        :readonly="step === 2"
+        :disabled="busy"
+        :error="errors.avatar"
+        :src="photo(a.old)"
+        @select="
+          a.avatar = $event;
+          delete errors.avatar;
+        "
+      />
       <div class="line">
         <button
           type="button"
+          :disabled="busy"
           class="outline"
           @click="
+            err = '';
             step--;
             if (!step) $router.replace($route.path);
           "
@@ -180,3 +254,13 @@ async function submit() {
     </div>
   </section>
 </template>
+<style scoped>
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+dt {
+  font-weight: 600;
+}
+</style>

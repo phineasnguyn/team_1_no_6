@@ -8,16 +8,16 @@ function imageInput(bool $required, bool $preview): ?string
     $f = $_FILES['avatar'] ?? null;
     if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) {
         if ($required) {
-            invalid('avatar', 'Hãy chọn ảnh.');
+            invalid('avatar', 'Hãy chọn avatar.');
         }return null;
     }
     if ($f['error'] !== UPLOAD_ERR_OK || $f['size'] > 2 * 1024 * 1024) {
-        invalid('avatar', 'Ảnh tối đa 2 MB.');
+        invalid('avatar', 'Avatar không vượt quá 2MB.');
     }
     $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
     $mime = ['jpg' => 'image/jpeg','jpeg' => 'image/jpeg','png' => 'image/png','gif' => 'image/gif'][$ext] ?? '';
     if (!$mime || mime_content_type($f['tmp_name']) !== $mime || (@getimagesize($f['tmp_name'])['mime'] ?? '') !== $mime) {
-        invalid('avatar', 'Chỉ nhận JPG, PNG hoặc GIF hợp lệ.');
+        invalid('avatar', 'Avatar phải là ảnh jpg, jpeg, png hoặc gif.');
     }
     if ($preview) {
         return null;
@@ -37,4 +37,18 @@ function removeImage(?string $file): void
 function preview(array $a): bool
 {
     return in_array($a['preview'] ?? false, [true,'1','true'], true);
+}
+
+// Validate even when other fields failed. Never persist a file on an invalid form.
+function formImage(bool $required, bool $preview, array &$errors): ?string
+{
+    try {
+        return imageInput($required, $preview || $errors !== []);
+    } catch (ApiException $e) {
+        if (!isset($e->errors['avatar'])) {
+            throw $e;
+        }
+        $errors['avatar'] = $e->errors['avatar'];
+        return null;
+    }
 }
