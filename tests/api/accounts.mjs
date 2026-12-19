@@ -87,6 +87,14 @@ async function readMessage(subject) {
   assert.fail("Expected Mailpit message missing: " + subject);
 }
 
+assert.equal(process.env.TEST_DB, "isolated");
+for (const base of [api, mail])
+  assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
+const check = await fetch(api + "/session.php", {
+  redirect: "error",
+  signal: AbortSignal.timeout(5000),
+});
+assert.equal(check.headers.get("X-Winter-Test"), "isolated");
 const admin = await client();
 const guest = await client();
 const login = (session, secret, accepted = true) =>
@@ -181,16 +189,46 @@ try {
     1,
     "Forgot password must not send mail",
   );
-  const reset = await manage("reset");
+  await manage("lock");
+  await manage("reset", [409]);
+  assert.equal((await messages()).length, 1);
+  assert.equal((await account()).reset_requested, 1);
+  await manage("unlock");
+  await guest("/session.php");
+  await login(guest, password);
+  const secondAdmin = await client();
+  await secondAdmin("/login.php", { login: "admin001", password: "Admin123!" });
+  const resets = await Promise.all(
+    [admin, secondAdmin].map((send) =>
+      send("/admin/users.php", { id, action: "reset" }, [200, 409]),
+    ),
+  );
+  assert.deepEqual(resets.map((r) => r.code).sort(), [200, 409]);
+  const reset = resets.find((r) => r.success);
+  assert.ok(resets.find((r) => !r.success).message.includes("đã được xử lý"));
   await guest("/shop/cart.php", undefined, false);
   const body = await readMessage("Mật khẩu mới");
+  const received = await messages();
+  assert.equal(received.length, 2);
+  const mail = received.find(
+    (m) => m.Subject === "[Mini Shop] Mật khẩu mới của bạn",
+  );
+  assert.ok(mail && mail.To.length === 1 && mail.To[0].Address === email);
+  for (const phrase of [
+    "Xin chào QA Tài khoản,",
+    "Theo yêu cầu của bạn",
+    "đổi mật khẩu ngay tại màn hình Hồ sơ",
+    "Nếu bạn không yêu cầu",
+  ])
+    assert.ok(body.includes(phrase));
+  console.log("PASS two administrators, one reset and one email");
   const fresh = body.match(/Mật khẩu mới\s*:\s*([A-Za-z0-9]{10})\b/i)?.[1];
   assert.ok(
     fresh && /[a-z]/.test(fresh) && /[A-Z]/.test(fresh) && /\d/.test(fresh),
     "Reset password must contain 10 mixed-case alphanumeric characters including digits",
   );
   assert.ok(
-    !JSON.stringify(reset).includes(fresh),
+    reset && !JSON.stringify(resets).includes(fresh),
     "Admin response contains new password",
   );
   assert.equal(Number((await account()).reset_requested), 0);

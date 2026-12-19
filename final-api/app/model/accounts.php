@@ -151,16 +151,32 @@ function manageUser(array $a): void
             query('DELETE FROM users WHERE id=?', [$id]);
             return $user['avatar'];
         }
-        if ($action === 'reset' && $user['reset_requested'] && $user['status'] == 1) {
+        if ($action === 'reset') {
+            if (!$user['reset_requested']) {
+                throw new ApiException(409, 'Yêu cầu đã được xử lý hoặc không còn hiệu lực.');
+            }
+            if ((int)$user['status'] !== 1) {
+                throw new ApiException(409, 'Chỉ cấp lại mật khẩu cho tài khoản đang hoạt động.');
+            }
             $pool = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
             do {
-                    $pw = '';
+                $pw = '';
                 for ($i = 0; $i < 10; $i++) {
                     $pw .= $pool[random_int(0, strlen($pool) - 1)];
                 }
             } while (!preg_match('/[a-z]/', $pw) || !preg_match('/[A-Z]/', $pw) || !preg_match('/[0-9]/', $pw));
-            query('UPDATE users SET password=?,session_version=session_version+1,reset_requested=0,reset_requested_at=NULL WHERE id=? AND reset_requested=1', [password_hash($pw, PASSWORD_DEFAULT),$id]);
-            requiredMail($user['email'], 'Mật khẩu mới', "Xin chào {$user['name']},\nMật khẩu mới: $pw\nVui lòng đổi ngay trong Hồ sơ. Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.");
+            $changed = query(
+                'UPDATE users SET password=?,session_version=session_version+1,reset_requested=0,reset_requested_at=NULL
+                 WHERE id=? AND status=1 AND reset_requested=1',
+                [password_hash($pw, PASSWORD_DEFAULT),$id]
+            );
+            if ($changed->rowCount() !== 1) {
+                throw new ApiException(409, 'Yêu cầu đã được xử lý hoặc không còn hiệu lực.');
+            }
+            $message = "Xin chào {$user['name']},\nTheo yêu cầu của bạn, quản trị viên đã cấp lại mật khẩu.\n"
+                . "Mật khẩu mới: $pw\nHãy đăng nhập và đổi mật khẩu ngay tại màn hình Hồ sơ.\n"
+                . 'Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.';
+            requiredMail($user['email'], 'Mật khẩu mới của bạn', $message);
             return null;
         }
         $status = $action === 'lock' ? 2 : ($action === 'unlock' ? 1 : 0);
