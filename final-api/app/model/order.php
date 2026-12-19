@@ -29,7 +29,11 @@ function checkout(array $actor, array $a): array
         if (!$cart['items']) {
             throw new ApiException(409, 'Giỏ hàng đang trống.');
         }
-        $version = hash('sha256', json_encode([$cart,$address], JSON_THROW_ON_ERROR));
+        // Only server-side identity and the locked cart determine which preview may be used.
+        $version = hash('sha256', json_encode([$uid,$actor['session_version'],$cart,$address], JSON_THROW_ON_ERROR));
+        if (!$preview && ($a['version'] ?? null) !== $version) {
+            throw new ApiException(409, 'Xác nhận không còn hợp lệ. Hãy kiểm tra lại giỏ hàng.');
+        }
         $lines = [];
         foreach ($cart['items'] as $it) {
             $qty = $it['quantity'];
@@ -40,9 +44,6 @@ function checkout(array $actor, array $a): array
                 throw new ApiException(409, "{$it['name']} chỉ còn {$it['stock']} sản phẩm.");
             }
             $lines[] = "{$it['name']}: {$it['price']} × $qty = " . ($it['price'] * $qty) . ' đ';
-        }
-        if (!$preview && ($a['version'] ?? null) !== $version) {
-            throw new ApiException(409, 'Giỏ hàng hoặc giá đã thay đổi. Hãy kiểm tra lại.');
         }
         if ($preview) {
             return $cart + ['version' => $version];

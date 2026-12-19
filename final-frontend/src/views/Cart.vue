@@ -1,15 +1,70 @@
 <script setup>
 import ZoomPhoto from '../components/ZoomPhoto.vue';
-import { computed, ref, reactive, onMounted } from 'vue';
-import { api, state, price, photo } from '../services/api';
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { api, state, price, photo, sessionChanges } from '../services/api';
 const data = ref({ items: [] }),
   step = ref(0),
   err = ref(''),
   busy = ref(false),
-  a = reactive({ receiver_name: state.actor?.name }),
+  a = ref({}),
   order = ref({});
 const blocked = computed(() => data.value.items.some((p) => !p.visible_flag || p.quantity > p.stock));
 const rowError = ref(null);
+const buyer = computed(() => (state.actor?.role === 'user' ? state.actor.id : null));
+const checking = ref(false);
+let generation = 0;
+let validation = 0;
+let reloadNeeded = false;
+function clearBuyer() {
+  reloadNeeded = true;
+  generation++;
+  step.value = 0;
+  data.value = { items: [] };
+  order.value = {};
+  a.value = {};
+  rowError.value = null;
+  busy.value = false;
+  err.value = '';
+  state.count = 0;
+}
+function loadBuyer() {
+  clearBuyer();
+  if (buyer.value) {
+    reloadNeeded = false;
+    a.value = { receiver_name: state.actor.name };
+    update();
+  }
+}
+// A response from an earlier visit must be ignored even after switching A → B → A.
+watch([buyer, () => state.csrf], loadBuyer, { immediate: true });
+async function verifyBuyer() {
+  const turn = ++validation;
+  const request = generation;
+  const current = () => turn === validation && request === generation;
+  checking.value = true;
+  try {
+    await api('session.php', undefined, current);
+    if (turn !== validation) return;
+    if (!buyer.value) location.hash = '/login';
+    else if (reloadNeeded) loadBuyer();
+  } catch {
+    if (!current()) return;
+    clearBuyer();
+    err.value = 'Không thể xác minh người mua. Vui lòng tải lại trang.';
+  } finally {
+    if (turn === validation) checking.value = false;
+  }
+}
+onMounted(() => {
+  window.addEventListener('focus', verifyBuyer);
+  sessionChanges?.addEventListener('message', verifyBuyer);
+});
+onBeforeUnmount(() => {
+  validation++;
+  sessionChanges?.removeEventListener('message', verifyBuyer);
+  generation++;
+  window.removeEventListener('focus', verifyBuyer);
+});
 async function enter(p, input) {
   const qty = Number(input.value);
   if (qty === p.quantity) return;
@@ -17,12 +72,13 @@ async function enter(p, input) {
   if (rowError.value) input.value = p.quantity;
 }
 async function update(p, delta, direct) {
+  const request = generation;
+  if (!buyer.value || busy.value || (delta === 0 && !window.confirm('Xóa ' + p.name + '?'))) return;
   rowError.value = null;
-  if (busy.value || (delta === 0 && !window.confirm('Xóa ' + p.name + '?'))) return;
   busy.value = true;
   err.value = '';
   try {
-    data.value = await api(
+    const result = await api(
       'shop/cart.php',
       p
         ? {
@@ -31,46 +87,75 @@ async function update(p, delta, direct) {
             quantity: direct ?? p.quantity + delta,
           }
         : undefined,
+      () => request === generation,
     );
+    if (request !== generation) return;
+    data.value = result;
     state.count = data.value.count;
   } catch (e) {
+    if (request !== generation) return;
+    if (e.code === 403) {
+      clearBuyer();
+      await verifyBuyer();
+      return;
+    }
     if (p) rowError.value = { id: p.product_id, message: e.message };
     else err.value = e.message;
   } finally {
-    busy.value = false;
+    if (request === generation) busy.value = false;
   }
 }
-onMounted(() => update());
 async function begin() {
+  if (busy.value || checking.value || !buyer.value) return;
+  const request = generation;
   await update();
-  if (!err.value && !blocked.value && data.value.items.length) step.value = 1;
+  if (request === generation && !err.value && !blocked.value && data.value.items.length) step.value = 1;
 }
 async function submit() {
+  if (busy.value || checking.value || !buyer.value || ![1, 2].includes(step.value)) return;
+  const request = generation;
+  const preview = step.value === 1;
   err.value = '';
   busy.value = true;
   try {
-    if (step.value === 1) {
-      data.value = await api('shop/checkout.php', { ...a, preview: true });
+    const result = await api(
+      'shop/checkout.php',
+      {
+        ...a.value,
+        ...(preview ? { preview: true } : { version: data.value.version }),
+      },
+      () => request === generation,
+    );
+    if (request !== generation) return;
+    if (preview) {
+      data.value = result;
       step.value = 2;
     } else {
-      order.value = await api('shop/checkout.php', { ...a, version: data.value.version });
+      order.value = result;
       step.value = 3;
       state.count = 0;
     }
   } catch (e) {
+    if (request !== generation) return;
+    if (e.code === 403) {
+      clearBuyer();
+      await verifyBuyer();
+      return;
+    }
     if (e.code === 409) {
       step.value = 0;
       busy.value = false;
       await update();
     }
-    err.value = e.message;
+    if (request === generation) err.value = e.message;
   } finally {
-    busy.value = false;
+    if (request === generation) busy.value = false;
   }
 }
 </script>
 <template>
-  <section class="wrap">
+  <p v-if="checking" role="status">Đang kiểm tra phiên…</p>
+  <section v-else class="wrap">
     <RouterLink to="/">← Tiếp tục mua hàng</RouterLink>
     <h1>{{ ['Giỏ hàng', 'Thông tin nhận hàng', 'Xác nhận đơn hàng', 'Đặt hàng thành công'][step] }}</h1>
     <p v-if="err" class="error" role="alert">{{ err }}</p>
@@ -156,7 +241,7 @@ async function submit() {
         </fieldset>
         <p>Thanh toán khi nhận hàng</p>
         <div class="line">
-          <button type="button" class="outline" @click="step--">
+          <button type="button" class="outline" :disabled="busy" @click="step--">
             {{ step === 2 ? 'Sửa lại' : 'Về giỏ hàng' }}</button><button :disabled="busy">
             {{ step === 1 ? 'Xác nhận' : 'Đặt hàng ngay' }}
           </button>

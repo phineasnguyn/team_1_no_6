@@ -131,6 +131,21 @@ const users = [first, second]
 await Promise.all(users.map((user) => user.add(1, 1)))
 assert.deepEqual(await stock(), [1, 9], 'Cart operations cannot reserve stock')
 const offers=await Promise.all(users.map(user=>user.prepare()))
+// Same products and delivery fields, but each preview must be usable only by its buyer.
+assert.notEqual(offers[0].version, offers[1].version, 'Confirmation must belong to a specific buyer')
+const snapshot = async () => ({
+  carts: await Promise.all(users.map(user => user.cart())),
+  inventory: await stock(),
+  orders: await admin.ok('/admin/order.php?status=all'),
+})
+const initial = await snapshot()
+reject(await second.checkout(offers[0].version), [409])
+reject(await first.checkout(offers[1].version), [409])
+reject(await first.request('/shop/checkout.php', {
+  ...shipping, address: 'Địa chỉ khác', version: offers[0].version,
+}), [409])
+assert.deepEqual(await snapshot(), initial, 'Rejected previews must not change either cart, inventory or orders')
+console.log('PASS  Identical carts, cross-buyer versions and changed delivery address rejected with 409')
 reject(await first.checkout(),[409])
 reject(await first.checkout('old'),[409])
 const purchases = await Promise.all(users.map((user,i) => user.checkout(offers[i].version)))

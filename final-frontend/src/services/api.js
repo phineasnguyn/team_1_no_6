@@ -9,7 +9,10 @@ export function notify(message) {
 export const price = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
 export const photo = (name) =>
   name ? '/api/web/' + (/^\d+\.jpg$/.test(name) ? 'collection/' : 'avatar/') + name : '';
-export async function api(path, body) {
+// Broadcast only a signal. Each tab must ask PHP who owns the current session.
+export const sessionChanges =
+  typeof BroadcastChannel === 'function' ? new BroadcastChannel('winter-session') : null;
+export async function api(path, body, accept = () => true) {
   const headers = { Accept: 'application/json' };
   let opts = { headers, credentials: 'same-origin' };
   if (body !== undefined) {
@@ -25,6 +28,7 @@ export async function api(path, body) {
   if (!res.headers.get('content-type')?.includes('application/json'))
     throw Error('Máy chủ chưa sẵn sàng. Vui lòng thử lại.');
   const result = await res.json();
+  if (!accept()) return;
   if (!result.success) {
     if (res.status === 401 && path !== 'login.php' && state.actor) {
       state.actor = null;
@@ -37,6 +41,7 @@ export async function api(path, body) {
   if (result.data?.csrf) {
     state.actor = result.data.actor;
     state.csrf = result.data.csrf;
+    if (path === 'login.php' || path === 'logout.php') sessionChanges?.postMessage('changed');
   }
   return result.data;
 }
