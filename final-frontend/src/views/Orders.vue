@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { reactive, ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Pager from '../components/Pager.vue';
 import { api, notify, price, params } from '../services/api';
@@ -12,72 +12,117 @@ const f = reactive({ per_page: 10, page: 1 }),
 const data = ref({}),
   order = ref(null),
   err = ref(''),
-  busy = ref(false);
+  busy = ref(false),
+  loading = ref(false);
 const dialog = ref(null),
-  op = ref(''),
+  confirmation = ref(null),
   note = ref('');
 let version = 0;
-async function load(page = f.page) {
-  const request = ++version;
+let waitingForRoute = false;
+const atRoute = () => window.location.hash.slice(1) === route.fullPath;
+const current = (request) => request === version && atRoute();
+function closeDialog() {
+  dialog.value?.close();
+  confirmation.value = null;
+  note.value = '';
+}
+function resetView() {
+  version++;
+  closeDialog();
+  busy.value = false;
+  loading.value = true;
+  order.value = null;
+  data.value = {};
   err.value = '';
+}
+// The URL can change while the navigation guard is still checking the session.
+function onHashChange() {
+  if (!atRoute()) {
+    waitingForRoute = true;
+    resetView();
+  } else if (waitingForRoute) {
+    load();
+  }
+}
+window.addEventListener('hashchange', onHashChange);
+onBeforeUnmount(() => {
+  version++;
+  window.removeEventListener('hashchange', onHashChange);
+});
+async function load(page = f.page) {
+  waitingForRoute = false;
+  resetView();
+  const request = version;
+  const id = route.query.id;
   try {
     f.page = page;
-    const id = route.query.id;
+    if (id !== undefined && (typeof id !== 'string' || !/^[1-9]\d*$/.test(id))) {
+      throw Error('Mã đơn hàng không hợp lệ.');
+    }
     const result = await api(
       url + '?' + params(id ? { id } : { ...f, status: statuses.value.join(',') || 'all' }),
     );
-    if (request !== version) return;
-    if (id) order.value = result;
-    else {
-      data.value = result;
-      order.value = null;
-    }
+    if (!current(request)) return;
+    if (id) {
+      if (String(result.id) !== id) throw Error('Chi tiết không khớp mã đơn hàng.');
+      order.value = result;
+    } else data.value = result;
   } catch (e) {
+    if (!current(request)) return;
     if (e.code === 404) {
       notify(e.message);
       router.replace(route.path);
     } else err.value = e.message;
+  } finally {
+    if (current(request)) loading.value = false;
   }
 }
 watch(
-  () => route.query.id,
+  () => route.fullPath,
   () => load(),
   { immediate: true },
 );
-function open(action) {
-  op.value = action;
+async function open(action) {
+  if (busy.value || loading.value || !atRoute() || !order.value) return;
+  const { id, status } = order.value;
+  const request = version;
+  confirmation.value = { id, status, action, request };
   note.value = '';
-  dialog.value.showModal();
+  await nextTick();
+  if (current(request) && confirmation.value) dialog.value.showModal();
 }
 async function change() {
+  if (busy.value || loading.value || !dialog.value?.open || !confirmation.value) return;
+  const { id, status, action, request } = confirmation.value;
+  if (
+    !current(request) ||
+    id !== order.value?.id ||
+    status !== order.value.status ||
+    String(id) !== route.query.id
+  ) {
+    closeDialog();
+    return;
+  }
   busy.value = true;
   try {
-    const { id, status } = order.value;
-    const result = await api(url, {
-      id,
-      status,
-      action: op.value,
-      note: note.value,
-      cancel_reason: note.value,
-    });
+    const result = await api(url, { id, status, action, note: note.value, cancel_reason: note.value });
+    if (!current(request)) return;
     notify(result.mail_sent ? 'Đã cập nhật đơn và gửi email.' : 'Đã cập nhật đơn. Chưa gửi được email.');
-    await load();
   } catch (e) {
+    if (!current(request)) return;
     notify(e.message);
-    await load();
-  } finally {
-    dialog.value?.close();
-    busy.value = false;
   }
+  await load();
 }
 </script>
 <template>
   <section class="wrap">
-    <RouterLink :to="order ? $route.path : '/home'"
-      >← {{ order ? 'Về danh sách' : 'Trang chủ' }}</RouterLink
+    <RouterLink :to="$route.query.id !== undefined ? $route.path : '/home'"
+      >← {{ $route.query.id !== undefined ? 'Về danh sách' : 'Trang chủ' }}</RouterLink
     >
+    <p v-if="loading">Đang tải đơn hàng…</p>
     <p v-if="err" class="error" role="alert">{{ err }}</p>
-    <template v-if="!order"
+    <template v-if="!loading && $route.query.id === undefined"
       ><h1>Đơn hàng</h1>
       <form class="stack" @submit.prevent="load(1)">
         <div class="filters">
@@ -139,7 +184,7 @@ async function change() {
           }
         "
     /></template>
-    <template v-else>
+    <template v-else-if="order">
       <div class="heading">
         <h1>{{ order.order_code }}</h1>
         <span :class="'status s' + order.status">{{ labels[order.status] }}</span>
@@ -189,16 +234,25 @@ async function change() {
         {{ event.created }} · {{ event.actor }} · {{ labels[event.from_status] || '—' }} →
         <b>{{ labels[event.to_status] }}</b> {{ event.note }}
       </p>
-      <dialog ref="dialog">
+      <dialog ref="dialog" @cancel="closeDialog">
         <form @submit.prevent="change" class="stack">
-          <h2>{{ op === 'cancel' ? 'Hủy đơn' : labels[order.status + 1] }}</h2>
+          <h2>
+            {{ confirmation?.action === 'cancel' ? 'Hủy đơn' : labels[order.status + 1] }} ·
+            {{ order.order_code }}
+          </h2>
           <label
-            >{{ op === 'cancel' ? 'Lý do hủy' : 'Ghi chú'
-            }}<textarea v-model.trim="note" maxlength="255" :required="op === 'cancel'"></textarea>
+            >{{ confirmation?.action === 'cancel' ? 'Lý do hủy' : 'Ghi chú'
+            }}<textarea
+              v-model.trim="note"
+              maxlength="255"
+              :required="confirmation?.action === 'cancel'"
+            ></textarea>
           </label>
           <div class="line">
-            <button class="outline" type="button" @click="dialog.close()">Quay lại</button
-            ><button :disabled="busy">{{ op === 'cancel' ? 'Xác nhận hủy' : 'Xác nhận' }}</button>
+            <button class="outline" type="button" @click="closeDialog">Quay lại</button
+            ><button :disabled="busy">
+              {{ confirmation?.action === 'cancel' ? 'Xác nhận hủy' : 'Xác nhận' }}
+            </button>
           </div>
         </form>
       </dialog>
