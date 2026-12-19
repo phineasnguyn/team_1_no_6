@@ -1,5 +1,9 @@
 # Demo The Winter Prince
 
+## Docker Desktop trên Windows
+
+Ngày 20/12/2026 đã kiểm tra Compose trên Docker Desktop ở chế độ Linux containers. Dùng cổng mặc định trong [README](../README.md) khi chạy một bản. Nếu chạy song song, tách tên project, volume, cổng API, Vue, Mailpit và APP_URL. Xác minh bằng `docker compose ps` trước khi mở trang. Cổng 5173 và 5174 là cấu hình minh họa cho hai bản, không bảo đảm dịch vụ đang bật. Không dùng tài khoản thật, không truy cập dữ liệu lớp và không bật lịch dọn dữ liệu trên demo.
+
 ## Máy Windows đã chuẩn bị
 Repo ở G:\ltweb\team_1_no_6. Bản portable nằm ngoài Git trong %LOCALAPPDATA%\WinterPrinceTools. Bản cài riêng trên máy có đường dẫn node.exe của dự án trong bộ portable. Chỉ chạy dịch vụ đang dừng, mỗi lệnh ở một cửa sổ PowerShell từ gốc repo. DB lắng nghe localhost cổng 33306. Dữ liệu demo tách với winter_test.
 

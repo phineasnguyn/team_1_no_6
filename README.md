@@ -1,5 +1,7 @@
 # The Winter Prince · Team 1 · No6
-Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. Nhánh nộp T2 là main tại checkpoint-t2.1. T4 và T5 được giữ riêng cho đến khi tới hạn.
+Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. Nhánh nộp T2 là main tại checkpoint-t2.2. Dùng development/t5 để xem bản tích lũy. development/t4 là ứng viên cũ có lỗi hồi quy, xem [biên bản OPS-009](docs/testing/OPS-009.md). Chưa phát hành T4 hay T5.
+
+[Phân công A/B/C và checklist](docs/requirements/checkpoints.md) · [Bằng chứng email nội bộ](docs/testing/mailpit-t5.md) · [Kỳ báo cáo](docs/decisions/002-report-period.md)
 
 [Bắt đầu trên máy Windows đã cài](docs/demo.md) · [Tiến độ](docs/progress.md) · [Checklist](docs/requirements/checkpoints.md) · [Báo cáo](docs/report.md) · [ERD](docs/architecture/overview.md) · [API](docs/architecture/api.md) · [Học cùng agent](docs/learning/agents.md)
 
@@ -42,16 +44,37 @@ Tài khoản mẫu dành cho học tập. Không dùng lại mật khẩu thật
 Trong final-frontend cài `npm ci` và `npx playwright install chromium`. Từ gốc repo chạy `node scripts/check.mjs quick` và `node scripts/verify-checkpoint.mjs T5`. Đặt LOCAL_PHP=1 nếu dùng PHP trực tiếp. Trên máy đã chuẩn bị dùng `./scripts/local.ps1 quick` để chọn đúng phiên bản portable.
 
 ### Bộ full ghi dữ liệu
-Dùng stack thử riêng mới tạo có đủ SQL 01–04. Không trỏ tới DB demo. Trên máy Docker với cổng 5173, 8000 và 8025 đang trống, có thể chạy PowerShell sau khi đã cài gói và Chromium như trên.
+Dùng stack thử riêng mới tạo có đủ SQL 01–04. Không trỏ tới DB demo. Trên máy Docker với cổng 5173, 8000 và 8025 đang trống, có thể chạy PowerShell sau khi đã cài gói và Chromium như trên. Dùng cửa sổ PowerShell riêng với cấu hình Compose mặc định, đóng cửa sổ sau khi kiểm tra để bỏ các biến thử. Không dùng đoạn lệnh T5 này cho nhánh T4 cũ.
 ```powershell
 $env:DB_NAME='winter_test'
-$env:TEST_DB='isolated'
+$env:COMPOSE_DISABLE_ENV_FILE='1'
+$env:SMTP_HOST='mail'
+$env:SMTP_PORT='1025'
+$env:SMTP_USER=''
+$env:SMTP_PASSWORD=''
+$env:DB_ROOT_PASSWORD=[guid]::NewGuid().ToString('N')
+$env:DB_PASSWORD=[guid]::NewGuid().ToString('N')
+$env:API_URL='http://127.0.0.1:8000'
+$env:API_SECOND_URL=$env:API_URL
+$env:WEB_URL='http://127.0.0.1:5173'
+$env:APP_URL=$env:WEB_URL
+$env:MAIL_URL='http://127.0.0.1:8025'
 $project='winterqa'+(Get-Date -Format yyyyMMddHHmmss)
+if (docker volume ls --filter "name=$project" -q) { throw 'Project đã dùng' }
 docker compose -p $project up -d --build
+if ($LASTEXITCODE) { throw 'Cần kiểm tra Docker' }
 curl.exe -fsS --retry 40 --retry-all-errors --retry-delay 3 http://127.0.0.1:5173/api/session.php -o NUL
 $env:COMPOSE_PROJECT_NAME=$project
+foreach ($url in @("$env:API_URL/session.php","$env:WEB_URL/api/session.php")) {
+  if ((Invoke-WebRequest $url).Headers['X-Winter-Test'] -ne 'isolated') { throw 'Sai API' }
+}
+$seed=docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -uwinter winter_test -NB -e "SELECT CONCAT_WS(CHAR(44),DATABASE(),(SELECT COUNT(*) FROM orders),(SELECT COUNT(*) FROM products),(SELECT COUNT(*) FROM carts));"'
+if ($seed.Trim() -ne 'winter_test,32,17,0' -or (Invoke-RestMethod "$env:MAIL_URL/api/v1/messages").total -ne 0) { throw 'Sai dữ liệu mẫu' }
+$env:TEST_DB='isolated'
 node scripts/check.mjs full
+$result=$LASTEXITCODE
 docker compose -p $project down
 Remove-Item Env:COMPOSE_PROJECT_NAME,Env:DB_NAME,Env:TEST_DB
+if ($result) { throw 'Full chưa đạt' }
 ```
 Khi đóng việc có thay đổi rủi ro cao, thay dòng chạy full ở trên bằng `node scripts/task.mjs finish MÃ full` sau khi chuẩn bị [kế hoạch](PLANS.md) và stage mã. Chạy trong terminal riêng với cấu hình SMTP mặc định và mật khẩu DB thử. Bộ full từ T5 đối chiếu dấu hiệu môi trường thử qua PHP và Vite. Trên máy Windows chạy trực tiếp, đọc [thiết lập QA](docs/testing/windows.md). Xem bằng chứng theo [T2](docs/testing/t2.md), [T4](docs/testing/t4.md) và [T5](docs/testing/t5.md).

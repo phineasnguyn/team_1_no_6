@@ -23,7 +23,7 @@ Giỏ không trừ kho. Khi đặt, PHP đọc lại số lượng, giá, trạn
 4. Giải thích cách các ca tranh mua, hủy đồng thời và SMTP lỗi được kiểm tra. Dùng dữ liệu minh họa để đối chiếu tháng đặt với tháng giao. Thực hành [câu hỏi vấn đáp](learning/viva-questions.md).
 
 ## Kết quả và giới hạn
-Bộ kiểm tra API, trình duyệt và giao dịch đã chạy trực tiếp trên Windows. 32 đơn mẫu cho tổng doanh thu 68.869.000 đồng, 28 hoàn tất, 1 hủy và 3 cần xử lý trước khi thao tác demo. Kết quả chi tiết ở [T2](testing/t2.md), [T4](testing/t4.md), [T5](testing/t5.md). Chưa kiểm tra thư đến hộp thư ngoài, Docker Windows, hẹn giờ thực tế và truy cập từ Internet. Trước nghiệm thu cần xác nhận lại yêu cầu lớp, quyền công bố và những phần chưa chạy.
+Bộ kiểm tra API, trình duyệt và giao dịch đã chạy trực tiếp trên Windows. 32 đơn mẫu cho tổng doanh thu 68.869.000 đồng, 28 hoàn tất, 1 hủy và 3 cần xử lý trước khi thao tác demo. Kết quả chi tiết ở [T2](testing/t2.md), [T4](testing/t4.md), [T5](testing/t5.md). Ngày 20/12/2026 đã chạy Docker Desktop trên Windows với MySQL và Mailpit riêng. [OPS-009](testing/OPS-009.md) ghi bằng chứng T5, giới hạn chuyển phát thư và các lỗi chặn đẩy T4. Không có bằng chứng nhận thư ngoài, truy cập từ Internet hay lịch vận hành trên máy thật. Trước nghiệm thu cần xác nhận lại yêu cầu lớp, quyền công bố và những phần chưa chạy.
 
 ## Tài liệu đi kèm
 [Chạy dự án](../README.md) · [Demo và SMTP](demo.md) · [Hướng dẫn agent](learning/agents.md) · [Nguồn ảnh](design/photos.md) · [Trạng thái](progress.md).
