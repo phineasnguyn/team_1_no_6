@@ -39,3 +39,76 @@ test('T5 · user profile and history on mobile', async ({ page: p }) => {
   await p.getByRole('button', { name: 'Quay lại' }).click();
   await expect(p.locator('dialog')).not.toBeVisible();
 });
+test('No10 · kỳ áp dụng độc lập với ô nhập, lỗi và phản hồi đến muộn', async ({ page: p }) => {
+  await login(p, true);
+  await p.getByText('Báo cáo bán hàng', { exact: false }).click();
+  const period = p.getByText(/^Kỳ đang hiển thị/);
+  const from = p.getByLabel('Từ tháng'),
+    to = p.getByLabel('Đến tháng');
+  const apply = p.getByRole('button', { name: 'Xem', exact: true });
+  await expect(period).toBeVisible();
+  await expect(p.locator('details tbody tr')).toHaveCount(12);
+  const initial = await period.textContent();
+  await from.fill('2000-01');
+  await to.fill('2001-12');
+  await expect(period).toHaveText(initial);
+  await apply.click();
+  await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2001-12');
+  await expect(p.locator('details tbody tr')).toHaveCount(24);
+  await expect(p.locator('canvas')).toHaveCount(2);
+  await expect(p.getByText('Chưa có sản phẩm bán ra trong kỳ.')).toBeVisible();
+  await to.fill('2002-01');
+  await apply.click();
+  await expect(p.getByRole('alert')).toContainText('24 tháng');
+  await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2001-12');
+  await from.fill('');
+  await apply.click();
+  await expect(p.getByRole('alert')).toContainText('Hãy chọn tháng');
+  await from.fill('2001-01');
+  await to.fill('2000-01');
+  await apply.click();
+  await expect(p.getByRole('alert')).toHaveText('Từ tháng phải trước hoặc bằng đến tháng.');
+  await from.fill('2000-01');
+  await to.fill('2000-01');
+  let release, started;
+  const ready = new Promise((resolve) => {
+    started = resolve;
+  });
+  const hold = new Promise((resolve) => {
+    release = resolve;
+  });
+  await p.route('**/api/admin/report.php?from=2000-01&to=2000-01', async (route) => {
+    const response = await route.fetch();
+    started();
+    await hold;
+    await route.fulfill({ response });
+  });
+  await apply.click();
+  await ready;
+  await to.fill('2000-02');
+  await apply.click();
+  await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2000-02');
+  const late = p.waitForResponse((res) => res.url().endsWith('to=2000-01'));
+  release();
+  await (await late).finished();
+  await p.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  await expect(p.locator('details tbody tr')).toHaveCount(2);
+  await expect(to).toHaveValue('2000-02');
+  await expect(p.locator('canvas')).toHaveCount(2);
+  await expect(p.getByRole('alert')).toHaveCount(0);
+  await p.route(
+    '**/api/admin/report.php?from=2000-01&to=2000-03',
+    (route) => route.fulfill({ status: 503, json: { success: false, message: 'Tạm dừng báo cáo.' } }),
+    { times: 1 },
+  );
+  await to.fill('2000-03');
+  await apply.click();
+  await expect(p.getByRole('alert')).toHaveText('Tạm dừng báo cáo.');
+  await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2000-02');
+  await apply.click();
+  await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2000-03');
+  await expect(p.locator('details tbody tr')).toHaveCount(3);
+  await expect(p.getByRole('alert')).toHaveCount(0);
+});

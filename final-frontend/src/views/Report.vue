@@ -1,39 +1,62 @@
 <script setup>
 import ReportChart from '../components/ReportChart.vue';
-import { ref, reactive, onMounted } from 'vue';
+import { computed, ref, reactive, onMounted, watch } from 'vue';
 import { api, params, price } from '../services/api';
 const f = reactive({}),
   r = ref(null),
-  error = ref(''),
-  busy = ref(false);
-async function load() {
+  error = ref('');
+let request = 0;
+const active = ref(null);
+const sameRange = (range) => range.from === f.from && range.to === f.to;
+const duplicate = computed(() => !!active.value && sameRange(active.value));
+watch(f, () => {
   error.value = '';
-  busy.value = true;
+});
+
+async function load(initial = false) {
+  if (duplicate.value) return;
+  const id = ++request;
+  const range = { ...f };
+  error.value = '';
+  if (!initial && (!range.from || !range.to)) {
+    active.value = null;
+    error.value = 'Hãy chọn tháng.';
+    return;
+  }
+  active.value = range;
   try {
-    r.value = await api('admin/report.php?' + params(f));
-    f.from = r.value.months[0];
-    f.to = r.value.months.at(-1);
+    const result = await api('admin/report.php?' + params(range));
+    if (id !== request) return;
+    r.value = result;
+    if (initial) {
+      f.from ??= result.months[0];
+      f.to ??= result.months.at(-1);
+    }
   } catch (e) {
-    error.value = e.message;
+    if (id === request && sameRange(range)) error.value = e.message;
   } finally {
-    busy.value = false;
+    if (id === request) active.value = null;
   }
 }
-onMounted(load);
+onMounted(() => load(true));
 </script>
 <template>
   <section class="wrap">
     <RouterLink to="/home">← Quản trị</RouterLink>
     <div class="heading">
       <h1>Báo cáo bán hàng</h1>
-      <form class="line" @submit.prevent="load">
+      <form class="line" novalidate @submit.prevent="load()">
         <label>Từ tháng<input type="month" v-model="f.from" required /></label>
         <label>Đến tháng<input type="month" v-model="f.to" required /></label>
-        <button :disabled="busy">Xem</button>
+        <button :disabled="duplicate">Xem</button>
       </form>
     </div>
     <p role="alert" v-if="error" class="error">{{ error }}</p>
+    <p v-if="active" role="status">Đang tải báo cáo…</p>
     <template v-if="r">
+      <p aria-live="polite">
+        <strong>Kỳ đang hiển thị từ {{ r.months[0] }} đến {{ r.months.at(-1) }}</strong>
+      </p>
       <div class="metrics">
         <div>
           <small>Doanh thu</small><strong>{{ price(r.kpi.revenue) }}</strong>
@@ -51,7 +74,10 @@ onMounted(load);
           ><small>Cần xử lý ngay ↗</small><strong>{{ r.kpi.pending }}</strong></RouterLink
         >
       </div>
-      <p>Doanh thu ghi nhận khi giao thành công. Số đơn tính theo ngày đặt.</p>
+      <p>
+        Doanh thu ghi nhận khi giao thành công. Số đơn tính theo ngày đặt. Đơn cần xử lý và tồn kho là số
+        liệu hiện tại.
+      </p>
       <div class="pair">
         <ReportChart :months="r.months" :values="r.revenue" revenue />
         <ReportChart :months="r.months" :values="r.orders" />
