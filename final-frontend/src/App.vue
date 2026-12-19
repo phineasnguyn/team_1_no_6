@@ -23,15 +23,14 @@ async function logout() {
       <nav>
         <RouterLink to="/">Cửa hàng</RouterLink
         ><RouterLink v-if="state.actor" to="/home">Trang chủ</RouterLink>
+        <RouterLink v-else-if="$route.path === '/'" to="/register">Đăng ký</RouterLink>
       </nav>
       <RouterLink class="logo" to="/">The Winter Prince</RouterLink>
       <nav class="right">
         <RouterLink v-if="state.actor?.role === 'user'" class="line" to="/cart" aria-label="Giỏ hàng"
           ><ShoppingBag :size="19" />{{ state.count }}</RouterLink
         >
-        <RouterLink class="signup" v-if="!state.actor && $route.path === '/'" to="/register"
-          >Đăng ký</RouterLink
-        >
+
         <RouterLink class="line" to="/login" v-if="!state.actor"
           ><UserRound :size="18" /> Đăng nhập</RouterLink
         >

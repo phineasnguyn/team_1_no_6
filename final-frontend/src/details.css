@@ -165,10 +165,11 @@ table a {
 .tiles > div {
   min-width: 200px;
 }
+.shop-greeting {
+  overflow-wrap: anywhere;
+  margin: 0 0 1rem;
+}
 @media (max-width: 900px) {
-  .signup {
-    display: none;
-  }
   .right {
     gap: 8px;
   }

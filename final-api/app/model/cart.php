@@ -33,7 +33,14 @@ function changeCart(array $who, array $a): void
     if (!in_array($action, ['add','set'], true)) {
         throw new ApiException(422, 'Thao tác không hợp lệ.');
     }
-    $qty = positive_integer($a['quantity'] ?? null, 'quantity');
+    try {
+        $qty = positive_integer($a['quantity'] ?? null, 'quantity');
+    } catch (ApiException $error) {
+        if ($action !== 'add') {
+            throw $error;
+        }
+        invalid('quantity', 'Số lượng phải là số nguyên lớn hơn 0.');
+    }
     transaction(function () use ($uid, $pid, $action, $qty, $who) {
         lockUser($who);
         $p = row('SELECT p.quantity FROM products p JOIN categories c ON p.category_id=c.id WHERE p.id=? AND c.visible_flag=1 FOR UPDATE', [$pid]);
@@ -44,9 +51,13 @@ function changeCart(array $who, array $a): void
         if (!$cart && $action === 'set') {
             throw new ApiException(404, 'Chưa có sản phẩm trong giỏ.');
         }
+        if ($action === 'add' && (int)$p['quantity'] === 0) {
+            invalid('quantity', 'Sản phẩm đã hết hàng.');
+        }
         $value = $qty + ($action === 'add' ? ($cart['quantity'] ?? 0) : 0);
         if ($value > $p['quantity']) {
-            invalid('quantity', "Chỉ còn {$p['quantity']} sản phẩm. Trong giỏ đã có " . ($cart['quantity'] ?? 0) . '.');
+            $inCart = $cart['quantity'] ?? 0;
+            invalid('quantity', "Chỉ còn {$p['quantity']} sản phẩm, trong giỏ đã có $inCart.");
         }
         if ($cart) {
             query('UPDATE carts SET quantity=? WHERE user_id=? AND product_id=?', [$value,$uid,$pid]);

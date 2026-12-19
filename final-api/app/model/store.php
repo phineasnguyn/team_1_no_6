@@ -68,11 +68,19 @@ function catalog(bool $admin): array
         if (isset($_GET[$key])) {
             $column = $key === 'category_id' ? 'p.category_id' : 'p.price';
             $where .= " AND $column $op ?";
-            $args[] = numberField($_GET, $key, $admin ? 1 : $minimum, 2147483647);
+            try {
+                $args[] = numberField($_GET, $key, $admin ? 1 : $minimum, 2147483647);
+            } catch (ApiException $error) {
+                if ($admin || $key === 'category_id') {
+                    throw $error;
+                }
+                $label = $key === 'min' ? 'Giá từ' : 'Giá đến';
+                invalid($key, "$label phải là số nguyên dương.");
+            }
         }
     }
     if (isset($_GET['min'], $_GET['max']) && $_GET['min'] > $_GET['max']) {
-        invalid('min', 'Giá từ phải nhỏ hơn hoặc bằng giá đến.');
+        invalid($admin ? 'min' : 'max', 'Giá từ phải nhỏ hơn hoặc bằng giá đến.');
     }
     if ($admin) {
         $where .= match ($_GET['stock'] ?? '') {
