@@ -11,6 +11,7 @@ const a = reactive({}),
   busy = ref(false),
   step = ref(1),
   error = ref(''),
+  emailError = ref(''),
   message = ref('');
 const expired = ref(false);
 const navigating = ref(false);
@@ -66,6 +67,7 @@ async function submit() {
   if (activate || busy.value || step.value === 3) return;
   busy.value = true;
   error.value = '';
+  emailError.value = '';
   try {
     if (isRegister) {
       await api('user/register.php', formData({ ...a, preview: step.value === 1 ? 1 : 0 }));
@@ -81,7 +83,8 @@ async function submit() {
     } else return;
     step.value = 3;
   } catch (e) {
-    error.value = e.message;
+    if (forgot && e.errors?.email) emailError.value = e.errors.email;
+    else error.value = e.message;
     step.value = 1;
   } finally {
     busy.value = false;
@@ -91,7 +94,7 @@ async function submit() {
 <template>
   <div class="auth">
     <img src="/api/web/collection/13.jpg" alt="Áo khoác mùa đông" />
-    <form class="stack" @submit.prevent="submit">
+    <form class="stack" :novalidate="forgot" @submit.prevent="submit">
       <p class="kicker">The Winter Prince</p>
       <h1 v-if="activate">Kích hoạt</h1>
       <h1 v-else-if="isRegister">{{ step === 2 ? 'Xác nhận thông tin' : 'Đăng ký' }}</h1>
@@ -104,9 +107,22 @@ async function submit() {
       </template>
       <template v-if="(isRegister || forgot) && step < 3">
         <fieldset :disabled="step === 2" class="stack">
-          <label
-            >Email<input type="email" v-model="a.email" maxlength="100" required autocomplete="email"
-          /></label>
+          <div class="login-field">
+            <label for="account-email">Email</label>
+            <span v-if="emailError" id="forgot-error" role="alert">{{ emailError }}</span>
+            <input
+              id="account-email"
+              type="email"
+              v-model="a.email"
+              maxlength="100"
+              required
+              autocomplete="email"
+              :disabled="forgot && busy"
+              :aria-invalid="emailError ? 'true' : undefined"
+              :aria-describedby="emailError ? 'forgot-error' : undefined"
+              @input="emailError = ''"
+            />
+          </div>
           <template v-if="isRegister">
             <label>Tên hiển thị<input v-model="a.name" maxlength="50" required /></label>
             <label

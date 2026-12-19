@@ -5,6 +5,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/common/auth.php';
 require_once __DIR__ . '/../app/model/accounts.php';
 [,$input] = boot('', ['POST']);
+if (is_string($input['email'] ?? '') && mb_trim($input['email'] ?? '') === '') {
+    invalid('email', 'Hãy nhập email.');
+}
 $email = emailField($input);
 $_SESSION['attempts'] = array_filter($_SESSION['attempts'] ?? [], fn($at)=>$at > time() - 600);
 if (count($_SESSION['attempts']) >= 5) {

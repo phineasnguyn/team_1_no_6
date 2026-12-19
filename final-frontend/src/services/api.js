@@ -10,6 +10,7 @@ export const price = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
 export const photo = (name) =>
   name ? '/api/web/' + (/^\d+\.jpg$/.test(name) ? 'collection/' : 'avatar/') + name : '';
 export async function api(path, body) {
+  const sessionToken = state.csrf;
   const headers = { Accept: 'application/json' };
   let opts = { headers, credentials: 'same-origin' };
   if (body !== undefined) {
@@ -25,20 +26,26 @@ export async function api(path, body) {
   if (!res.headers.get('content-type')?.includes('application/json'))
     throw Error('Máy chủ chưa sẵn sàng. Vui lòng thử lại.');
   const result = await res.json();
+  const sessionState = res.headers.get('X-Session-State');
+  const revoked = sessionState === 'revoked';
+  const lostSession =
+    state.actor && (sessionState === 'guest' || (res.status === 401 && path !== 'login.php'));
+  // Even a successful public GET can be the first request after a lock.
+  if (path !== 'session.php' && sessionToken === state.csrf && (revoked || lostSession)) {
+    state.actor = null;
+    state.count = 0;
+    location.hash = '/login';
+    await api('session.php');
+    throw Object.assign(Error('Phiên đã thay đổi. Vui lòng đăng nhập lại.'), { code: 401 });
+  }
   if (!result.success) {
-    if (res.status === 401 && path !== 'login.php' && state.actor) {
-      state.actor = null;
-      state.count = 0;
-      location.hash = '/login';
-      await api('session.php');
-    }
     throw Object.assign(Error(result.message), { errors: result.errors, code: res.status });
   }
   if (result.data?.csrf) {
     state.actor = result.data.actor;
     state.csrf = result.data.csrf;
   }
-  return result.data;
+  return path === 'session.php' && revoked ? { ...result.data, revoked: true } : result.data;
 }
 export function formData(object) {
   const data = new FormData();

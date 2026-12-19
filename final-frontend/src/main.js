@@ -41,7 +41,12 @@ router.beforeEach(async (to) => {
     return { name: to.name, query: to.query, hash: to.hash, replace: true };
   }
   try {
-    await api('session.php');
+    const signedIn = !!state.actor;
+    const session = await api('session.php');
+    if ((signedIn || session.revoked) && !state.actor) {
+      state.count = 0;
+      if (to.name !== 'login') return { name: 'login', replace: true };
+    }
     if (to.name === 'register' && state.actor) {
       return state.actor.role === 'user' ? '/profile' : '/home';
     }
@@ -63,10 +68,11 @@ router.beforeEach(async (to) => {
       (!state.actor || (to.meta.role !== 'member' && state.actor.role !== to.meta.role))
     )
       return '/login';
-  } catch {
+  } catch (error) {
     // Without a verified session, never mount a protected view.
     state.actor = null;
     state.count = 0;
+    if (error.code === 401) return to.name === 'login' ? undefined : { name: 'login', replace: true };
     state.message = 'Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.';
     if (to.meta.role || to.name === 'register') return '/login';
   }

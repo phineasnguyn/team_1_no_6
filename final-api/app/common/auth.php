@@ -49,10 +49,14 @@ function boot(string $required = '', array $methods = ['GET']): array
         $fresh = actor($who['role'], $who['id']);
         if (!$fresh || ($fresh['session_version'] ?? 0) !== ($who['session_version'] ?? 0)) {
             resetSession();
+            header('X-Session-State: revoked');
             $who = null;
         } else {
               $who = $_SESSION[$who['role']] = $fresh + ['role' => $who['role'],'login_at' => $who['login_at']];
         }
+    } elseif ($method === 'GET') {
+        // A different tab may already have consumed the revocation.
+        header('X-Session-State: guest');
     }
     if ($required !== '' && ($who['role'] ?? null) !== $required) {
         throw new ApiException($who ? 403 : 401, 'Vui lòng đăng nhập đúng quyền.');

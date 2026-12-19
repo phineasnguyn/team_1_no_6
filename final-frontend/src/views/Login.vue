@@ -93,10 +93,7 @@ async function submit({ currentTarget: form }) {
         />
       </div>
       <button :disabled="busy">Đăng nhập</button>
-      <div class="heading">
-        <RouterLink to="/forgot">Quên mật khẩu?</RouterLink
-        ><RouterLink to="/register">Đăng ký ↗</RouterLink>
-      </div>
+      <RouterLink to="/forgot">Quên mật khẩu?</RouterLink>
     </form>
   </div>
 </template>
