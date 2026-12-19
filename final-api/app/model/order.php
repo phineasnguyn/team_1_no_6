@@ -79,7 +79,7 @@ function detail(int $id, array $actor, bool $lock = false): array
     }
     $order['items'] = query('SELECT d.*,p.quantity AS stock FROM order_details d JOIN products p ON d.product_id=p.id WHERE d.order_id=? ORDER BY d.product_id', [$id])->fetchAll();
     $name = $admin ? 'COALESCE(a.login_id,u.email) AS actor' : "IF(h.actor_type=1,'Bạn','Cửa hàng') AS actor";
-    $order['history'] = query("SELECT h.from_status,h.to_status,h.note,h.created,$name FROM order_histories h LEFT JOIN admins a ON h.actor_type=2 AND h.actor_id=a.id LEFT JOIN users u ON h.actor_type=1 AND h.actor_id=u.id WHERE h.order_id=? ORDER BY h.id", [$id])->fetchAll();
+    $order['history'] = query("SELECT h.from_status,h.to_status,h.note,h.created,$name FROM order_histories h LEFT JOIN admins a ON h.actor_type=2 AND h.actor_id=a.id LEFT JOIN users u ON h.actor_type=1 AND h.actor_id=u.id WHERE h.order_id=? ORDER BY h.created,h.id", [$id])->fetchAll();
     return $order;
 }
 function changeOrder(array $actor, array $a): array
@@ -148,18 +148,22 @@ function orders(array $who): array
     if ($admin) {
         $where .= " AND (o.order_code LIKE ? ESCAPE '!' OR u.name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!' OR o.receiver_name LIKE ? ESCAPE '!' OR o.phone LIKE ? ESCAPE '!')";
         array_push($params, ...array_fill(0, 5, pattern()));
-        foreach (['from','to'] as $key) {
-            if (!empty($_GET[$key])) {
-                $date = field($_GET, $key, 10);
-                if (!($d = DateTime::createFromFormat('!Y-m-d', $date)) || $d->format('Y-m-d') !== $date) {
-                    invalid($key, 'Ngày không hợp lệ.');
-                }
-                $where .= $key === 'from' ? ' AND o.created>=?' : ' AND o.created<DATE_ADD(?,INTERVAL 1 DAY)';
-                $params[] = $date;
+        foreach (['from' => 'từ', 'to' => 'đến'] as $key => $label) {
+            $date = $_GET[$key] ?? '';
+            if ($date === '') {
+                continue;
             }
+            if (
+                !is_string($date) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $date, $parts)
+                || !checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1])
+            ) {
+                invalid($key, "Ngày đặt $label không hợp lệ.");
+            }
+            $where .= $key === 'from' ? ' AND o.created>=?' : ' AND o.created<=?';
+            $params[] = $date . ($key === 'from' ? ' 00:00:00' : ' 23:59:59');
         }
-        if (!empty($_GET['from']) && !empty($_GET['to']) && $_GET['from'] > $_GET['to']) {
-            invalid('from', 'Khoảng ngày không hợp lệ.');
+        if (isset($_GET['from'], $_GET['to']) && $_GET['to'] !== '' && $_GET['from'] > $_GET['to']) {
+            invalid('from', 'Ngày đặt từ phải trước hoặc bằng ngày đặt đến.');
         }
     }
     $total = query("SELECT COALESCE(SUM(IF(o.status=9,0,o.total_amount)),0) $where", $params)->fetchColumn();

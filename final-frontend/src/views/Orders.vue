@@ -18,6 +18,7 @@ const chosen = ref(''),
 const data = ref({}),
   order = ref(null),
   err = ref(''),
+  dateErrors = ref({}),
   loading = ref(false),
   busy = ref(false);
 const dialog = ref(null),
@@ -44,6 +45,7 @@ function resetView() {
   order.value = null;
   data.value = {};
   err.value = '';
+  dateErrors.value = {};
 }
 // A pasted hash or Back can precede the router's asynchronous session check.
 function onHashChange() {
@@ -96,7 +98,10 @@ async function load(page = listPage) {
     if (e.code === 404) {
       notify(e.message);
       router.replace(route.path);
-    } else err.value = e.message;
+    } else {
+      err.value = e.message;
+      dateErrors.value = e.errors ?? {};
+    }
   } finally {
     if (current(request)) loading.value = false;
   }
@@ -155,7 +160,7 @@ async function change() {
       >← {{ $route.query.id !== undefined ? 'Về danh sách' : 'Trang chủ' }}</RouterLink
     >
     <p v-if="loading">Đang tải đơn hàng…</p>
-    <p v-if="err" class="error" role="alert">{{ err }}</p>
+    <p v-if="err" id="order-error" class="error" role="alert">{{ err }}</p>
     <template v-if="$route.query.id === undefined"
       ><h1>{{ admin ? 'Đơn hàng' : 'Đơn hàng của tôi' }}</h1>
       <label v-if="!admin"
@@ -172,8 +177,20 @@ async function change() {
             placeholder="Mã đơn, email, tên, SĐT"
             aria-label="Tìm đơn"
           />
-          <label>Từ ngày<input type="date" v-model="f.from" /></label
-          ><label>Đến ngày<input type="date" v-model="f.to" /></label> <button>Tìm đơn</button>
+          <label
+            >Từ ngày<input
+              type="date"
+              v-model="f.from"
+              :aria-invalid="!!dateErrors.from"
+              :aria-describedby="dateErrors.from ? 'order-error' : undefined" /></label
+          ><label
+            >Đến ngày<input
+              type="date"
+              v-model="f.to"
+              :aria-invalid="!!dateErrors.to"
+              :aria-describedby="dateErrors.to ? 'order-error' : undefined"
+          /></label>
+          <button>Tìm đơn</button>
         </div>
         <div class="line">
           <label class="tick" v-for="(label, k) in labels" :key="k"

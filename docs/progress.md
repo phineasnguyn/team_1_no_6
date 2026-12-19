@@ -50,3 +50,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 18/12/2026 · [T4-A12-2](plans/completed/T4-A12-2.md) · PASS full
 - 18/12/2026 · [T4-A13-1](plans/completed/T4-A13-1.md) · PASS full
 - 19/12/2026 · [T4-B05-1](plans/completed/T4-B05-1.md) · PASS full
+- 19/12/2026 · [T4-B08-1](plans/completed/T4-B08-1.md) · PASS full
