@@ -298,6 +298,47 @@ if (t5) {
     assert.ok(r.ok);
     return r.json();
   }
+  const paid = await owner.detail(id);
+  const subject = "[Mini Shop] Xác nhận đơn hàng " + paid.order_code;
+  const confirmation = (await mailbox("messages?limit=100")).messages.filter(
+    (m) => m.Subject === subject,
+  );
+  assert.equal(confirmation.length, 1);
+  assert.deepEqual(
+    confirmation[0].To.map((t) => t.Address),
+    [paid.email],
+  );
+  const body = (
+    await mailbox("message/" + encodeURIComponent(confirmation[0].ID))
+  ).Text;
+  for (const part of [
+    "Xin chào " + paid.name,
+    "Cảm ơn bạn đã đặt hàng",
+    paid.created,
+    paid.order_code,
+    "Tổng cộng: " + paid.total_amount + " đ",
+    "Giao tới: " +
+      paid.receiver_name +
+      " – " +
+      paid.phone +
+      " – " +
+      paid.address,
+    ...paid.items.map(
+      (i) =>
+        i.product_name +
+        ": " +
+        i.price +
+        " × " +
+        i.quantity +
+        " = " +
+        i.price * i.quantity +
+        " đ",
+    ),
+  ])
+    assert.ok(body.includes(part), "Confirmation must match order snapshot");
+  console.log(
+    "PASS confirmation delivered to buyer with stored timestamp, lines and shipping",
+  );
   async function verifyNotice(receipt, status, note) {
     let matching = [];
     for (let attempt = 0; attempt < 20; attempt++) {

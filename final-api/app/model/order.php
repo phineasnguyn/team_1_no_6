@@ -10,11 +10,30 @@ function recordEvent(int $id, ?int $from, int $to, array $actor, string $note): 
 }
 function shippingData(array $a): array
 {
-    $phone = field($a, 'phone', 11);
-    if (!preg_match('/^0[0-9]{9,10}$/D', $phone)) {
-        invalid('phone', 'Số điện thoại phải có 10–11 chữ số và bắt đầu bằng 0.');
+    $errors = [];
+    $values = [];
+    foreach (['receiver_name' => 50, 'phone' => 11, 'address' => 250, 'note' => 500] as $key => $max) {
+        $input = $a[$key] ?? '';
+        $value = is_string($input) ? mb_trim($input) : '';
+        if (!is_string($input)) {
+            $errors[$key] = 'Vui lòng nhập văn bản.';
+        } elseif ($value === '' && $key !== 'note') {
+            $errors[$key] = match ($key) {
+                'receiver_name' => 'Hãy nhập tên người nhận.',
+                'phone' => 'Hãy nhập số điện thoại.',
+                'address' => 'Hãy nhập địa chỉ giao hàng.',
+            };
+        } elseif ($key === 'phone' && !preg_match('/^0[0-9]{9,10}$/D', $value)) {
+            $errors[$key] = 'Số điện thoại không đúng định dạng.';
+        } elseif (mb_strlen($value) > $max) {
+            $errors[$key] = "Không nhập quá $max ký tự.";
+        }
+        $values[] = $value;
     }
-    return [field($a, 'receiver_name', 50),$phone,field($a, 'address', 250),field($a, 'note', 500, false)];
+    if ($errors) {
+        throw new ApiException(422, 'Vui lòng kiểm tra các ô đã đánh dấu.', $errors);
+    }
+    return $values;
 }
 function checkout(array $actor, array $a): array
 {
@@ -35,7 +54,7 @@ function checkout(array $actor, array $a): array
                 throw new ApiException(409, 'Danh mục đã ẩn. Vui lòng cập nhật giỏ hàng.');
             }
             if ($qty > $it['stock'] || (!$preview && query('UPDATE products SET quantity=quantity-? WHERE id=? AND quantity>=?', [$qty,$it['product_id'],$qty])->rowCount() !== 1)) {
-                throw new ApiException(409, "{$it['name']} chỉ còn {$it['stock']} sản phẩm.");
+                throw new ApiException(409, "Sản phẩm {$it['name']} chỉ còn {$it['stock']}.");
             }
             $lines[] = "{$it['name']}: {$it['price']} × $qty = " . ($it['price'] * $qty) . ' đ';
         }
@@ -62,10 +81,14 @@ function checkout(array $actor, array $a): array
         }
         recordEvent($id, null, 1, $actor, 'Mới đặt');
         query('DELETE FROM carts WHERE user_id=?', [$uid]);
-        return ['id' => $id,'order_code' => $code,'total' => $cart['total'],'lines' => $lines];
+        $created = row('SELECT created FROM orders WHERE id=?', [$id])['created'];
+        return ['created' => $created,'id' => $id,'order_code' => $code,'total' => $cart['total'],'lines' => $lines];
     });
     if (!$preview) {
-        $body = "Xin chào {$actor['name']},\nĐơn {$order['order_code']} · " . date('Y-m-d H:i') . "\n" . implode("\n", $order['lines']) . "\nTổng cộng: {$order['total']} đ\nGiao tới: $address[0] – $address[1] – $address[2]";
+        $body = "Xin chào {$actor['name']},\nCảm ơn bạn đã đặt hàng. Mã đơn: {$order['order_code']}, ngày đặt: {$order['created']}.\n"
+            . "Sản phẩm: đơn giá × số lượng = thành tiền\n" . implode("\n", $order['lines'])
+            . "\nTổng cộng: {$order['total']} đ\nGiao tới: $address[0] – $address[1] – $address[2]";
+        $order['email'] = $actor['email'];
         $order['mail_sent'] = sendShopMail($actor['email'], 'Xác nhận đơn hàng ' . $order['order_code'], $body);
     }
     return $order;

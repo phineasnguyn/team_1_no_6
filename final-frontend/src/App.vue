@@ -55,7 +55,11 @@ async function logout() {
     <main>
       <RouterView
         :key="
-          ['/admin/categories', '/admin/products'].includes($route.path) ? $route.fullPath : $route.path
+          $route.matched[0]?.path === '/cart'
+            ? $route.path + ':' + state.actor?.role + ':' + state.actor?.id
+            : ['/admin/categories', '/admin/products'].includes($route.path)
+              ? $route.fullPath
+              : $route.path
         "
       />
     </main>
