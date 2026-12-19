@@ -155,6 +155,7 @@ async function submit() {
                 autocomplete="new-password"
                 required
             /></FormField>
+            <small>Dùng 8–32 ký tự, có chữ và số. Chấp nhận chữ tiếng Việt, tối đa 72 byte UTF-8.</small>
             <FormField
               label="Nhập lại mật khẩu"
               :error="errors.confirm"

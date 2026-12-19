@@ -7,6 +7,11 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/../controller/common.php';
 require_once __DIR__ . '/../model/store.php';
 
+function matchesPassword(string $password, string $hash): bool
+{
+    return strlen($password) <= 72 && !str_contains($password, chr(0)) && password_verify($password, $hash);
+}
+
 function invalid(string $key, string $message): never
 {
     throw new ApiException(422, $message, [$key => $message]);

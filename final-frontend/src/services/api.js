@@ -41,6 +41,12 @@ export async function api(path, body) {
   if (!result.success) {
     throw Object.assign(Error(result.message), { errors: result.errors, code: res.status });
   }
+  if (
+    path === 'user/profile.php' &&
+    (sessionToken !== state.csrf || result.data?.actor?.id !== state.actor?.id)
+  ) {
+    throw Error('Phiên đã thay đổi. Vui lòng tải lại hồ sơ.');
+  }
   if (result.data?.csrf) {
     state.actor = result.data.actor;
     state.csrf = result.data.csrf;

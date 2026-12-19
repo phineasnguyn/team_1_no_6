@@ -12,40 +12,42 @@ function emailField(array $a): string
     }
     return $email;
 }
-function passwordErrors(array $a): array
+function passwordErrors(array $a, bool $change = false): array
 {
     $errors = [];
     $pw = is_string($a['password'] ?? null) ? $a['password'] : '';
     $confirm = is_string($a['confirm'] ?? null) ? $a['confirm'] : '';
     if (mb_trim($pw) === '') {
-        $errors['password'] = 'Hãy nhập mật khẩu.';
+        $errors['password'] = $change ? 'Hãy nhập mật khẩu mới.' : 'Hãy nhập mật khẩu.';
     } elseif (mb_strlen($pw) < 8 || mb_strlen($pw) > 32) {
         $errors['password'] = 'Mật khẩu từ 8 đến 32 ký tự.';
     } elseif (strlen($pw) > 72 || str_contains($pw, chr(0))) {
         $errors['password'] = 'Mật khẩu không được vượt quá 72 byte hoặc chứa ký tự NUL.';
-    } elseif (!preg_match('/[a-zA-Z]/', $pw) || !preg_match('/\d/', $pw)) {
+    } elseif (!preg_match('/\p{L}/u', $pw) || !preg_match('/\p{Nd}/u', $pw)) {
         $errors['password'] = 'Mật khẩu phải có cả chữ và số.';
     }
-    if ($confirm === '') {
-        $errors['confirm'] = 'Hãy nhập lại mật khẩu.';
+    if (mb_trim($confirm) === '') {
+        $errors['confirm'] = $change ? 'Hãy nhập lại mật khẩu mới.' : 'Hãy nhập lại mật khẩu.';
     } elseif ($pw !== $confirm) {
         $errors['confirm'] = 'Mật khẩu nhập lại không khớp.';
     }
     return $errors;
 }
-function strongPassword(array $a): string
+function displayName(array $a, array &$errors): string
 {
-    $errors = passwordErrors($a);
-    if ($errors) {
-        throw new ApiException(422, reset($errors), $errors);
+    $name = is_string($a['name'] ?? null) ? mb_trim($a['name']) : '';
+    if ($name === '') {
+        $errors['name'] = 'Hãy nhập tên hiển thị.';
+    } elseif (mb_strlen($name) > 50) {
+        $errors['name'] = 'Không nhập quá 50 ký tự.';
     }
-    return $a['password'];
+    return $name;
 }
 function registerAccount(array $a): void
 {
     $errors = passwordErrors($a);
     $email = is_string($a['email'] ?? null) ? mb_trim($a['email']) : '';
-    $name = is_string($a['name'] ?? null) ? mb_trim($a['name']) : '';
+    $name = displayName($a, $errors);
     $existing = null;
     if ($email === '') {
         $errors['email'] = 'Hãy nhập email.';
@@ -61,11 +63,6 @@ function registerAccount(array $a): void
         if ($existing && !$existing['expired']) {
             $errors['email'] = 'Email đã được đăng ký.';
         }
-    }
-    if ($name === '') {
-        $errors['name'] = 'Hãy nhập tên hiển thị.';
-    } elseif (mb_strlen($name) > 50) {
-        $errors['name'] = 'Không nhập quá 50 ký tự.';
     }
     $preview = preview($a);
     $file = formImage(false, $preview, $errors);

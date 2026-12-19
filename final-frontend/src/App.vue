@@ -55,7 +55,7 @@ async function logout() {
     <main>
       <RouterView
         :key="
-          $route.matched[0]?.path === '/cart'
+          ['/cart', '/profile'].includes($route.matched[0]?.path)
             ? $route.path + ':' + state.actor?.role + ':' + state.actor?.id
             : ['/admin/categories', '/admin/products'].includes($route.path)
               ? $route.fullPath
@@ -70,3 +70,8 @@ async function logout() {
     </footer>
   </div>
 </template>
+<style scoped>
+.account-name {
+  max-width: min(20vw, 12rem);
+}
+</style>

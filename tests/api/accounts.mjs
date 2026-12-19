@@ -277,6 +277,58 @@ try {
   await peer("/shop/cart.php", undefined, false);
   await login(await client(), fresh, false);
   await login(await client(), password);
+  const maxBytes = "ế".repeat(23) + "123";
+  const maxLength = "đ".repeat(31) + "1";
+  for (const [value, expected] of [
+    ["đ".repeat(6) + "1", "Mật khẩu từ 8 đến 32 ký tự."],
+    ["a".repeat(32) + "1", "Mật khẩu từ 8 đến 32 ký tự."],
+    [
+      "ế".repeat(24) + "1",
+      "Mật khẩu không được vượt quá 72 byte hoặc chứa ký tự NUL.",
+    ],
+    ["12345678", "Mật khẩu phải có cả chữ và số."],
+    ["đ".repeat(8), "Mật khẩu phải có cả chữ và số."],
+  ]) {
+    const result = await profile(
+      "/user/profile.php",
+      {
+        action: "password",
+        current: password,
+        password: value,
+        confirm: value,
+      },
+      [422],
+    );
+    assert.equal(result.errors.password, expected);
+  }
+  let previous = password;
+  for (const value of [maxBytes, maxLength]) {
+    await profile("/user/profile.php", {
+      action: "password",
+      current: previous,
+      password: value,
+      confirm: value,
+    });
+    await login(await client(), value);
+    if (value === maxBytes) {
+      await login(await client(), value + "a", false);
+      const denied = await profile(
+        "/user/profile.php",
+        {
+          action: "password",
+          current: value + "a",
+          password,
+          confirm: password,
+        },
+        [422],
+      );
+      assert.ok(denied.errors.current);
+    }
+    previous = value;
+  }
+  console.log(
+    "PASS profile password length, Unicode, byte boundaries and login",
+  );
 } finally {
   if (id && (await account())?.id === id) {
     await admin("/admin/users.php", { id, action: "delete" });
