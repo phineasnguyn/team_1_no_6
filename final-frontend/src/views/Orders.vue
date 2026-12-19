@@ -1,14 +1,16 @@
 <script setup>
 import { reactive, ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { pagedList } from '../services/pagination';
 import Pager from '../components/Pager.vue';
 import { api, notify, price, params } from '../services/api';
 const admin = useRoute().meta.role === 'admin';
 const url = admin ? 'admin/order.php' : 'shop/orders.php',
   route = useRoute(),
   router = useRouter();
+const read = pagedList(url);
 const labels = { 1: 'Mới đặt', 2: 'Đang giao', 3: 'Hoàn tất', 9: 'Đã hủy' };
-const f = reactive({ per_page: 10, page: 1 }),
+const f = reactive({ per_page: 10 }),
   statuses = ref(admin ? ['1', '2'] : []);
 const chosen = ref(''),
   reason = ref(''),
@@ -22,6 +24,7 @@ const dialog = ref(null),
   confirmation = ref(null),
   note = ref('');
 let version = 0;
+let listPage = 1;
 let pendingCancel;
 let waitingForRoute = false;
 const atRoute = () => window.location.hash.slice(1) === route.fullPath;
@@ -62,7 +65,7 @@ function startCancel(id) {
   pendingCancel = id;
   router.push({ query: { id } });
 }
-async function load(page = f.page) {
+async function load(page = listPage) {
   waitingForRoute = false;
   resetView();
   const request = version;
@@ -70,22 +73,22 @@ async function load(page = f.page) {
   const autoCancel = pendingCancel;
   pendingCancel = null;
   try {
-    f.page = page;
     if (id !== undefined && (typeof id !== 'string' || !/^[1-9]\d*$/.test(id))) {
       throw Error('Mã đơn hàng không hợp lệ.');
     }
-    const result = await api(
-      url +
-        '?' +
-        params(
-          id ? { id } : { ...f, status: (admin ? statuses.value.join(',') : chosen.value) || 'all' },
-        ),
-    );
+    const result = id
+      ? await api(url + '?' + params({ id }))
+      : await read(
+          { ...f, status: (admin ? statuses.value.join(',') : chosen.value) || 'all' },
+          page,
+          () => current(request),
+        );
     if (!current(request)) return;
     if (id) {
       if (String(result.id) !== id) throw Error('Chi tiết không khớp mã đơn hàng.');
       order.value = result;
     } else {
+      listPage = result.pagination?.page ?? 1;
       data.value = result;
     }
   } catch (e) {
@@ -153,7 +156,7 @@ async function change() {
     >
     <p v-if="loading">Đang tải đơn hàng…</p>
     <p v-if="err" class="error" role="alert">{{ err }}</p>
-    <template v-if="!loading && $route.query.id === undefined"
+    <template v-if="$route.query.id === undefined"
       ><h1>{{ admin ? 'Đơn hàng' : 'Đơn hàng của tôi' }}</h1>
       <label v-if="!admin"
         >Trạng thái<select v-model="chosen" @change="load(1)">
@@ -178,10 +181,10 @@ async function change() {
           >
         </div>
       </form>
-      <p v-if="!err">
+      <p v-if="!loading && !err">
         {{ data.pagination?.total }} đơn · Tổng tiền (trừ đơn hủy) {{ price(data.amount || 0) }}
       </p>
-      <div v-if="!err" class="table">
+      <div v-if="!loading && !err" class="table">
         <table>
           <thead>
             <tr>

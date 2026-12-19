@@ -1,8 +1,9 @@
 <script setup>
 import ZoomPhoto from '../components/ZoomPhoto.vue';
 import { ref, reactive, onMounted } from 'vue';
-import { api, params, price, photo, formData, notify } from '../services/api';
+import { api, price, photo, formData, notify } from '../services/api';
 import { useRoute, useRouter } from 'vue-router';
+import { pagedList } from '../services/pagination';
 import Pager from '../components/Pager.vue';
 import PhotoField from '../components/PhotoField.vue';
 import Filters from '../components/Filters.vue';
@@ -16,10 +17,13 @@ const router = useRouter(),
   step = ref(0),
   busy = ref(false),
   err = ref('');
-async function load(page = 1) {
+const read = pagedList(url);
+async function load(page = 1, refresh = false) {
+  data.value = { categories: data.value.categories };
   try {
     err.value = '';
-    data.value = await api(url + '?' + params({ ...f, page }));
+    const result = await read(refresh ? null : f, page);
+    if (result) data.value = result;
   } catch (e) {
     err.value = e.message;
   }
@@ -51,7 +55,7 @@ async function remove(p) {
   try {
     await api(url, { id: p.id, action: 'delete' });
     notify('Đã xóa sản phẩm');
-    await load();
+    if (data.value.pagination) await load(data.value.pagination.page, true);
   } catch (e) {
     err.value = e.message;
   }
@@ -94,21 +98,25 @@ async function submit() {
         <table>
           <thead>
             <tr>
+              <th>STT</th>
               <th>Ảnh</th>
               <th>Tên</th>
               <th>Danh mục</th>
               <th>Giá</th>
               <th>Tồn</th>
+              <th>Cập nhật</th>
               <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in data.items" :key="p.id">
+            <tr v-for="(p, i) in data.items" :key="p.id">
+              <td>{{ String(data.pagination.offset + i + 1).padStart(2, '0') }}</td>
               <td><ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /></td>
               <td>{{ p.name }}</td>
               <td>{{ p.category }}</td>
               <td>{{ price(p.price) }}</td>
               <td>{{ p.quantity }}</td>
+              <td>{{ p.updated?.slice(0, 16) ?? '—' }}</td>
               <td>
                 <button class="plain" @click="$router.push({ query: { id: p.id } })">Sửa</button
                 ><button class="plain" @click="remove(p)">Xóa</button>
