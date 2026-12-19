@@ -3,6 +3,47 @@ import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 // The Mailpit response and activation request contain a single-use credential.
 test.use({ trace: 'off' });
+test('Lỗi tại từng ô và giữ dữ liệu trên màn xác nhận', async ({ page: p }) => {
+  await p.goto('/#/register');
+  const submit = () => p.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await submit();
+  await expect(p.getByRole('alert')).toHaveCount(4);
+  const photo = p.locator('input[type=file]');
+  await photo.setInputFiles({
+    name: 'big.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+  });
+  await submit();
+  await expect(p.getByRole('alert')).toHaveCount(5);
+  await expect(photo).toHaveAccessibleDescription('Avatar không vượt quá 2MB.');
+  const email = p.getByLabel('Email', { exact: true }),
+    name = p.getByLabel('Tên hiển thị'),
+    password = p.locator('[type=password]').first(),
+    confirm = p.locator('[type=password]').last();
+  await expect(email).toHaveAccessibleDescription('Hãy nhập email.');
+  await email.fill('user1@example.test');
+  await name.fill('đ'.repeat(51));
+  await password.fill('abcdefgh');
+  await confirm.fill('khác');
+  await p
+    .locator('[type=file]')
+    .setInputFiles({ name: 'fake.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
+  await submit();
+  await expect(p.getByRole('alert')).toHaveCount(5);
+  await expect(password).toHaveAccessibleDescription('Mật khẩu phải có cả chữ và số.');
+  await expect(email).toHaveAccessibleDescription('Email đã được đăng ký.');
+  await expect(confirm).toHaveAccessibleDescription('Mật khẩu nhập lại không khớp.');
+  await email.fill('a'.repeat(101));
+  await password.fill('a123');
+  await name.fill('đ'.repeat(50));
+  await submit();
+  await expect(email).toHaveAccessibleDescription('Không nhập quá 100 ký tự.');
+  await expect(password).toHaveAccessibleDescription('Mật khẩu từ 8 đến 32 ký tự.');
+  await email.fill('qa@');
+  await submit();
+  await expect(email).toHaveAccessibleDescription('Email không đúng định dạng.');
+});
 test('T5 · register with photo, activate, maintain account in admin list', async ({
   page: p,
   request,
@@ -21,14 +62,28 @@ test('T5 · register with photo, activate, maintain account in admin list', asyn
   await p.locator('[type=password]').last().fill(password);
   await p.locator('[type=file]').setInputFiles(resolve('../final-api/web/collection/12.jpg'));
   await button('Xác nhận').click();
+  await expect(p.locator('dl')).toContainText(email);
+  expect((await p.locator('dl').innerText()).includes(password)).toBe(false);
+  await expect(p.locator('dl')).toContainText('••••••••');
+  await expect(p.locator('form input:visible')).toHaveCount(0);
+  await button('Sửa lại').click();
+  expect(await p.locator('[type=file]').evaluate((el) => el.files.length)).toBe(1);
+  await button('Xác nhận').click();
   await button('Đăng ký').click();
-  await expect(p.getByText(/Kiểm tra email và mở/)).toBeVisible();
+  const receipt = p.getByText(/Email kích hoạt đã được gửi tới/);
+  await expect(receipt).toContainText(email);
+  await expect(receipt).toContainText('24 giờ');
   const list = async () =>
     (await (await request.get(mail + 'messages?limit=100')).json()).messages.find((m) =>
       m.To.some((t) => t.Address === email),
     );
   await expect.poll(async () => !!(await list())).toBeTruthy();
   const { Text } = await (await request.get(mail + 'message/' + (await list()).ID)).json();
+  expect((await list()).Subject).toBe('[Mini Shop] Kích hoạt tài khoản');
+  expect(Text.includes('Xin chào Hồ sơ thử,')).toBe(true);
+  expect(Text.includes('24 giờ') && Text.includes('xóa') && Text.includes('Nếu bạn không đăng ký')).toBe(
+    true,
+  );
   const link = Text.split(/\r?\n/).find((line) => /^https?:\/\//.test(line));
   const prefix = new URL(p.url()).origin + '/#/activate?token=';
   expect(

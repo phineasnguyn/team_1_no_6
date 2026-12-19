@@ -12,47 +12,104 @@ function emailField(array $a): string
     }
     return $email;
 }
+function passwordErrors(array $a): array
+{
+    $errors = [];
+    $pw = is_string($a['password'] ?? null) ? $a['password'] : '';
+    $confirm = is_string($a['confirm'] ?? null) ? $a['confirm'] : '';
+    if (mb_trim($pw) === '') {
+        $errors['password'] = 'Hãy nhập mật khẩu.';
+    } elseif (mb_strlen($pw) < 8 || mb_strlen($pw) > 32) {
+        $errors['password'] = 'Mật khẩu từ 8 đến 32 ký tự.';
+    } elseif (strlen($pw) > 72 || str_contains($pw, chr(0))) {
+        $errors['password'] = 'Mật khẩu không được vượt quá 72 byte hoặc chứa ký tự NUL.';
+    } elseif (!preg_match('/[a-zA-Z]/', $pw) || !preg_match('/\d/', $pw)) {
+        $errors['password'] = 'Mật khẩu phải có cả chữ và số.';
+    }
+    if ($confirm === '') {
+        $errors['confirm'] = 'Hãy nhập lại mật khẩu.';
+    } elseif ($pw !== $confirm) {
+        $errors['confirm'] = 'Mật khẩu nhập lại không khớp.';
+    }
+    return $errors;
+}
 function strongPassword(array $a): string
 {
-    $pw = $a['password'] ?? null;
-    if (!is_string($pw) || mb_strlen($pw) < 8 || mb_strlen($pw) > 32 || strlen($pw) > 72 || str_contains($pw, chr(0)) || !preg_match('/[a-zA-Z]/', $pw) || !preg_match('/\d/', $pw)) {
-        invalid('password', 'Mật khẩu từ 8 đến 32 ký tự, bao gồm chữ và số.');
+    $errors = passwordErrors($a);
+    if ($errors) {
+        throw new ApiException(422, reset($errors), $errors);
     }
-    if ($pw !== ($a['confirm'] ?? '')) {
-        invalid('confirm', 'Mật khẩu nhập lại không khớp.');
-    }
-    return $pw;
+    return $a['password'];
 }
 function registerAccount(array $a): void
 {
-    $email = emailField($a);
-    $name = field($a, 'name', 50);
-    $pw = strongPassword($a);
-    $existing = row('SELECT id,avatar,(status=0 AND created<NOW()-INTERVAL 1 DAY) AS expired FROM users WHERE email=?', [$email]);
-    if ($existing && !$existing['expired']) {
-        invalid('email', 'Email đã được đăng ký.');
+    $errors = passwordErrors($a);
+    $email = is_string($a['email'] ?? null) ? mb_trim($a['email']) : '';
+    $name = is_string($a['name'] ?? null) ? mb_trim($a['name']) : '';
+    $existing = null;
+    if ($email === '') {
+        $errors['email'] = 'Hãy nhập email.';
+    } elseif (mb_strlen($email) > 100) {
+        $errors['email'] = 'Không nhập quá 100 ký tự.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors['email'] = 'Email không đúng định dạng.';
+    } else {
+        $existing = row(
+            'SELECT id,avatar,(status=0 AND created<NOW()-INTERVAL 1 DAY) AS expired FROM users WHERE email=?',
+            [$email]
+        );
+        if ($existing && !$existing['expired']) {
+            $errors['email'] = 'Email đã được đăng ký.';
+        }
     }
-    $file = imageInput(false, preview($a));
-    if (preview($a)) {
+    if ($name === '') {
+        $errors['name'] = 'Hãy nhập tên hiển thị.';
+    } elseif (mb_strlen($name) > 50) {
+        $errors['name'] = 'Không nhập quá 50 ký tự.';
+    }
+    $preview = preview($a);
+    $file = formImage(false, $preview, $errors);
+    if ($errors) {
+        throw new ApiException(422, 'Vui lòng kiểm tra các ô đã đánh dấu.', $errors);
+    }
+    if ($preview) {
         return;
     }
+    $pw = $a['password'];
     try {
-        transaction(function () use ($email, $name, $pw, $existing, $file) {
+        $oldAvatar = transaction(function () use ($email, $name, $pw, $existing, $file) {
+            $removed = null;
             if ($existing) {
-                query('DELETE FROM users WHERE id=? AND status=0 AND created<NOW()-INTERVAL 1 DAY', [$existing['id']]);
+                $deleted = query(
+                    'DELETE FROM users WHERE id=? AND status=0 AND created<NOW()-INTERVAL 1 DAY',
+                    [$existing['id']]
+                );
+                // Cleanup may have run first. UNIQUE(email) still arbitrates concurrent registrations.
+                if ($deleted->rowCount() === 1) {
+                    $removed = $existing['avatar'];
+                }
             }
             $token = bin2hex(random_bytes(32));
-            query('INSERT INTO users(email,name,password,avatar,activation_token,token_expired) VALUES(?,?,?,?,?,NOW()+INTERVAL 1 DAY)', [$email,$name,password_hash($pw, PASSWORD_DEFAULT),$file,$token]);
+            query(
+                'INSERT INTO users(email,name,password,avatar,activation_token,token_expired) VALUES(?,?,?,?,?,NOW()+INTERVAL 1 DAY)',
+                [$email,$name,password_hash($pw, PASSWORD_DEFAULT),$file,$token]
+            );
             $base = rtrim(getenv('APP_URL') ?: 'http://127.0.0.1:5173', '/');
-            requiredMail($email, 'Kích hoạt tài khoản', "Xin chào $name,\nKích hoạt tài khoản trong 24 giờ tại:\n$base/#/activate?token=$token\nNếu bạn không đăng ký, hãy bỏ qua thư này.");
+            $message = "Xin chào $name,\nBạn vừa đăng ký tài khoản bằng email này.\n"
+                . "Bấm vào liên kết sau để kích hoạt trong vòng 24 giờ:\n$base/#/activate?token=$token\n"
+                . "Sau 24 giờ, liên kết hết hạn. Tài khoản chưa kích hoạt sẽ bị xóa khi hệ thống dọn dẹp hoặc khi bạn đăng ký lại.\n"
+                . "Nếu bạn không đăng ký, hãy bỏ qua email này.";
+            requiredMail($email, 'Kích hoạt tài khoản', $message, 'Không gửi được email kích hoạt, vui lòng thử lại sau.');
+            return $removed;
         });
     } catch (Throwable $e) {
         removeImage($file);
-        if ($e->getCode() === '23000') {
+        if ($e instanceof PDOException && ($e->errorInfo[1] ?? null) === 1062) {
             invalid('email', 'Email đã được đăng ký.');
-        }throw $e;
+        }
+        throw $e;
     }
-    removeImage($existing['avatar'] ?? null);
+    removeImage($oldAvatar);
 }
 function activateAccount(mixed $token): void
 {

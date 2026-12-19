@@ -2,6 +2,7 @@
 import { reactive, ref, watch, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, formData } from '../services/api';
+import FormField from '../components/FormField.vue';
 import PhotoField from '../components/PhotoField.vue';
 const route = useRoute();
 const isRegister = route.name === 'register',
@@ -11,7 +12,7 @@ const a = reactive({}),
   busy = ref(false),
   step = ref(1),
   error = ref(''),
-  emailError = ref(''),
+  errors = ref({}),
   message = ref('');
 const expired = ref(false);
 const navigating = ref(false);
@@ -67,15 +68,33 @@ async function submit() {
   if (activate || busy.value || step.value === 3) return;
   busy.value = true;
   error.value = '';
-  emailError.value = '';
+  errors.value = {};
   try {
     if (isRegister) {
-      await api('user/register.php', formData({ ...a, preview: step.value === 1 ? 1 : 0 }));
+      const oversized = a.avatar?.size > 2 * 1024 * 1024;
+      if (oversized) errors.value.avatar = 'Avatar không vượt quá 2MB.';
+      a.name = a.name?.trim();
+      a.email = a.email?.trim();
+      // Keep PHP validation for the other fields without sending an oversized upload.
+      await api(
+        'user/register.php',
+        formData({
+          ...a,
+          avatar: oversized ? null : a.avatar,
+          preview: oversized || step.value === 1 ? 1 : 0,
+        }),
+      );
+      if (oversized) return;
       if (step.value === 1) {
         step.value = 2;
         return;
       }
-      message.value = 'Kiểm tra email và mở liên kết kích hoạt trong 24 giờ.';
+      message.value =
+        'Đăng ký thành công. Email kích hoạt đã được gửi tới ' +
+        a.email +
+        '. Vui lòng mở liên kết trong vòng 24 giờ.';
+      a.password = a.confirm = '';
+      a.avatar = null;
     } else if (forgot) {
       await api('user/forgot.php', a);
       message.value =
@@ -83,8 +102,8 @@ async function submit() {
     } else return;
     step.value = 3;
   } catch (e) {
-    if (forgot && e.errors?.email) emailError.value = e.errors.email;
-    else error.value = e.message;
+    Object.assign(errors.value, e.errors);
+    if (!Object.keys(e.errors || {}).length) error.value = e.message;
     step.value = 1;
   } finally {
     busy.value = false;
@@ -94,62 +113,102 @@ async function submit() {
 <template>
   <div class="auth">
     <img src="/api/web/collection/13.jpg" alt="Áo khoác mùa đông" />
-    <form class="stack" :novalidate="forgot" @submit.prevent="submit">
+    <form class="stack" novalidate @submit.prevent="submit">
       <p class="kicker">The Winter Prince</p>
       <h1 v-if="activate">Kích hoạt</h1>
       <h1 v-else-if="isRegister">{{ step === 2 ? 'Xác nhận thông tin' : 'Đăng ký' }}</h1>
       <h1 v-else-if="forgot">Quên mật khẩu</h1>
       <p v-if="activate && (busy || navigating)" role="status">Đang kích hoạt…</p>
       <template v-else>
-        <p v-if="message">{{ message }}</p>
+        <p v-if="message" class="receipt">{{ message }}</p>
         <p role="alert" class="error" v-if="error">{{ error }}</p>
         <RouterLink v-if="expired" to="/register">Đăng ký lại</RouterLink>
       </template>
       <template v-if="(isRegister || forgot) && step < 3">
-        <fieldset :disabled="step === 2" class="stack">
-          <div class="login-field">
-            <label for="account-email">Email</label>
-            <span v-if="emailError" id="forgot-error" role="alert">{{ emailError }}</span>
-            <input
-              id="account-email"
+        <fieldset v-show="step === 1" :disabled="busy || step === 2" class="stack">
+          <FormField label="Email" :error="errors.email" @clear="delete errors.email" v-slot="attrs"
+            ><input
+              v-bind="attrs"
               type="email"
               v-model="a.email"
-              maxlength="100"
+              :maxlength="forgot ? 100 : undefined"
               required
               autocomplete="email"
-              :disabled="forgot && busy"
-              :aria-invalid="emailError ? 'true' : undefined"
-              :aria-describedby="emailError ? 'forgot-error' : undefined"
-              @input="emailError = ''"
-            />
-          </div>
+          /></FormField>
           <template v-if="isRegister">
-            <label>Tên hiển thị<input v-model="a.name" maxlength="50" required /></label>
-            <label
-              >Mật khẩu<input
+            <FormField
+              label="Tên hiển thị"
+              :error="errors.name"
+              @clear="delete errors.name"
+              v-slot="attrs"
+              ><input v-bind="attrs" v-model="a.name" required
+            /></FormField>
+            <FormField
+              label="Mật khẩu"
+              :error="errors.password"
+              @clear="delete errors.password"
+              v-slot="attrs"
+              ><input
+                v-bind="attrs"
                 type="password"
-                minlength="8"
-                maxlength="32"
                 v-model="a.password"
                 autocomplete="new-password"
                 required
-            /></label>
-            <label
-              >Nhập lại mật khẩu<input
+            /></FormField>
+            <FormField
+              label="Nhập lại mật khẩu"
+              :error="errors.confirm"
+              @clear="delete errors.confirm"
+              v-slot="attrs"
+              ><input
+                v-bind="attrs"
                 type="password"
                 v-model="a.confirm"
                 autocomplete="new-password"
                 required
-            /></label>
-            <PhotoField @select="a.avatar = $event" />
+            /></FormField>
           </template>
         </fieldset>
+        <dl v-if="isRegister && step === 2" class="stack">
+          <dt>Email</dt>
+          <dd>{{ a.email }}</dd>
+          <dt>Tên hiển thị</dt>
+          <dd>{{ a.name }}</dd>
+          <dt>Mật khẩu</dt>
+          <dd>••••••••</dd>
+          <dt>Nhập lại mật khẩu</dt>
+          <dd>••••••••</dd>
+        </dl>
+        <PhotoField
+          v-if="isRegister"
+          :disabled="busy"
+          :readonly="step === 2"
+          :error="errors.avatar"
+          @select="
+            a.avatar = $event;
+            delete errors.avatar;
+          "
+        />
         <button :disabled="busy">
           {{ isRegister ? (step === 1 ? 'Xác nhận' : 'Đăng ký') : 'Gửi yêu cầu' }}
         </button>
-        <button v-if="step === 2" type="button" class="plain" @click="step = 1">Sửa lại</button>
+        <button v-if="step === 2" :disabled="busy" type="button" class="plain" @click="step = 1">
+          Sửa lại
+        </button>
       </template>
       <RouterLink to="/login">← Đăng nhập</RouterLink>
     </form>
   </div>
 </template>
+<style scoped>
+dd,
+.receipt {
+  overflow-wrap: anywhere;
+}
+dd {
+  margin: 0;
+}
+dt {
+  font-weight: 600;
+}
+</style>
