@@ -36,10 +36,7 @@ function changeCart(array $who, array $a): void
     }
     try {
         $qty = positive_integer($a['quantity'] ?? null, 'quantity');
-    } catch (ApiException $error) {
-        if ($action !== 'add') {
-            throw $error;
-        }
+    } catch (ApiException) {
         invalid('quantity', 'Số lượng phải là số nguyên lớn hơn 0.');
     }
     transaction(function () use ($uid, $pid, $action, $qty, $who) {
@@ -57,6 +54,9 @@ function changeCart(array $who, array $a): void
         }
         $value = $qty + ($action === 'add' ? ($cart['quantity'] ?? 0) : 0);
         if ($value > $p['quantity']) {
+            if ($action === 'set') {
+                invalid('quantity', "Chỉ còn {$p['quantity']} sản phẩm.");
+            }
             $inCart = $cart['quantity'] ?? 0;
             invalid('quantity', "Chỉ còn {$p['quantity']} sản phẩm, trong giỏ đã có $inCart.");
         }

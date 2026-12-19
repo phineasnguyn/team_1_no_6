@@ -18,15 +18,28 @@ const current = () => mounted && state.actor?.role === 'user' && state.actor.id 
 const blocked = computed(() => data.value.items.some((p) => !p.visible_flag || p.quantity > p.stock));
 const errors = ref({});
 const rowError = ref(null);
+function stockWarning(p) {
+  if (!p.visible_flag) return 'Sản phẩm đã ẩn';
+  if (p.quantity <= p.stock) return '';
+  const message = 'Chỉ còn ' + p.stock + ' sản phẩm.';
+  return rowError.value?.id === p.product_id && rowError.value.message === message ? '' : message;
+}
 async function enter(p, input) {
   const qty = Number(input.value);
-  if (qty === p.quantity) return;
+  if (qty === p.quantity) {
+    rowError.value = null;
+    input.value = p.quantity;
+    return;
+  }
   await update(p, null, qty);
-  if (rowError.value) input.value = p.quantity;
+  input.value =
+    data.value.items.find((item) => item.product_id === p.product_id)?.quantity ?? p.quantity;
 }
 async function update(p, delta, direct) {
+  if (!current() || busy.value) return;
+  if (delta === 0 && !window.confirm('Bạn có chắc chắn muốn xóa ' + p.name + ' khỏi giỏ hàng?')) return;
+  const quantity = p ? (direct ?? p.quantity + delta) : undefined;
   rowError.value = null;
-  if (!current() || busy.value || (delta === 0 && !window.confirm('Xóa ' + p.name + '?'))) return;
   busy.value = true;
   err.value = '';
   try {
@@ -36,14 +49,38 @@ async function update(p, delta, direct) {
         ? {
             action: delta === 0 ? 'delete' : 'set',
             product_id: p.product_id,
-            quantity: direct ?? p.quantity + delta,
+            quantity,
           }
         : undefined,
     );
     if (current()) state.count = data.value.count;
   } catch (e) {
-    if (p) rowError.value = { id: p.product_id, message: e.message };
-    else err.value = e.message;
+    if (!current()) return;
+    if (!p) {
+      err.value = e.message;
+      return;
+    }
+    let message = e.errors?.quantity ?? e.message;
+    if ([404, 422].includes(e.code)) {
+      try {
+        const fresh = await api('shop/cart.php');
+        if (!current()) return;
+        data.value = fresh;
+        state.count = fresh.count;
+        const line = fresh.items.find((item) => item.product_id === p.product_id);
+        if (line && e.errors?.quantity && Number.isSafeInteger(quantity) && quantity > 0) {
+          message =
+            quantity > line.stock
+              ? 'Chỉ còn ' + line.stock + ' sản phẩm.'
+              : 'Tồn kho đã thay đổi. Vui lòng thử lại.';
+        }
+      } catch (reloadError) {
+        err.value = reloadError.message;
+      }
+    }
+    if (data.value.items.some((item) => item.product_id === p.product_id)) {
+      rowError.value = { id: p.product_id, message };
+    } else err.value = e.message;
   } finally {
     busy.value = false;
   }
@@ -121,9 +158,7 @@ async function submit() {
               <td><ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /></td>
               <td>
                 {{ p.name }}
-                <p class="error" v-if="!p.visible_flag || p.quantity > p.stock">
-                  {{ p.visible_flag ? 'Chỉ còn ' + p.stock : 'Sản phẩm đã ẩn' }}
-                </p>
+                <p v-if="stockWarning(p)" class="error">{{ stockWarning(p) }}</p>
               </td>
               <td>{{ price(p.price) }}</td>
               <td>
@@ -144,6 +179,10 @@ async function submit() {
                     min="1"
                     :max="p.stock"
                     :aria-label="'Số lượng ' + p.name"
+                    :aria-invalid="rowError?.id === p.product_id"
+                    :aria-describedby="
+                      rowError?.id === p.product_id ? 'quantity-error-' + p.product_id : undefined
+                    "
                     @change="enter(p, $event.target)"
                     :disabled="busy"
                   /><button
@@ -155,12 +194,19 @@ async function submit() {
                     +
                   </button>
                 </div>
-                <p v-if="rowError?.id === p.product_id" class="error" role="alert">
+                <p
+                  v-if="rowError?.id === p.product_id"
+                  :id="'quantity-error-' + p.product_id"
+                  class="error"
+                  role="alert"
+                >
                   {{ rowError.message }}
                 </p>
               </td>
               <td>{{ price(p.price * p.quantity) }}</td>
-              <td><button v-if="!step" class="plain" @click="update(p, 0)">Xóa</button></td>
+              <td>
+                <button v-if="!step" class="plain" :disabled="busy" @click="update(p, 0)">Xóa</button>
+              </td>
             </tr>
           </tbody>
         </table>
