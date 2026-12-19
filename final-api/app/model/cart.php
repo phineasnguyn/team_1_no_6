@@ -10,7 +10,8 @@ function lockUser(array $actor): void
 }
 function cartState(int $uid, bool $lock = false): array
 {
-    $sql = 'SELECT c.product_id,c.quantity,p.avatar,p.name,p.price,p.quantity AS stock,g.visible_flag FROM carts c JOIN products p ON c.product_id=p.id JOIN categories g ON p.category_id=g.id WHERE c.user_id=? ORDER BY c.product_id';
+    $identity = $lock ? 'c.id AS cart_id,' : '';
+    $sql = 'SELECT ' . $identity . 'c.product_id,c.quantity,p.avatar,p.name,p.price,p.quantity AS stock,g.visible_flag FROM carts c JOIN products p ON c.product_id=p.id JOIN categories g ON p.category_id=g.id WHERE c.user_id=? ORDER BY c.product_id';
     $items = query($sql . ($lock ? ' FOR UPDATE' : ''), [$uid])->fetchAll();
     $total = 0;
     foreach ($items as $item) {

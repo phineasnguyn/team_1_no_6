@@ -46,23 +46,34 @@ function checkout(array $actor, array $a): array
         if (!$cart['items']) {
             throw new ApiException(409, 'Giỏ hàng đang trống.');
         }
-        $version = hash('sha256', json_encode([$cart,$address], JSON_THROW_ON_ERROR));
+        // Stock is checked under lock, but is not part of the buyer's confirmed terms.
+        $confirmed = [];
         $lines = [];
-        foreach ($cart['items'] as $it) {
+        foreach ($cart['items'] as $index => $it) {
+            unset($cart['items'][$index]['cart_id']);
             $qty = $it['quantity'];
             if (!$it['visible_flag']) {
                 throw new ApiException(409, 'Danh mục đã ẩn. Vui lòng cập nhật giỏ hàng.');
             }
-            if ($qty > $it['stock'] || (!$preview && query('UPDATE products SET quantity=quantity-? WHERE id=? AND quantity>=?', [$qty,$it['product_id'],$qty])->rowCount() !== 1)) {
+            if ($qty > $it['stock']) {
                 throw new ApiException(409, "Sản phẩm {$it['name']} chỉ còn {$it['stock']}.");
             }
+            $confirmed[] = [$it['cart_id'], $it['product_id'], $it['name'], $qty, $it['price']];
             $lines[] = "{$it['name']}: {$it['price']} × $qty = " . ($it['price'] * $qty) . ' đ';
         }
+        $version = hash('sha256', json_encode([$uid, $confirmed, $address], JSON_THROW_ON_ERROR));
         if (!$preview && ($a['version'] ?? null) !== $version) {
             throw new ApiException(409, 'Giỏ hàng hoặc giá đã thay đổi. Hãy kiểm tra lại.');
         }
         if ($preview) {
             return $cart + ['version' => $version];
+        }
+        foreach ($cart['items'] as $it) {
+            $qty = $it['quantity'];
+            $updated = query('UPDATE products SET quantity=quantity-? WHERE id=? AND quantity>=?', [$qty, $it['product_id'], $qty]);
+            if ($updated->rowCount() !== 1) {
+                throw new ApiException(409, 'Tồn kho đã thay đổi. Hãy kiểm tra lại.');
+            }
         }
         for ($try = 0; $try < 10; $try++) {
             $code = 'OD' . date('Ymd') . '-' . sprintf('%04d', random_int(0, 9999));
