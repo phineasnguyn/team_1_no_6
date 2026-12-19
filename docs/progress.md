@@ -3,3 +3,4 @@
 
 13/12/2026 · development/t4 có 13 mục T4. Xem [kết quả](testing/t4.md). Nhánh riêng chưa nộp. Tiếp theo T5-A14, A10, C18 trên development/t5.
 - 20/12/2026 · [OPS-010](plans/completed/OPS-010.md) · PASS full
+- 20/12/2026 · [OPS-011](plans/completed/OPS-011.md) · PASS full

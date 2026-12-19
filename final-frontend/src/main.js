@@ -20,7 +20,7 @@ const routes = [
   { path: '/admin/users', component: Users, meta: { role: 'admin' } },
   { path: '/admin/orders', component: Orders, meta: { role: 'admin' } },
   { path: '/', component: Shop },
-  { path: '/login', component: Login },
+  { path: '/login', name: 'login', component: Login },
   { path: '/home', component: Home, meta: { role: 'member' } },
   { path: '/admin/categories', component: Categories, meta: { role: 'admin' } },
   { path: '/:catchAll(.*)', redirect: '/' },
@@ -33,6 +33,9 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   try {
     await api('session.php');
+    if (state.actor?.role === 'admin' && (to.name === 'login' || to.meta.role === 'user')) {
+      return '/home';
+    }
     state.count = state.actor?.role === 'user' ? (await api('shop/cart.php')).count : 0;
     if (
       to.meta.role &&

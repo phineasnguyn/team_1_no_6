@@ -33,16 +33,15 @@ async function logout() {
         <RouterLink class="line" to="/login" v-if="!state.actor"
           ><UserRound :size="18" /> Đăng nhập</RouterLink
         >
-        <div class="account" v-else>
+        <div class="account" v-else @keydown.esc="menu = false">
           <button class="plain" @click.stop="menu = !menu" :aria-expanded="menu">
-            <img v-if="state.actor.avatar" :src="photo(state.actor.avatar)" alt="" /><UserRound
-              v-else
-              :size="20"
-            />{{ state.actor.name }}<ChevronDown :size="15" />
+            <img v-if="state.actor.avatar" class="avatar" :src="photo(state.actor.avatar)" alt="" />
+            <UserRound v-else class="avatar fallback" :size="32" aria-hidden="true" />
+            <span class="account-name">{{ state.actor.name }}</span>
+            <ChevronDown :size="15" aria-hidden="true" />
           </button>
           <div class="dropdown" v-if="menu">
             <small>Đăng nhập · {{ state.actor.login_at }}</small>
-            <RouterLink to="/home">Trang chủ</RouterLink>
             <button class="plain" @click="logout"><LogOut :size="16" />Đăng xuất</button>
           </div>
         </div>

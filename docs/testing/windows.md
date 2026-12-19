@@ -16,3 +16,8 @@ Với Compose project mới, đặt DB_NAME=winter_test trước khi dựng bằ
 Cả hai tên DB phải là winter_test và proxy trỏ tới http://api. API_URL và WEB_URL phải khớp cổng đã kiểm tra, dùng 127.0.0.1 và không có dấu / cuối. Lệnh full kiểm tra các giá trị trên cùng phiên qua proxy trước khi chạy API và Playwright. Một tên DB đúng chưa đủ chứng minh đây là dữ liệu mới.
 
 Chạy `node scripts/check.mjs full` và `node scripts/verify-checkpoint.mjs T4`. Chỉ dừng project thử bằng `docker compose down`. Không xóa volume. Nếu dùng LOCAL_PHP=1 cho kiểm tra PSR-12, phải chạy composer install trong final-api.
+## QA Windows với hai máy chủ PHP cục bộ
+
+Tạo MySQL riêng trên loopback với schema winter_test, SQL 01–03, người dùng riêng và Mailpit trống. Tạo WINTER_QA_ID một lần bằng `[guid]::NewGuid().ToString('N')` cho mỗi stack. Dùng cùng giá trị trong hai PHP CLI server và terminal chạy test. Đây là mã đối chiếu công khai ngẫu nhiên, không dùng mật khẩu làm mã. API dùng DB_HOST và SMTP_HOST là 127.0.0.1, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME=winter_test, SMTP_PORT của Mailpit riêng, không có tài khoản SMTP và APP_URL của Vue.
+
+Ví dụ đặt WEB_URL ở cổng 5362, API_URL 8644, API_SECOND_URL 8645 và MAIL_URL 8592, tất cả dạng http://127.0.0.1 kèm cổng. Chạy hai lệnh `php -S 127.0.0.1:8644 router.php` và tương tự cổng 8645 trong final-api, chia sẻ thư mục session riêng. Trong final-frontend đặt API_TARGET bằng API_URL và chạy `npm run dev -- --host 127.0.0.1 --port 5362`. Xác minh từng tiến trình, cổng SMTP, SQL và Mailpit. Kiểm tra header X-Winter-Test=isolated và X-Winter-Stack đúng mã trên cả hai API và proxy. Cài Composer theo lockfile, đặt LOCAL_PHP=1, TEST_DB=isolated và chạy full. Không dùng cấu hình này cho demo. CI vẫn dùng Compose.
