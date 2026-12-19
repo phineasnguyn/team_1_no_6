@@ -105,9 +105,13 @@ async function load(page = listPage) {
   } finally {
     if (current(request)) loading.value = false;
   }
-  if (order.value?.status === 1 && autoCancel === order.value.id) {
+  if (order.value && autoCancel === order.value.id) {
+    if (order.value.status !== 1) {
+      notify('Đơn hàng đã được cửa hàng xử lý, không thể hủy.');
+      return router.replace(route.path);
+    }
     await nextTick();
-    if (current(request)) open('cancel');
+    if (current(request)) open('cancel', true);
   }
 }
 watch(
@@ -115,17 +119,17 @@ watch(
   () => load(),
   { immediate: true },
 );
-async function open(action) {
+async function open(action, fromList = false) {
   if (loading.value || busy.value || !atRoute() || !order.value) return;
   const { id, status } = order.value;
   const request = version;
-  confirmation.value = { id, status, action, request };
+  confirmation.value = { id, status, action, request, fromList };
   await nextTick();
   if (current(request) && confirmation.value) dialog.value.showModal();
 }
 async function change() {
   if (busy.value || loading.value || !dialog.value?.open || !confirmation.value) return;
-  const { id, status, action, request } = confirmation.value;
+  const { id, status, action, request, fromList } = confirmation.value;
   if (
     !current(request) ||
     id !== order.value?.id ||
@@ -136,6 +140,7 @@ async function change() {
     return;
   }
   busy.value = true;
+  let refreshList = fromList;
   try {
     const result = await api(admin ? url : 'shop/order_cancel.php', {
       id,
@@ -150,6 +155,13 @@ async function change() {
   } catch (e) {
     if (!current(request)) return;
     notify(e.message);
+    refreshList = fromList && (e.code === 409 || e.code === 404);
+  }
+  if (refreshList) {
+    closeDialog();
+    await router.replace(route.path);
+    // The route watcher refreshes the retained page unless navigation was cancelled.
+    if (!current(request)) return;
   }
   await load();
 }

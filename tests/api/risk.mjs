@@ -1,6 +1,7 @@
 // Run against a fresh, isolated test DB and a mail catcher. This suite creates orders.
 // API_URL=http://127.0.0.1:8000 node tests/api/risk.mjs
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { existsSync } from "node:fs";
 const t5 = existsSync("final-api/shop/orders.php");
@@ -238,7 +239,11 @@ await admin.ok("/admin/order.php", {
   action: "next",
   note: "test",
 });
-if (t5) reject(await owner.cancel(order.id), [400, 409, 422]);
+if (t5) {
+  const late = await owner.cancel(order.id);
+  reject(late, [409]);
+  assert.equal(late.message, "Đơn hàng đã được cửa hàng xử lý, không thể hủy.");
+}
 await checkHistory(owner, order.id, [1, 2]);
 const terminal = oneWinner(
   await Promise.all([
@@ -271,8 +276,53 @@ if (t5) {
     });
   for (const reason of ["    ", "a".repeat(256)])
     reject(await customCancel(reason), [422]);
-  assert.equal((await customCancel("đ".repeat(255))).success, true);
-  assert.equal((await first.detail(custom)).cancel_reason.length, 255);
+  const reason = "đ".repeat(255);
+  const cancelled = await customCancel(reason);
+  assert.equal(cancelled.success, true);
+  assert.equal(cancelled.data.mail_sent, true);
+  const receipt = await first.detail(custom);
+  assert.equal(receipt.cancel_reason, reason);
+  assert.equal(receipt.cancelled_by, 1);
+  assert.deepEqual(
+    receipt.history.map((e) => e.to_status),
+    [1, 9],
+  );
+  assert.equal(receipt.history.at(-1).note, reason);
+  const mail = new URL(process.env.MAIL_URL || "http://127.0.0.1:8025");
+  assert.ok(["127.0.0.1", "localhost"].includes(mail.hostname));
+  async function mailbox(path) {
+    const r = await fetch(new URL("/api/v1/" + path, mail), {
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.ok(r.ok);
+    return r.json();
+  }
+  async function verifyNotice(receipt, status, note) {
+    let matching = [];
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const { messages } = await mailbox("messages?limit=100");
+      matching = messages.filter(
+        (m) =>
+          m.Subject === "[Mini Shop] Đơn " + receipt.order_code + " " + status,
+      );
+      if (matching.length) break;
+      await sleep(200);
+    }
+    assert.equal(matching.length, 1);
+    assert.deepEqual(
+      matching[0].To.map((t) => t.Address),
+      [receipt.email],
+    );
+    const letter = await mailbox(
+      "message/" + encodeURIComponent(matching[0].ID),
+    );
+    assert.ok(letter.Text.includes(note));
+  }
+  await verifyNotice(receipt, "đã hủy", reason);
+  console.log(
+    "PASS  One Mailpit receipt with the same reason and owner as cancellation history",
+  );
   const disputed = await buyLast();
   const result = oneWinner(
     await Promise.all([
@@ -282,6 +332,20 @@ if (t5) {
   );
   await checkHistory(first, disputed, [1, result === 0 ? 9 : 2]);
   assert.equal((await stock())[0], result === 0 ? 1 : 0);
+  const resolved = await first.detail(disputed);
+  await verifyNotice(
+    resolved,
+    result === 0 ? "đã hủy" : "đang được giao",
+    resolved.history.at(-1).note,
+  );
+  const notices = (await mailbox("messages?limit=100")).messages.filter((m) =>
+    m.Subject.startsWith("[Mini Shop] Đơn " + resolved.order_code + " "),
+  );
+  assert.equal(
+    notices.length,
+    1,
+    "Only the winning transition sends an update",
+  );
   if (result === 1)
     assert.equal((await admin.change(disputed, 2, "cancel")).success, true);
   assert.equal((await stock())[0], 1);

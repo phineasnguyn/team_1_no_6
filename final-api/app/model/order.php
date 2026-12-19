@@ -111,7 +111,10 @@ function changeOrder(array $actor, array $a): array
             $args[] = $actor['id'];
         }
         if (query($sql, $args)->rowCount() !== 1) {
-            throw new ApiException(409, 'Trạng thái đã thay đổi. Hãy tải lại đơn.');
+            throw new ApiException(
+                409,
+                $admin ? 'Trạng thái đã thay đổi. Hãy tải lại đơn.' : 'Đơn hàng đã được cửa hàng xử lý, không thể hủy.'
+            );
         }
         if ($cancel) {
             foreach ($order['items'] as $it) {
