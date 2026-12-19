@@ -2,3 +2,4 @@
 13/12/2026 · T2-A01, B02, B03, C15 đã chạy trên máy. Xem [kết quả T2](testing/t2.md). Chỉ nộp main tại T2, kiểm tra CI và đường dẫn Git. [CI T2 đạt](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49131509194) tại ff0b094, tag checkpoint-t2.1.
 
 13/12/2026 · development/t4 có 13 mục T4. Xem [kết quả](testing/t4.md). Nhánh riêng chưa nộp. Tiếp theo T5-A14, A10, C18 trên development/t5.
+- 20/12/2026 · [OPS-010](plans/completed/OPS-010.md) · PASS full
