@@ -1,12 +1,14 @@
 # Tiếp quản Team 1 · No6
 
-Cập nhật 14/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chính là team_1_no_6. Đọc AGENTS.md và [mốc](requirements/checkpoints.md) trước khi sửa.
+Cập nhật 20/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chính là team_1_no_6. Đọc AGENTS.md và [mốc](requirements/checkpoints.md) trước khi sửa.
 
 | Mốc | Nhánh và bằng chứng | Trạng thái |
 | --- | --- | --- |
 | T2 | main, 359a7e4, [checkpoint-t2.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t2.2). [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49252309300), [biên bản](testing/OPS-007.md) | Đã phát hành lên GitHub, chưa nộp Classroom |
-| T4 | development/t4, db99b37, checkpoint-t4. [Kiểm thử](testing/t4.md) | Cục bộ, chưa nộp |
-| T5 | development/t5, mã BB tại 859d5c9, bản mới nhất gồm NC và sửa sau review. [Kiểm thử](testing/t5.md) | Cục bộ, chưa nộp |
+| T4 | development/t4, db99b37. [Đối chiếu trên Docker](testing/OPS-009.md) | Còn lỗi No09, No17, No15 và mặc định SQL. Chưa đẩy |
+| T5 | development/t5, mã đã thử tại 2f7c28b. [Kiểm thử tác vụ nền](testing/NC-A00-1.md) | Full đạt, chờ sửa T4 và thử lại cả hai. Chưa đẩy |
+
+Ngày 20/12/2026 đã đóng mục 19 và 20. [Ma trận 67 nhóm kiểm thử](testing/no6-matrix.md) bao phủ 18 màn hình và các tác vụ chung. Bước tiếp theo theo [kế hoạch sửa và kiểm thử lại](testing/no6-retest.md) là chuẩn bị nhánh sửa T4 và khóa đúng đơn ở No09. Giữ mốc nộp T2, thư thật chờ, không bật cron trên demo.
 
 Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Chưa xác nhận trọn BB vì thiếu thư đến hộp thư bên ngoài. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
