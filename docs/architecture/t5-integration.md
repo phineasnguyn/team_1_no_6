@@ -2,11 +2,12 @@
 
 ## Điểm xuất phát
 
-Chưa tạo nhánh nộp T5. Không đưa mã T5 vào T4. Mô phỏng `git merge-tree --write-tree --name-only --no-messages 57fbc26 development/t5` với development/t5 tại 1108af3 cho 37 tệp xung đột. Lệnh chỉ tính cây kết quả, mã thoát 1 báo có xung đột. Số lượng có thể đổi khi một trong hai nhánh tiến thêm.
+Chưa tạo nhánh nộp T5. Không đưa mã T5 vào T4. Mô phỏng `git merge-tree --write-tree --name-only --no-messages 57fbc26 development/t5` với development/t5 tại 1108af3 cho 37 tệp xung đột. Sau khi đóng OPS-015, mô phỏng lại với d46d59e cho **38 tệp**. Tệp phát sinh là khai báo mốc nộp. Lệnh chỉ tính cây kết quả, mã thoát 1 báo có xung đột. Số lượng có thể đổi khi một trong hai nhánh tiến thêm.
 
 | Nhóm | Tệp tại lần mô phỏng | Cách xử lý |
 | --- | --- | --- |
 | Hồ sơ T2 (7) | T2-A01-1/2/3, B03-1, C15-1/2/4 | Giữ nguyên hồ sơ từ main trong bảng nhiệm vụ. Lập bảng đối chiếu từng bản T5 bằng SHA và đường dẫn trong lịch sử. Không ghi đè digest hay tạo hai bản cùng ID trong bảng. |
+| Khai báo mốc (1) | docs/requirements/submission.txt | Hai phiên bản ghi T4 và T2. Giữ T4 làm mốc đã duyệt sau khi T4 lên main. Chỉ chuyển ứng viên T5 sang T5 cùng gate và kiểm thử tương ứng. |
 | Quy trình, tài liệu (6) | PLANS, README, upgrades, quality-gates, progress, windows | Kết hợp quy tắc tiếp quản, lịch sử và hướng dẫn QA. Đổi mốc trên ứng viên riêng khi đủ điều kiện. |
 | CI và công cụ (5) | ci.yml, compose.yaml, check.mjs, gates.mjs, gates.test.mjs | Giữ cổng riêng, xác minh hai worker, test batch và kiểm lịch sử cả hai nhánh. |
 | Ứng dụng (4) | accounts.php, App.vue, main.js, Orders.vue | So từng đoạn, giữ kiểm tra quyền, đổi phiên giữa tab và chặn phản hồi cũ. Kiểm lại cả tuyến quản trị lẫn quyền sở hữu đơn. |

@@ -21,6 +21,10 @@ Xem [phân công và tiêu chí](../requirements/checkpoints.md), [ma trận h�
 - Ngày 20/12/2026, quick và full đạt. PSR-12, ESLint, Prettier, Vitest 2/2, build, workflow 11/11 và Chromium 110/110. API đạt kiểm tra T2, kích hoạt, reset, session, CSRF, quyền sở hữu đơn, tranh sản phẩm cuối, hủy đồng thời và rollback khi thiếu kho. Không có lần gửi thư ra ngoài.
 - [Hồ sơ OPS-015](../plans/completed/OPS-015.md) lưu digest sau khi kiểm tra full. Xem [quy tắc gate](../learning/quality-gates.md).
 
+## Mô phỏng trên d46d59e
+
+Ngày 20/12/2026, chạy `node scripts/gate.mjs ci` trên SHA d46d59e. Đích main với gốc 359a7e4 đạt 11 commit cần kiểm hồ sơ. Đích release/t4 với gốc toàn số 0 đạt 21 commit. Mô phỏng chính sách đích tag T4.1 tại cùng SHA đạt, không tạo tag. `git merge-tree` với main trả đúng cây của d46d59e. Đối chiếu API, Vue và SQL với ee8f5be không có khác biệt. Lần mô phỏng T5 sau khi khai báo T4 có 38 tệp xung đột, xem kế hoạch riêng.
+
 ## Kiểm lại trước khi gửi
 
 Từ worktree release/t4 sạch, xác nhận SHA trên GitHub vẫn khớp. Nếu một trong các nhánh đã tiến thêm, đánh giá lại thay đổi và chạy lại kiểm thử.
