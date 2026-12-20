@@ -2,4 +2,6 @@ vendor
 web/avatar/*
 !web/avatar/.gitkeep
 *.log
+**/*.log
+batch/log
 .env

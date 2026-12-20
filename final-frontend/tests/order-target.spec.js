@@ -14,10 +14,10 @@ const order = (id, status) => ({
 });
 
 // Authenticate normally, but intercept every order read/write, including a misdirected POST.
-async function setup(page, status = 1) {
-  const path = '/#/admin/orders';
+async function setup(page, admin, status = 1) {
+  const path = admin ? '/#/admin/orders' : '/#/orders';
   const posts = [];
-  await page.route(/\/api\/admin\/order\.php(\?|$)/, async (route) => {
+  await page.route(/\/api\/(admin\/order|shop\/orders|shop\/order_cancel)\.php(\?|$)/, async (route) => {
     const req = route.request();
     const ok = (data) => route.fulfill({ json: { success: true, data } });
     if (req.method() === 'POST') {
@@ -25,19 +25,14 @@ async function setup(page, status = 1) {
       return ok({ mail_sent: true });
     }
     const id = new URL(req.url()).searchParams.get('id');
-    if (id === null)
-      return ok({
-        items: [order(11, status)],
-        amount: 50000,
-        pagination: { page: 1, total_pages: 1, total: 1, per_page: 10 },
-      });
+    if (id === null) return ok({ items: [order(11, status)], amount: 50000 });
     if (!Number(id)) return fail(route, 422);
     if (id === '99') return fail(route, 404);
     return ok(order(Number(id), status));
   });
   await page.goto('/#/login');
-  await page.locator('[autocomplete=username]').fill('admin001');
-  await page.locator('[autocomplete=current-password]').fill('Admin123!');
+  await page.locator('[autocomplete=username]').fill(admin ? 'admin001' : 'user1@example.test');
+  await page.locator('[autocomplete=current-password]').fill(admin ? 'Admin123!' : 'User123!');
   await button(page, 'Đăng nhập').click();
   await expect(heading(page)).toContainText('Xin chào');
   return { posts, path, go: (id) => page.goto(path + '?id=' + id) };
@@ -47,17 +42,19 @@ function fail(route, status) {
   return route.fulfill({ status, json: { success: false, message: 'QA lỗi ' + status } });
 }
 
-for (const [status, label] of [
-  [1, 'Xác nhận giao hàng'],
-  [2, 'Hoàn tất'],
-  [2, 'Hủy đơn'],
+for (const [admin, status, label] of [
+  [true, 1, 'Xác nhận giao hàng'],
+  [true, 2, 'Hoàn tất'],
+  [true, 2, 'Hủy đơn'],
+  [false, 1, 'Hủy đơn'],
 ]) {
-  test('Đổi đơn khi đang xác nhận · ' + label, async ({ page }) => {
-    const { go, posts } = await setup(page, status);
+  test('Đổi đơn khi đang xác nhận · ' + (admin ? 'admin ' : 'khách ') + label, async ({ page }) => {
+    const { go, posts } = await setup(page, admin, status);
     const cancel = label === 'Hủy đơn';
     const submit = button(page, cancel ? 'Xác nhận hủy' : 'Xác nhận');
     await go(11);
     await button(page, label).click();
+    if (!admin) await dialog(page).locator('select').selectOption({ label: 'Khác' });
     await dialog(page).locator('textarea').fill('Ghi chú A');
     await go(22);
     await expect(heading(page)).toHaveText('QA-22');
@@ -68,42 +65,65 @@ for (const [status, label] of [
     await expect(dialog(page)).toHaveCount(0);
 
     await button(page, label).click();
-
-    await expect(dialog(page).locator('textarea')).toHaveValue('');
-    await dialog(page).locator('textarea').fill('Ghi chú B');
+    if (admin) {
+      await expect(dialog(page).locator('textarea')).toHaveValue('');
+      await dialog(page).locator('textarea').fill('Ghi chú B');
+    } else {
+      await expect(dialog(page).locator('select')).toHaveValue('');
+      await dialog(page).locator('select').selectOption({ label: 'Đặt nhầm' });
+    }
     await submit.click();
     await expect.poll(() => posts).toHaveLength(1);
     expect(posts[0]).toMatchObject({
       id: 22,
       status,
       action: cancel ? 'cancel' : 'next',
-      note: 'Ghi chú B',
-      cancel_reason: 'Ghi chú B',
+      note: admin ? 'Ghi chú B' : '',
+      cancel_reason: admin ? 'Ghi chú B' : 'Đặt nhầm',
     });
   });
 }
 
-test('ID sai, quay lại, 404 không giữ xác nhận', async ({ page }) => {
-  const { go, posts } = await setup(page);
-  await go(11);
+test('ID sai, quay lại, 404 và hủy từ danh sách', async ({ page }) => {
+  const { go, path, posts } = await setup(page, false);
+  await page.goto(path);
+  await button(page, 'Hủy đơn').click();
+  await dialog(page).locator('select').selectOption({ label: 'Đặt nhầm' });
   for (const id of ['0', 'abc', '', '11&id=22']) {
-    await button(page, 'Hủy đơn').click();
     await go(id);
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(dialog(page)).toHaveCount(0);
     await expect(button(page, 'Hủy đơn')).toHaveCount(0);
+    await expect(heading(page)).toHaveCount(0);
     await page.goBack();
     await expect(heading(page)).toHaveText('QA-11');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(dialog(page)).toHaveCount(0);
+    await button(page, 'Hủy đơn').click();
+    await expect(dialog(page).locator('select')).toHaveValue('');
   }
   await go(99);
-  await expect(heading(page)).toHaveText('Đơn hàng');
+  await expect(heading(page)).toHaveText('Đơn hàng của tôi');
   await expect(page.getByRole('status')).toHaveText('QA lỗi 404');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(dialog(page)).toHaveCount(0);
+  expect(posts).toEqual([]);
+});
+
+test('Không dùng lại dòng hủy cũ nếu tải lại danh sách thất bại', async ({ page }) => {
+  const { path, posts } = await setup(page, false);
+  await page.goto(path);
+  await button(page, 'Hủy đơn').click();
+  await button(page, 'Quay lại').click();
+  await page.route('**/shop/orders.php?*', (route) => fail(route, 500), { times: 1 });
+  await page.getByText('← Về danh sách').click();
+  await expect(page.getByRole('alert')).toHaveText('QA lỗi 500');
+  await expect(button(page, 'Hủy đơn')).toHaveCount(0);
+  await expect(page.getByText('QA-11')).toHaveCount(0);
   expect(posts).toEqual([]);
 });
 
 test('Từ chối chi tiết sai ID và tải trạng thái mới sau tranh chấp', async ({ page }) => {
-  const { go, posts } = await setup(page);
+  const { go, posts } = await setup(page, true);
   const reply = (status) => (route) =>
     route.fulfill({ json: { success: true, data: order(11, status) } });
   await page.route('**/admin/order.php?id=22', reply(1));
@@ -149,7 +169,7 @@ async function hold(page, pattern) {
 }
 
 test('Chặn cả lúc router còn chờ kiểm tra phiên', async ({ page }) => {
-  const { go, posts } = await setup(page);
+  const { go, posts } = await setup(page, true);
   await go(11);
   await button(page, 'Xác nhận giao hàng').click();
   const wait = await hold(page, '**/api/session.php');
@@ -163,7 +183,7 @@ test('Chặn cả lúc router còn chờ kiểm tra phiên', async ({ page }) =>
 });
 
 test('Không hiện chi tiết cũ khi chờ và bỏ qua 404 muộn', async ({ page }) => {
-  const { go, posts } = await setup(page);
+  const { go, posts } = await setup(page, true);
   await go(11);
   await button(page, 'Hủy đơn').click();
   const wait = await hold(page, '**/admin/order.php?id=99');
@@ -182,7 +202,7 @@ test('Không hiện chi tiết cũ khi chờ và bỏ qua 404 muộn', async ({ 
 });
 
 test('Chỉ gửi một lần và bỏ qua kết quả cũ khi quay lại cùng ID', async ({ page }) => {
-  const { go, posts } = await setup(page);
+  const { go, posts } = await setup(page, true);
   await go(11);
   await button(page, 'Xác nhận giao hàng').click();
   const wait = await hold(page, '**/admin/order.php');

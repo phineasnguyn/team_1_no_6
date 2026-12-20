@@ -29,3 +29,11 @@ Phiên thực hiện A, B, C. T2, T4, T5 là mốc cộng dồn. 34 BB và 3 NC 
 | NC-C18 | User | Hộp thoại chọn lý do hủy |
 
 T2 nộp mã, SQL, phân công, demo và link nhánh chính. T4 bổ sung checklist và lỗi. T5 bổ sung hướng dẫn chạy, tài khoản mẫu, kết quả test, báo cáo, đóng góp. NC sau khi BB đạt.
+
+## Đối chiếu ứng viên ngày 20/12/2026
+
+Theo phân công cá nhân, cùng một người phụ trách nhóm A (01, 10–14, 11 BB và 2 NC), B (02–08, 11 BB), C (09, 15–18, 12 BB và 1 NC). Tổng 34 BB, 3 NC là khối lượng, không phải điểm đã chấm.
+
+- T2.2 tại main là bản phát hành riêng. Giữ nguyên mốc nộp hiện tại.
+- T4 tại db99b37 chưa đạt, đặc biệt No09, No15, No17. Cần sửa và chạy lại các ca hồi quy mới trên đúng nhánh T4.
+- T5 có mã cho 18 màn hình. Xem [kiểm tra trên Docker](../testing/OPS-009.md) và [Mailpit](../testing/mailpit-t5.md). Thư thật còn chờ. Hai biểu đồ và popup có kiểm thử riêng. Việc kiểm lịch chạy CLI tách khỏi nghiệm thu BB, không tự động bật cron.

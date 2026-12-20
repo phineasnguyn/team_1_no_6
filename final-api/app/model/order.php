@@ -127,10 +127,16 @@ function changeOrder(array $actor, array $a): array
     $from = $admin ? numberField($a, 'status', 1, 2) : 1;
     $to = $cancel ? 9 : $from + 1;
     $note = field($a, $cancel ? 'cancel_reason' : 'note', 255, $cancel);
-    if (!$admin && !in_array($note, ['Đặt nhầm','Muốn đổi sản phẩm','Muốn đổi địa chỉ','Tìm được giá tốt hơn'], true) && !preg_match('/^Khác: \S/u', $note)) {
+    if (!$admin && !in_array($note, ['Đặt nhầm','Muốn đổi sản phẩm','Muốn đổi địa chỉ','Tìm được giá tốt hơn'], true) && $note !== 'Khác') {
         invalid('cancel_reason', 'Vui lòng chọn lý do hợp lệ.');
     }
+    if (!$admin && $note === 'Khác') {
+        $note = field($a, 'reason_detail', 255);
+    }
     $order = transaction(function () use ($id, $actor, $admin, $cancel, $from, $to, $note) {
+        if (!$admin) {
+            lockUser($actor);
+        }
         $order = detail($id, $actor, true);
         $sql = 'UPDATE orders SET status=?,cancel_reason=?,cancelled_by=? WHERE id=? AND status=?';
         $args = [$to,$cancel ? $note : null,$cancel ? ($admin ? 2 : 1) : null,$id,$from];
@@ -139,7 +145,10 @@ function changeOrder(array $actor, array $a): array
             $args[] = $actor['id'];
         }
         if (query($sql, $args)->rowCount() !== 1) {
-            throw new ApiException(409, 'Trạng thái đã thay đổi. Hãy tải lại đơn.');
+            throw new ApiException(
+                409,
+                $admin ? 'Trạng thái đã thay đổi. Hãy tải lại đơn.' : 'Đơn hàng đã được cửa hàng xử lý, không thể hủy.'
+            );
         }
         if ($cancel) {
             foreach ($order['items'] as $it) {

@@ -100,6 +100,38 @@ test('No16 · GET giỏ trả 403 không tự lặp vô hạn khi phiên giữ n
   expect(reads).toBe(2);
 });
 
+for (const path of ['profile', 'orders']) {
+  test('Đổi tài khoản tab khác xóa dữ liệu cũ tại ' + path, async ({ page, context }) => {
+    const login = async (p, id) => {
+      await p.goto('/#/login');
+      await p.locator('[autocomplete=username]').fill('user' + id + '@example.test');
+      await p.locator('[autocomplete=current-password]').fill('User123!');
+      await p.getByRole('button', { name: 'Đăng nhập' }).click();
+      await expect(p.locator('h1')).toHaveText('Xin chào');
+    };
+    await login(page, 1);
+    let oldCode;
+    if (path === 'orders') {
+      const reply = await page.request.get('/api/shop/orders.php?status=all');
+      const [order] = (await reply.json()).data.items;
+      oldCode = order.order_code;
+      await page.goto('/#/orders?id=' + order.id);
+      await expect(page.locator('main')).toContainText(oldCode);
+    } else {
+      await page.goto('/#/profile');
+      await expect(page.getByLabel('Email', { exact: true })).toHaveValue('user1@example.test');
+    }
+    const second = await context.newPage();
+    await login(second, 2);
+    await expect(page.locator('.account-name')).toHaveText(
+      await second.locator('.account-name').innerText(),
+    );
+    await expect(page).toHaveURL(/#\/home$/);
+    await expect(page.locator('main')).not.toContainText(oldCode || 'user1@example.test');
+    await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
+  });
+}
+
 test('Đăng xuất ở tab khác khi đang xem giỏ phải đóng màn bảo vệ', async ({ page }) => {
   let actor = { id: 1, name: 'QA', role: 'user' };
   await page.route('**/api/session.php', (r) =>

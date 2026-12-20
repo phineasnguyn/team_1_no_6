@@ -13,9 +13,13 @@ import Users from './views/Users.vue';
 import Products from './views/Products.vue';
 import Cart from './views/Cart.vue';
 import Orders from './views/Orders.vue';
+import Profile from './views/Profile.vue';
 const accountRoutes = ['register', 'activate', 'forgot'];
 const routes = [
-  ...accountRoutes.map((name) => ({ path: '/' + name, name, component: Account })),
+  { path: '/admin/report', component: () => import('./views/Report.vue'), meta: { role: 'admin' } },
+  { path: '/orders', component: Orders, meta: { role: 'user' } },
+  { path: '/profile', component: Profile, meta: { role: 'user' } },
+  ...accountRoutes.map((name) => ({ name, path: '/' + name, component: Account })),
   { path: '/cart', component: Cart, meta: { role: 'user' } },
   { path: '/admin/products', component: Products, meta: { role: 'admin' } },
   { path: '/admin/users', component: Users, meta: { role: 'admin' } },
@@ -35,17 +39,22 @@ let navigation = 0;
 router.beforeEach(async (to) => {
   const turn = ++navigation;
   const current = () => turn === navigation;
+  // Normalize only the account path. The activation query must survive the redirect.
   if (accountRoutes.includes(to.name) && to.path !== '/' + to.name) {
     return { name: to.name, query: to.query, hash: to.hash, replace: true };
   }
   try {
     const signedIn = !!state.actor;
-    const data = await api('session.php', undefined, current);
+    const session = await api('session.php', undefined, current);
     if (!current()) return;
-    if (!data?.csrf) throw Error('Invalid session');
-    if ((signedIn || data.revoked) && !state.actor && to.name !== 'login')
-      return { name: 'login', replace: true };
-    if (to.name === 'register' && state.actor) return '/home';
+    if (!session?.csrf) throw Error('Invalid session');
+    if ((signedIn || session.revoked) && !state.actor) {
+      state.count = 0;
+      if (to.name !== 'login') return { name: 'login', replace: true };
+    }
+    if (to.name === 'register' && state.actor) {
+      return state.actor.role === 'user' ? '/profile' : '/home';
+    }
     if (state.actor?.role === 'admin' && (to.name === 'login' || to.meta.role === 'user')) {
       return '/home';
     }
@@ -67,11 +76,12 @@ router.beforeEach(async (to) => {
       (!state.actor || (to.meta.role !== 'member' && state.actor.role !== to.meta.role))
     )
       return '/login';
-  } catch {
+  } catch (error) {
     if (!current()) return;
     // Without a verified session, never mount a protected view.
     state.actor = null;
     state.count = 0;
+    if (error.code === 401) return to.name === 'login' ? undefined : { name: 'login', replace: true };
     notify('Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.');
     if (to.meta.role || to.name === 'register') return '/login';
   }

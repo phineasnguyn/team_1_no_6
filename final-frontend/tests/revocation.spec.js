@@ -41,14 +41,14 @@ for (const target of ['shop', 'private', 'fresh', 'search', 'other-tab']) {
       try {
         if (target === 'other-tab') {
           const tab = await p.context().newPage();
-          await tab.goto('/#/home');
+          await tab.goto('/#/orders');
           await expect(tab.locator('[autocomplete=username]')).toBeVisible();
           await tab.close();
           await button(p, 'Lọc').click();
         }
         if (target === 'search') await button(p, 'Lọc').click();
         if (target === 'shop') await link.click();
-        if (target === 'private') await p.goto('/#/home');
+        if (target === 'private') await p.goto('/#/orders');
         if (target === 'fresh') {
           const fresh = await p.context().newPage();
           await fresh.goto('/#/');

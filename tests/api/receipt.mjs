@@ -28,6 +28,9 @@ for (const [stock, ok] of [
   assert.ok(items.length && items.every((i) => ok(i.quantity)));
 }
 assert.equal((await buyer("shop/cart.php")).count, 0);
+const revenue = async () =>
+  Number((await admin("admin/report.php")).kpi.revenue);
+const baseline = await revenue();
 const ivory = async () => (await buyer("shop/products.php?q=Ivory")).items[0];
 const item = await ivory();
 assert.equal(item.price, 690000);
@@ -85,6 +88,7 @@ const completed = await admin(
 );
 assert.equal(completed.items.length, 1);
 assert.equal(Number(completed.amount), 690000);
+assert.equal(await revenue(), baseline + 690000);
 assert.deepEqual(
   list.map((m) => m.Subject).sort(),
   [

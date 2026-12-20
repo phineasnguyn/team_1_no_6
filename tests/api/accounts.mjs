@@ -96,7 +96,7 @@ const check = await fetch(api + "/session.php", {
   signal: AbortSignal.timeout(5000),
 });
 assert.equal(check.headers.get("X-Winter-Test"), "isolated");
-const second = await peer(api);
+const secondWorker = await peer(api);
 const admin = await client();
 const guest = await client();
 const login = (session, secret, accepted = true) =>
@@ -155,7 +155,7 @@ try {
     assert.ok(rejected.message === invalid, "Unexpected invalid link message");
   }
   assert.equal(Number((await account()).status), 0);
-  const peerActivation = await client(second);
+  const peerActivation = await client(secondWorker);
   const results = await Promise.all(
     [guest, peerActivation].map((send) => send(link, undefined, [200, 422])),
   );
@@ -198,7 +198,7 @@ try {
   await manage("unlock");
   await guest("/session.php");
   await login(guest, password);
-  const secondAdmin = await client(second);
+  const secondAdmin = await client(secondWorker);
   await secondAdmin("/login.php", { login: "admin001", password: "Admin123!" });
   const resets = await Promise.all(
     [admin, secondAdmin].map((send) =>
@@ -219,7 +219,7 @@ try {
   for (const phrase of [
     "Xin chào QA Tài khoản,",
     "Theo yêu cầu của bạn",
-    "giữ bí mật mật khẩu này",
+    "đổi mật khẩu ngay tại màn hình Hồ sơ",
     "Nếu bạn không yêu cầu",
   ])
     assert.ok(body.includes(phrase));
@@ -249,7 +249,88 @@ try {
   await login(await client(), fresh, false);
   await manage("unlock");
   await user("/shop/cart.php", undefined, false);
-  await login(await client(), fresh);
+  const profile = await client(),
+    peer = await client();
+  await login(profile, fresh);
+  await login(peer, fresh);
+  const changed = await profile("/user/profile.php", {
+    id: 1,
+    email: "ignored@example.test",
+    name: "Thử hồ sơ",
+  });
+  assert.equal(changed.data.actor.id, id);
+  assert.equal(changed.data.actor.email, email);
+  assert.equal(changed.data.actor.name, "Thử hồ sơ");
+  const modify = {
+    action: "password",
+    current: fresh,
+    password,
+    confirm: password,
+  };
+  for (const diff of [
+    { current: "bad" },
+    { confirm: "bad" },
+    { password: fresh, confirm: fresh },
+  ])
+    await profile("/user/profile.php", { ...modify, ...diff }, false);
+  const after = await profile("/user/profile.php", modify);
+  assert.notEqual(after.data.csrf, changed.data.csrf);
+  await profile("/shop/cart.php");
+  await peer("/shop/cart.php", undefined, false);
+  await login(await client(), fresh, false);
+  await login(await client(), password);
+  const maxBytes = "ế".repeat(23) + "123";
+  const maxLength = "đ".repeat(31) + "1";
+  for (const [value, expected] of [
+    ["đ".repeat(6) + "1", "Mật khẩu từ 8 đến 32 ký tự."],
+    ["a".repeat(32) + "1", "Mật khẩu từ 8 đến 32 ký tự."],
+    [
+      "ế".repeat(24) + "1",
+      "Mật khẩu không được vượt quá 72 byte hoặc chứa ký tự NUL.",
+    ],
+    ["12345678", "Mật khẩu phải có cả chữ và số."],
+    ["đ".repeat(8), "Mật khẩu phải có cả chữ và số."],
+  ]) {
+    const result = await profile(
+      "/user/profile.php",
+      {
+        action: "password",
+        current: password,
+        password: value,
+        confirm: value,
+      },
+      [422],
+    );
+    assert.equal(result.errors.password, expected);
+  }
+  let previous = password;
+  for (const value of [maxBytes, maxLength]) {
+    await profile("/user/profile.php", {
+      action: "password",
+      current: previous,
+      password: value,
+      confirm: value,
+    });
+    await login(await client(), value);
+    if (value === maxBytes) {
+      await login(await client(), value + "a", false);
+      const denied = await profile(
+        "/user/profile.php",
+        {
+          action: "password",
+          current: value + "a",
+          password,
+          confirm: password,
+        },
+        [422],
+      );
+      assert.ok(denied.errors.current);
+    }
+    previous = value;
+  }
+  console.log(
+    "PASS profile password length, Unicode, byte boundaries and login",
+  );
 } finally {
   if (id && (await account())?.id === id) {
     await admin("/admin/users.php", { id, action: "delete" });

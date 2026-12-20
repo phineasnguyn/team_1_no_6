@@ -17,7 +17,7 @@ function verifyOrders(bool $ok, string $case): void
 }
 verifyOrders(db()->query('SELECT DATABASE()')->fetchColumn() === 'winter_test', 'QA only');
 $admin = ['role' => 'admin', 'id' => 1];
-
+$user = ['role' => 'user', 'id' => 1];
 $prefix = 'QA' . bin2hex(random_bytes(4));
 db()->beginTransaction();
 try {
@@ -73,11 +73,11 @@ try {
             [$ids[1], $note, '2001-01-02', $hour]
         );
     }
-    foreach ([$admin] as $actor) {
+    foreach ([$admin, $user] as $actor) {
         $notes = array_column(detail($ids[1], $actor)['history'], 'note');
         verifyOrders($notes === ['first', 'second', 'last'], 'order by created then id for ' . $actor['role']);
     }
-    echo "PASS admin see backfilled events in time order, ties by id\n";
+    echo "PASS both roles see backfilled events in time order, ties by id\n";
 } finally {
     db()->rollBack();
 }

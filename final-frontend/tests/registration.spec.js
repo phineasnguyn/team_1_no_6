@@ -44,9 +44,10 @@ test('Lỗi tại từng ô và giữ dữ liệu trên màn xác nhận', async
   await submit();
   await expect(email).toHaveAccessibleDescription('Email không đúng định dạng.');
 });
-test('T4 · register with photo, activate, maintain account in admin list', async ({
+test('T5 · register with photo, activate, maintain account in admin list', async ({
   page: p,
-
+  browser,
+  baseURL,
   request,
 }) => {
   test.setTimeout(60000);
@@ -111,7 +112,13 @@ test('T4 · register with photo, activate, maintain account in admin list', asyn
   expect((await reused).status()).toBe(422);
   await expect(p.getByRole('alert')).toHaveText(invalid);
   await expect(p.getByRole('link', { name: 'Đăng ký lại' })).toHaveCount(0);
-
+  const userPage = await browser.newPage({ baseURL });
+  try {
+    await test.step('No14 · thông báo, ảnh và mật khẩu theo từng form', () =>
+      exerciseProfile(userPage, email, password));
+  } finally {
+    await userPage.close();
+  }
   await p.goto('/#/login');
   await p.locator('[autocomplete=username]').fill('admin001');
   await p.locator('[autocomplete=current-password]').fill('Admin123!');
@@ -129,4 +136,108 @@ test('T4 · register with photo, activate, maintain account in admin list', asyn
     await row.getByRole('button', { name, exact: true }).click();
   }
   await expect(row).toHaveCount(0);
+});
+
+async function exerciseProfile(p, email, password) {
+  const button = (name) => p.getByRole('button', { name, exact: true });
+  await p.goto('/#/login');
+  await p.locator('[autocomplete=username]').fill(email);
+  await p.locator('[autocomplete=current-password]').fill(password);
+  await button('Đăng nhập').click();
+  await p.getByText('Hồ sơ ↗').click();
+  const info = p.locator('form').first(),
+    security = p.locator('form').last();
+  const name = p.getByLabel('Tên hiển thị'),
+    file = info.locator('[type=file]');
+  const current = p.getByLabel('Mật khẩu hiện tại', { exact: true });
+  const next = p.getByLabel('Mật khẩu mới', { exact: true });
+  const confirm = p.getByLabel('Nhập lại mật khẩu mới', { exact: true });
+  const save = () => button('Cập nhật hồ sơ').click(),
+    change = () => button('Đổi mật khẩu').click();
+  const read = async () => (await (await p.request.get('/api/session.php')).json()).data;
+  await p.setViewportSize({ width: 390, height: 844 });
+  const before = await read();
+  await name.fill('  ');
+  await file.setInputFiles({ name: 'fake.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
+  await save();
+  await expect(name).toHaveAccessibleDescription('Hãy nhập tên hiển thị.');
+  await expect(file).toHaveAccessibleDescription('Avatar phải là ảnh jpg, jpeg, png hoặc gif.');
+  await change();
+  await expect(current).toHaveAccessibleDescription('Hãy nhập mật khẩu hiện tại.');
+  await expect(next).toHaveAccessibleDescription('Hãy nhập mật khẩu mới.');
+  await expect(confirm).toHaveAccessibleDescription('Hãy nhập lại mật khẩu mới.');
+  await expect(info.getByRole('alert')).toHaveCount(2);
+  await name.fill('đ'.repeat(51));
+  await file.setInputFiles([]);
+  await save();
+  await expect(name).toHaveAccessibleDescription('Không nhập quá 50 ký tự.');
+  await name.fill('đ'.repeat(50));
+  await file.setInputFiles({
+    name: 'large.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.alloc(6 * 1024 * 1024),
+  });
+  await save();
+  await expect(file).toHaveAccessibleDescription('Avatar không vượt quá 2MB.');
+  expect((await read()).actor.name).toBe(before.actor.name);
+  await file.setInputFiles(resolve('../final-api/web/collection/13.jpg'));
+  await save();
+  await expect(info.getByRole('status')).toHaveText('Đã cập nhật hồ sơ.');
+  const after = await read();
+  expect(after.actor.name).toBe('đ'.repeat(50));
+  expect(after.actor.email).toBe(email);
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(after.actor.avatar).toBeTruthy();
+  expect(after.actor.avatar).not.toBe(before.actor.avatar);
+  const photo = (avatar) => p.request.get('/api/web/avatar/' + avatar);
+  expect((await photo(before.actor.avatar)).status()).toBe(404);
+  expect((await photo(after.actor.avatar)).ok()).toBeTruthy();
+  await current.fill('wrong-password');
+  await next.fill('1234567');
+  await confirm.fill('abc');
+  await change();
+  await expect(current).toHaveAccessibleDescription('Mật khẩu hiện tại không đúng.');
+  await expect(next).toHaveAccessibleDescription('Mật khẩu từ 8 đến 32 ký tự.');
+  await expect(confirm).toHaveAccessibleDescription('Mật khẩu nhập lại không khớp.');
+  await current.fill(password);
+  await next.fill(password);
+  await confirm.fill(password);
+  await change();
+  await expect(next).toHaveAccessibleDescription('Mật khẩu mới phải khác mật khẩu hiện tại.');
+  const vietnamese = 'đ'.repeat(7) + '1';
+  await next.fill(vietnamese);
+  await confirm.fill(vietnamese);
+  await change();
+  await expect(security.getByRole('status')).toHaveText('Đã đổi mật khẩu.');
+  await expect(current).toHaveValue('');
+  expect((await read()).csrf !== after.csrf).toBe(true);
+}
+test('No14 · không dùng phản hồi hồ sơ của phiên trước', async ({ page: p }) => {
+  const session = (id) => ({
+    actor: { id, name: 'User ' + id, email: 'user' + id + '@example.test', role: 'user' },
+    csrf: 'qa-' + id,
+  });
+  let id = 1;
+  const ok = (r, data) => r.fulfill({ json: { success: true, data } });
+  await p.route('**/api/session.php', (r) => ok(r, session(id)));
+  await p.route('**/api/shop/cart.php', (r) => ok(r, { count: 0 }));
+  let pending;
+  const ready = new Promise((resolve) => {
+    pending = resolve;
+  });
+  await p.route('**/api/user/profile.php', (route) => pending(route));
+  await p.goto('/#/profile');
+  await p.getByRole('button', { name: 'Cập nhật hồ sơ' }).click();
+  const post = await ready;
+  id = 2;
+  await p.goto('/#/profile?tab=2');
+  await expect(p.getByLabel('Email')).toHaveValue('user2@example.test');
+  const response = p.waitForResponse('**/api/user/profile.php');
+  await ok(post, session(1));
+  await (await response).finished();
+  await p.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  await expect(p.getByLabel('Tên hiển thị')).toHaveValue('User 2');
+  await expect(p.getByLabel('Email')).toHaveValue('user2@example.test');
 });

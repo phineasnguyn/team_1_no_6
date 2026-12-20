@@ -171,7 +171,7 @@ function manageUser(array $a): void
                 throw new ApiException(409, 'Yêu cầu đã được xử lý hoặc không còn hiệu lực.');
             }
             $message = "Xin chào {$user['name']},\nTheo yêu cầu của bạn, quản trị viên đã cấp lại mật khẩu.\n"
-                . "Mật khẩu mới: $pw\nHãy đăng nhập và giữ bí mật mật khẩu này.\n"
+                . "Mật khẩu mới: $pw\nHãy đăng nhập và đổi mật khẩu ngay tại màn hình Hồ sơ.\n"
                 . 'Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.';
             requiredMail($user['email'], 'Mật khẩu mới của bạn', $message);
             return null;

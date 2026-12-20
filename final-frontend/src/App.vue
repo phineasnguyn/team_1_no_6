@@ -1,10 +1,28 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { ShoppingBag, UserRound, LogOut, ChevronDown, ArrowUpRight } from '@lucide/vue';
-import { api, state, photo, notify } from './services/api';
+import { api, state, photo, notify, sessionChanges } from './services/api';
 const router = useRouter();
 const menu = ref(false);
+const changingSession = ref(false);
+let refresh = 0;
+async function sessionChanged() {
+  const route = router.currentRoute.value;
+  // The cart has its own buyer check and can recover in place.
+  if (!route.meta.role || route.matched[0]?.path === '/cart') return;
+  const turn = ++refresh;
+  changingSession.value = true;
+  menu.value = false;
+  state.message = '';
+  try {
+    await router.replace({ path: '/home', force: true });
+  } finally {
+    if (turn === refresh) changingSession.value = false;
+  }
+}
+sessionChanges?.addEventListener('message', sessionChanged);
+onBeforeUnmount(() => sessionChanges?.removeEventListener('message', sessionChanged));
 async function logout() {
   try {
     await api('logout.php', {});
@@ -30,6 +48,7 @@ async function logout() {
         <RouterLink v-if="state.actor?.role === 'user'" class="line" to="/cart" aria-label="Giỏ hàng"
           ><ShoppingBag :size="19" />{{ state.count }}</RouterLink
         >
+
         <RouterLink class="line" to="/login" v-if="!state.actor"
           ><UserRound :size="18" /> Đăng nhập</RouterLink
         >
@@ -42,6 +61,10 @@ async function logout() {
           </button>
           <div class="dropdown" v-if="menu">
             <small>Đăng nhập · {{ state.actor.login_at }}</small>
+            <template v-if="state.actor.role === 'user'"
+              ><RouterLink to="/profile">My Profile · Hồ sơ</RouterLink
+              ><RouterLink to="/orders">Đơn hàng của tôi</RouterLink></template
+            >
             <button class="plain" @click="logout"><LogOut :size="16" />Đăng xuất</button>
           </div>
         </div>
@@ -49,8 +72,13 @@ async function logout() {
     </header>
     <main>
       <RouterView
+        v-if="!changingSession"
         :key="
-          ['/admin/categories', '/admin/products'].includes($route.path) ? $route.fullPath : $route.path
+          ['/orders', '/profile'].includes($route.matched[0]?.path)
+            ? $route.path + ':' + state.actor?.role + ':' + state.actor?.id
+            : ['/admin/categories', '/admin/products'].includes($route.path)
+              ? $route.fullPath
+              : $route.path
         "
       />
     </main>

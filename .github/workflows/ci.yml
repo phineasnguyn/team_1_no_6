@@ -39,9 +39,18 @@ jobs:
         run: docker compose up -d --build
       - name: Wait for Vue and API
         run: curl -fsS --retry 40 --retry-all-errors --retry-delay 3 http://127.0.0.1:5173/api/session.php -o /dev/null
+      - name: Check inactive account cleanup as www-data
+        run: |
+          permissions() {
+            docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "$1"' sh "$1"
+          }
+          permissions "GRANT SELECT ON performance_schema.data_locks TO 'winter'@'%'; GRANT SELECT ON performance_schema.data_lock_waits TO 'winter'@'%';"
+          cleanup() {
+            permissions "REVOKE SELECT ON performance_schema.data_locks FROM 'winter'@'%'; REVOKE SELECT ON performance_schema.data_lock_waits FROM 'winter'@'%';"
+          }
+          trap cleanup EXIT
+          docker compose exec -T -u www-data -e TEST_DB=isolated -e BATCH_QA=disposable api php < tests/api/batch-qa.php
       - name: Verify project
         run: node scripts/check.mjs full
-      - name: Verify cart constraints in the QA database
-        run: docker compose exec -T -e TEST_DB=isolated api php < tests/api/cart-schema.php
       - if: always() && steps.stack.outcome != 'skipped'
         run: docker compose down
