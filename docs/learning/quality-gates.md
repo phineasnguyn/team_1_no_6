@@ -61,11 +61,16 @@ Hook Codex hỗ trợ lúc làm việc. Lệnh shell và công cụ khác có th
 ## Kiểm tra phạm vi nộp mà không gửi dữ liệu
 
 ```sh
-node scripts/gate.mjs range checkpoint-t4 HEAD fix/t4-retest
-node scripts/gate.mjs range main HEAD development/t4
+node scripts/gate.mjs range 0000000000000000000000000000000000000000 HEAD release/t4
+node scripts/gate.mjs range main HEAD main
 ```
 
-Mốc lịch sử kiểm kế hoạch của T4 là db99b37, áp dụng cả khi GitHub gửi SHA gốc toàn số 0. Kiểm đường dẫn trong cây và lịch sử để chặn T5. Mốc nộp main vẫn T2 nên gate vào main sẽ từ chối T4. Không đổi tag hoặc mốc nộp để xử lý lỗi.
+Chạy trên ứng viên đã đóng nhiệm vụ. Lệnh đầu mô phỏng push nhánh mới. Lệnh sau dùng main làm gốc và kiểm chính sách của nhánh đích, không ghi lên GitHub.
+
+- Mốc miễn kiểm hồ sơ cũ chỉ là ff0b094 (T2) và db99b37 (T4). Gate kiểm đường dẫn T5 trong cây và lịch sử trước khi loại phần T4 cũ khỏi bước kiểm hồ sơ.
+- development/t4 và fix/t4-retest giữ khai báo T2. release/t2.2 chỉ nhận T2. Khi đích là main, khai báo T2 vẫn chặn T4 và T5.
+- release/t4 và tag checkpoint-t4 có thể kèm số phiên bản yêu cầu khai báo T4. Khi main hoặc nhánh sửa mới fix/t4-* khai báo T4, cùng áp dụng điều kiện nguồn gốc là có cả 359a7e4 lẫn ee8f5be trong lịch sử. Hai SHA này không miễn kiểm các commit.
+- Nhánh phát hành, main và tag T4 phải hết doing. Gate kiểm các đường dẫn đã biết, cần review thủ công chức năng nằm trong tệp dùng chung. Không di chuyển các tag cũ. Xem [hồ sơ T4](../testing/release-t4.md).
 
 Git hook cục bộ có thể bị bỏ qua. Để bảo vệ nhánh trên máy chủ, sau khi được phép đưa workflow lên, cần xác nhận một lần chạy thật và cấu hình [required status checks của GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) cho job verify. Khi có người review độc lập, ưu tiên rà thay đổi workflow, quy tắc, lệnh test và mốc nộp trong PR. Không tự bật quy tắc yêu cầu người duyệt khác khi lớp chỉ có một người thực hiện.
 

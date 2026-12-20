@@ -1,5 +1,9 @@
 # Trạng thái
 
+20/12/2026 · [Ứng viên release/t4](testing/release-t4.md) kết hợp [T2.2](testing/t2-release.md) và [đợt sửa T4](testing/t4-retest.md). Chỉ chuẩn bị tại máy. Đợi yêu cầu trước khi xuất bản và tích hợp vào main. Email thật còn chờ, chỉ dùng Mailpit. [Kế hoạch T5](architecture/t5-integration.md).
+
+## Các bước trước
+
 20/12/2026 · [Ba bước sửa T4 đầu tiên](testing/t4-retest-01-03.md) trên fix/t4-retest từ db99b37. Đã chuẩn bị gate, áp dụng các thay đổi T2 tương thích, sửa No09 và No17. Tiếp theo bước 4, kiểm No01 và No16. Chưa đẩy, chưa đổi mốc nộp. Docker Desktop đã dừng do ổ D gần đầy, kiểm tra cuối trên Windows với MySQL, Mailpit, hai PHP worker và Vite riêng.
 
 ## Lịch sử
@@ -15,3 +19,4 @@
 - 20/12/2026 · [T4-C15-2](plans/completed/T4-C15-2.md) · PASS full
 - 20/12/2026 · [OPS-013](plans/completed/OPS-013.md) · PASS full
 - 20/12/2026 · [T4-C16-3](plans/completed/T4-C16-3.md) · PASS full
+- 20/12/2026 · [OPS-015](plans/completed/OPS-015.md) · PASS full

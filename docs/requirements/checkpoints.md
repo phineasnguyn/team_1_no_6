@@ -1,6 +1,6 @@
 # Phân công và nghiệm thu Team 1
 
-Phiên thực hiện A, B, C. T2, T4, T5 là mốc cộng dồn. 34 BB và 3 NC là trọng số khối lượng. Ngày 20/12/2026, 03/01/2027 và 10/01/2027 là dự tính. Vấn đáp dự kiến 14/01/2027. Xác nhận lại trên Classroom trước khi nộp.
+Phiên thực hiện A, B, C. T2, T4, T5 là mốc cộng dồn. 34 BB và 3 NC là trọng số khối lượng. Ngày 20/12/2026, 03/01/2027 và 10/01/2027 là dự tính. Vấn đáp dự kiến 14/01/2027. Ngày 20/12, bảng tin và bài tập trên lớp chưa ghi giờ chốt T4 hoặc T5. Nhóm dùng ngày cuối tuần 4 và tuần 5 để lên kế hoạch. Giảng viên kiểm tra qua Git trên nhánh đã khai báo. Xác nhận lại trên Classroom trước khi nộp.
 
 | Mã | Vai trò | Tiêu chí nghiệm thu |
 | --- | --- | --- |

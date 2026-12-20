@@ -470,3 +470,68 @@ test("The T4 legacy exemption cannot hide T4 history on main", (t) => {
     },
   );
 });
+
+test("T4 promotion needs both approved histories, a closed task and the correct target", (t) => {
+  const f = fixture(t);
+  const policy = "scripts/workflow/gates.mjs";
+  const original = f.read(policy);
+  const pin = (main, repair) =>
+    f.write(
+      policy,
+      original
+        .replace("db99b37b017df3e239c3db37dee03a019a08c815", f.base)
+        .replace("359a7e414b70e70cfe1f0e1654492ede76c98108", main)
+        .replace("ee8f5be3039cf584b9cf7bd21841754ecd77b5a1", repair),
+    );
+  const zero = "0".repeat(40);
+  const reject = (branch, fail) =>
+    f.call(
+      process.execPath,
+      ["scripts/gate.mjs", "range", zero, "HEAD", branch],
+      { fail },
+    );
+  pin(f.base, f.base);
+  reject("release/t4", /phải là T4/);
+  const stage = "docs/requirements/submission.txt";
+  f.task("new", "OPS-001", "Candidate", stage);
+  f.task("start", "OPS-001");
+  f.write(stage, "T4\n");
+  f.git("add", "docs");
+  f.git("commit", "-qm", "chore: prepare [OPS-001]");
+  reject("release/t4", /doing/);
+  f.write(
+    plan,
+    f.read(plan).replace("[ ]", "[x]") +
+      "\n## Kết quả\nVerified fixture.\n## Review\nQA.\n",
+  );
+  f.write(policy, original);
+  f.task("finish", "OPS-001", "quick");
+  f.git("add", "docs");
+  f.git("commit", "-qm", "chore: ready [OPS-001]");
+  const unknown = "a".repeat(40);
+  pin(unknown, f.base);
+  reject("main", /thiếu lịch sử/);
+  pin(f.base, unknown);
+  reject("release/t4", /thiếu lịch sử/);
+  pin(f.base, f.base);
+  assert.match(f.gate("range", zero, "HEAD", "release/t4"), /PASS · 2 commit/);
+  assert.match(f.gate("range", f.base, "HEAD", "main"), /PASS · 2 commit/);
+  for (const target of ["refs/tags/checkpoint-t4.1", "fix/t4-followup"])
+    assert.match(f.gate("range", f.base, "HEAD", target), /PASS · 2 commit/);
+  for (const target of [
+    "development/t4",
+    "release/t2.2",
+    "refs/tags/checkpoint-t2.3",
+  ])
+    reject(target, /phải là T2/);
+  // Forge invalid history only inside this temporary repository.
+  f.gate("uninstall");
+  const later = "final-api/admin/report.php";
+  f.write(later, "<?php\n");
+  f.git("add", later);
+  f.git("commit", "-qm", "feat: T5");
+  reject("release/t4", /report.php/);
+  f.git("rm", "-q", later);
+  f.git("commit", "-qm", "revert: T5");
+  reject("main", /Lịch sử/);
+});
