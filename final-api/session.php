@@ -14,5 +14,6 @@ if (
 ) {
     header('X-Winter-Test: isolated');
     header('X-Winter-Stack: ' . $qa);
+    header('X-Winter-DB-Port: ' . db()->query('SELECT @@port')->fetchColumn());
 }
 ok(sessionInfo());

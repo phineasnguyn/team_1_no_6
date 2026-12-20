@@ -5,7 +5,7 @@ import Shop from './views/Shop.vue';
 import Login from './views/Login.vue';
 import Categories from './views/Categories.vue';
 import Home from './views/Home.vue';
-import { state, api } from './services/api';
+import { state, api, notify } from './services/api';
 import './style.css';
 import './details.css';
 import Account from './views/Account.vue';
@@ -30,20 +30,42 @@ const router = createRouter({
   routes,
   scrollBehavior: () => ({ top: 0 }),
 });
+let navigation = 0;
 router.beforeEach(async (to) => {
+  const turn = ++navigation;
+  const current = () => turn === navigation;
   try {
-    await api('session.php');
+    const data = await api('session.php', undefined, current);
+    if (!current()) return;
+    if (!data?.csrf) throw Error('Invalid session');
     if (state.actor?.role === 'admin' && (to.name === 'login' || to.meta.role === 'user')) {
       return '/home';
     }
-    state.count = state.actor?.role === 'user' ? (await api('shop/cart.php')).count : 0;
+    state.count = 0;
+    if (state.actor?.role === 'user') {
+      try {
+        const cart = await api('shop/cart.php', undefined, current);
+        if (!current()) return;
+        state.count = cart.count;
+      } catch (error) {
+        // A cart outage does not revoke a session verified by session.php.
+        if (!current()) return;
+        if (error.code === 403 || error.code === 401 || !state.actor) throw error;
+        notify('Chưa thể cập nhật số lượng trong giỏ hàng.');
+      }
+    }
     if (
       to.meta.role &&
       (!state.actor || (to.meta.role !== 'member' && state.actor.role !== to.meta.role))
     )
       return '/login';
   } catch {
-    state.message = 'Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.';
+    if (!current()) return;
+    // Without a verified session, never mount a protected view.
+    state.actor = null;
+    state.count = 0;
+    notify('Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.');
+    if (to.meta.role) return '/login';
   }
 });
 createApp(App).use(router).mount('#app');
