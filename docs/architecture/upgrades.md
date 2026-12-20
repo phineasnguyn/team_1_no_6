@@ -15,3 +15,17 @@ docker compose exec -T db sh -c 'mysql -uwinter -p"$MYSQL_PASSWORD" final_course
 docker compose up -d --build
 ```
 Trên Windows chạy trực tiếp, dùng lệnh SOURCE database/03-orders.sql trong mysql client đã chọn đúng DB. Xác minh đăng nhập, giỏ rỗng và tra đơn. Nếu cần phục hồi, giữ nguyên DB hiện tại để điều tra, chạy lại mã T2 với DB riêng đã phục hồi và ảnh đã sao lưu.
+
+## T4 đã có bảng carts
+
+Dừng ghi, sao lưu DB và ảnh theo hướng dẫn trên, giữ ngoài Git. Trên máy thử tách biệt, tạo hai DB rỗng. Nạp cùng bản sao vào winter_test_upgrade để thử nâng cấp và winter_test_restored để đối chiếu phục hồi. Kiểm tra đúng máy, DB và cột trước khi đổi.
+
+```sql
+SELECT @@port, DATABASE();
+SHOW CREATE TABLE carts;
+SELECT COUNT(*), SUM(quantity) FROM carts;
+```
+
+Chỉ khi quantity là INT NOT NULL chưa có mặc định và còn CHECK dương, UNIQUE cặp user_id, product_id và hai khóa ngoại, chạy một lần `SOURCE database/upgrades/ops-012-cart-default.sql` trong mysql client từ gốc repo trên bản nâng cấp. Cài mới đã có DEFAULT 1 trong 03. Không chạy lại 03. Đối chiếu toàn bộ dòng giỏ với bản phục hồi, kiểm tra lại ràng buộc và giá trị mặc định. Nếu lỗi, giữ nguyên DB lỗi và chuyển ứng dụng thử về bản khôi phục với ảnh tương ứng. DDL tự commit.
+
+Chỉ chạy `php ../tests/api/cart-schema.php` từ final-api trên DB QA dùng một lần. Cấu hình TEST_DB=isolated, DB_NAME=winter_test hoặc winter_test_upgrade, Mailpit không thông tin đăng nhập. Trên Windows đối chiếu thêm WINTER_QA_ID và DB_PORT của cả hai worker PHP và proxy Vue theo [hướng dẫn QA](../testing/windows.md). Compose cần X-Winter-Test bằng isolated ở API và proxy. Test tự rollback, bộ đếm tự tăng có thể thay đổi.

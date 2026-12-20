@@ -33,7 +33,7 @@ js("vite/bin/vite.js", "build");
 if (full) {
   if (process.env.TEST_DB !== "isolated")
     throw Error("Use an isolated test stack, set TEST_DB=isolated");
-  if (native && process.env.WINTER_QA_ID) {
+  if (native) {
     const {
       WINTER_QA_ID: id,
       WEB_URL: web,
@@ -67,6 +67,7 @@ if (full) {
       } else if (
         res.headers.get("X-Winter-Test") !== "isolated" ||
         res.headers.get("X-Winter-Stack") !== id ||
+        res.headers.get("X-Winter-DB-Port") !== process.env.DB_PORT ||
         !body.data?.csrf
       ) {
         throw Error("Wrong PHP worker or Vue proxy");
@@ -111,7 +112,11 @@ if (full) {
         redirect: "error",
         signal: AbortSignal.timeout(10000),
       });
-      if (!response.ok || !(await response.json()).data?.csrf)
+      if (
+        !response.ok ||
+        response.headers.get("X-Winter-Test") !== "isolated" ||
+        !(await response.json()).data?.csrf
+      )
         throw Error("QA API or Vue proxy is not ready");
     }
   }
