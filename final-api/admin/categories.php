@@ -39,7 +39,7 @@ if ($sort === '' || (is_string($sort) && mb_trim($sort) === '')) {
 if ($errors) {
     throw new ApiException(422, 'Vui lòng kiểm tra các ô đã đánh dấu.', $errors);
 }
-$visible = numberField($a + ['visible_flag' => 0], 'visible_flag', 0, 1);
+$visible = numberField($id ? $a : $a + ['visible_flag' => 0], 'visible_flag', 0, 1);
 if (($a['preview'] ?? false) === true) {
     ok(['preview' => true, 'name' => $name, 'sort_order' => (int)$sort, 'visible_flag' => $visible]);
 }

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 // CLI only. Use a disposable QA database, as auto-increment counters can advance.
 $database = getenv('DB_NAME');
+$localQa = getenv('DB_HOST') === '127.0.0.1' && getenv('SMTP_HOST') === '127.0.0.1'
+    && preg_match('/^[a-f0-9]{32}$/D', (string)getenv('WINTER_QA_ID'))
+    && preg_match('/^[1-9][0-9]{3,4}$/D', (string)getenv('DB_PORT')) && getenv('DB_USER') && getenv('DB_USER') !== 'root';
+$composeQa = getenv('DB_HOST') === 'db' && getenv('SMTP_HOST') === 'mail' && getenv('SMTP_PORT') === '1025';
 if (
     PHP_SAPI !== 'cli' || getenv('TEST_DB') !== 'isolated'
     || !in_array($database, ['winter_test', 'winter_test_upgrade'], true)
-    || getenv('SMTP_HOST') !== 'mail' || getenv('SMTP_USER') || getenv('SMTP_PASSWORD')
+    || (!$composeQa && !$localQa) || getenv('SMTP_USER') || getenv('SMTP_PASSWORD')
 ) {
     throw new RuntimeException('Requires isolated QA and Mailpit.');
 }

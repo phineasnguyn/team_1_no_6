@@ -9,7 +9,10 @@ export function notify(message) {
 export const price = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
 export const photo = (name) =>
   name ? '/api/web/' + (/^\d+\.jpg$/.test(name) ? 'collection/' : 'avatar/') + name : '';
-export async function api(path, body) {
+// Broadcast only a signal. Each tab must ask PHP who owns the current session.
+export const sessionChanges =
+  typeof BroadcastChannel === 'function' ? new BroadcastChannel('winter-session') : null;
+export async function api(path, body, accept = () => true) {
   const sessionToken = state.csrf;
   const headers = { Accept: 'application/json' };
   let opts = { headers, credentials: 'same-origin' };
@@ -26,6 +29,7 @@ export async function api(path, body) {
   if (!res.headers.get('content-type')?.includes('application/json'))
     throw Error('Máy chủ chưa sẵn sàng. Vui lòng thử lại.');
   const result = await res.json();
+  if (!accept()) return;
   const sessionState = res.headers.get('X-Session-State');
   const revoked = sessionState === 'revoked';
   const lostSession =
@@ -35,7 +39,7 @@ export async function api(path, body) {
     state.actor = null;
     state.count = 0;
     location.hash = '/login';
-    await api('session.php');
+    await api('session.php', undefined, accept);
     throw Object.assign(Error('Phiên đã thay đổi. Vui lòng đăng nhập lại.'), { code: 401 });
   }
   if (!result.success) {
@@ -50,6 +54,7 @@ export async function api(path, body) {
   if (result.data?.csrf) {
     state.actor = result.data.actor;
     state.csrf = result.data.csrf;
+    if (path === 'login.php' || path === 'logout.php') sessionChanges?.postMessage('changed');
   }
   return path === 'session.php' && revoked ? { ...result.data, revoked: true } : result.data;
 }

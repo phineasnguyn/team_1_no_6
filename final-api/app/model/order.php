@@ -61,7 +61,7 @@ function checkout(array $actor, array $a): array
             $confirmed[] = [$it['cart_id'], $it['product_id'], $it['name'], $qty, $it['price']];
             $lines[] = "{$it['name']}: {$it['price']} × $qty = " . ($it['price'] * $qty) . ' đ';
         }
-        $version = hash('sha256', json_encode([$uid, $confirmed, $address], JSON_THROW_ON_ERROR));
+        $version = hash('sha256', json_encode([$uid, $actor['session_version'], $confirmed, $address], JSON_THROW_ON_ERROR));
         if (!$preview && ($a['version'] ?? null) !== $version) {
             throw new ApiException(409, 'Giỏ hàng hoặc giá đã thay đổi. Hãy kiểm tra lại.');
         }

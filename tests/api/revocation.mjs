@@ -15,12 +15,26 @@ if (docker) {
   }).trim();
   assert.equal(port, "127.0.0.1:" + base.port);
   assert.equal(base.protocol, "http:");
-} else assert.equal(base.origin, "http://127.0.0.1:8100");
+} else {
+  assert.equal(base.protocol, "http:");
+  assert.equal(process.env.DB_HOST, "127.0.0.1");
+  assert.match(process.env.WINTER_QA_ID, /^[a-f0-9]{32}$/);
+  assert.match(process.env.DB_PORT, /^[1-9][0-9]{3,4}$/);
+  assert.ok(
+    process.env.DB_USER &&
+      process.env.DB_USER !== "root" &&
+      process.env.DB_PASSWORD,
+  );
+}
 const session = await fetch(new URL("/session.php", base), {
   redirect: "error",
   signal: AbortSignal.timeout(5000),
 });
 assert.equal(session.headers.get("X-Winter-Test"), "isolated");
+if (!docker) {
+  assert.equal(session.headers.get("X-Winter-Stack"), process.env.WINTER_QA_ID);
+  assert.equal(session.headers.get("X-Winter-DB-Port"), process.env.DB_PORT);
+}
 const user = await client(),
   admin = await client();
 await admin("login.php", { login: "admin001", password: "Admin123!" });

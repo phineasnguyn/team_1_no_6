@@ -1,3 +1,4 @@
+import { peer } from "./qa-peer.mjs";
 // Use only a disposable T5 QA stack. Successful cases leave orders for receipt checks.
 import { client } from "./client.mjs";
 import assert from "node:assert/strict";
@@ -10,10 +11,11 @@ const session = await fetch(new URL("/session.php", api), {
   signal: AbortSignal.timeout(5000),
 });
 assert.equal(session.headers.get("X-Winter-Test"), "isolated");
+const peerUrl = await peer(api.origin);
 const [admin, ...buyers] = await Promise.all([
   client(api.origin),
   client(api.origin),
-  client(api.origin),
+  client(peerUrl),
 ]);
 await admin("login.php", { login: "admin001", password: "Admin123!" });
 for (const [i, buy] of buyers.entries()) {

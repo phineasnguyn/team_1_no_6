@@ -1,3 +1,4 @@
+import { peer } from "./qa-peer.mjs";
 // Run against the isolated test stack with SMTP routed to Mailpit.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -11,7 +12,7 @@ const mail = (process.env.MAIL_URL || "http://127.0.0.1:8025").replace(
 const email = "qa-" + randomUUID() + "@example.test";
 const password = "Qa9" + randomUUID().slice(0, 12);
 
-async function client() {
+async function client(base = api) {
   let cookie;
   let csrf;
   async function request(path, body, accepted = true) {
@@ -22,7 +23,7 @@ async function client() {
       headers["Content-Type"] = "application/json";
       headers["X-CSRF-Token"] = csrf;
     }
-    const response = await fetch(api + path, {
+    const response = await fetch(base + path, {
       method: body ? "POST" : "GET",
       headers,
       body: JSON.stringify(body),
@@ -95,6 +96,7 @@ const check = await fetch(api + "/session.php", {
   signal: AbortSignal.timeout(5000),
 });
 assert.equal(check.headers.get("X-Winter-Test"), "isolated");
+const secondWorker = await peer(api);
 const admin = await client();
 const guest = await client();
 const login = (session, secret, accepted = true) =>
@@ -153,7 +155,7 @@ try {
     assert.ok(rejected.message === invalid, "Unexpected invalid link message");
   }
   assert.equal(Number((await account()).status), 0);
-  const peerActivation = await client();
+  const peerActivation = await client(secondWorker);
   const results = await Promise.all(
     [guest, peerActivation].map((send) => send(link, undefined, [200, 422])),
   );
@@ -196,7 +198,7 @@ try {
   await manage("unlock");
   await guest("/session.php");
   await login(guest, password);
-  const secondAdmin = await client();
+  const secondAdmin = await client(secondWorker);
   await secondAdmin("/login.php", { login: "admin001", password: "Admin123!" });
   const resets = await Promise.all(
     [admin, secondAdmin].map((send) =>

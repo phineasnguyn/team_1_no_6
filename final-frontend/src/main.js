@@ -5,7 +5,7 @@ import Shop from './views/Shop.vue';
 import Login from './views/Login.vue';
 import Categories from './views/Categories.vue';
 import Home from './views/Home.vue';
-import { state, api } from './services/api';
+import { state, api, notify } from './services/api';
 import './style.css';
 import './details.css';
 import Account from './views/Account.vue';
@@ -35,14 +35,19 @@ const router = createRouter({
   routes,
   scrollBehavior: () => ({ top: 0 }),
 });
+let navigation = 0;
 router.beforeEach(async (to) => {
+  const turn = ++navigation;
+  const current = () => turn === navigation;
   // Normalize only the account path. The activation query must survive the redirect.
   if (accountRoutes.includes(to.name) && to.path !== '/' + to.name) {
     return { name: to.name, query: to.query, hash: to.hash, replace: true };
   }
   try {
     const signedIn = !!state.actor;
-    const session = await api('session.php');
+    const session = await api('session.php', undefined, current);
+    if (!current()) return;
+    if (!session?.csrf) throw Error('Invalid session');
     if ((signedIn || session.revoked) && !state.actor) {
       state.count = 0;
       if (to.name !== 'login') return { name: 'login', replace: true };
@@ -56,11 +61,14 @@ router.beforeEach(async (to) => {
     state.count = 0;
     if (state.actor?.role === 'user') {
       try {
-        state.count = (await api('shop/cart.php')).count;
+        const cart = await api('shop/cart.php', undefined, current);
+        if (!current()) return;
+        state.count = cart.count;
       } catch (error) {
         // A cart outage does not revoke a session verified by session.php.
-        if (error.code === 401 || !state.actor) throw error;
-        state.message = 'Chưa thể cập nhật số lượng trong giỏ hàng.';
+        if (!current()) return;
+        if (error.code === 403 || error.code === 401 || !state.actor) throw error;
+        notify('Chưa thể cập nhật số lượng trong giỏ hàng.');
       }
     }
     if (
@@ -69,11 +77,12 @@ router.beforeEach(async (to) => {
     )
       return '/login';
   } catch (error) {
+    if (!current()) return;
     // Without a verified session, never mount a protected view.
     state.actor = null;
     state.count = 0;
     if (error.code === 401) return to.name === 'login' ? undefined : { name: 'login', replace: true };
-    state.message = 'Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.';
+    notify('Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.');
     if (to.meta.role || to.name === 'register') return '/login';
   }
 });

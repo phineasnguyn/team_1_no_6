@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { client } from "./client.mjs";
 const bad = process.env.MAIL_FAILURE_API;
 assert.ok(bad && process.env.TEST_DB === "isolated");
+assert.equal(bad, process.env.API_URL);
+assert.match(bad, /^http:\/\/127\.0\.0\.1:\d+$/);
+const marker = await fetch(bad + "/session.php", { redirect: "error" });
+assert.equal(marker.headers.get("X-Winter-Test"), "isolated");
 const guest = await client(bad),
   admin = await client(bad),
   buyer = await client(bad);

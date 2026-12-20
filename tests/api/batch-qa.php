@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
-// Run from final-api inside the test container. Never use a live SMTP account.
+// Run from final-api with single-use data, images and logs only.
+$localQa = getenv('DB_HOST') === '127.0.0.1' && getenv('SMTP_HOST') === '127.0.0.1'
+    && preg_match('/^[a-f0-9]{32}$/D', (string)getenv('WINTER_QA_ID'))
+    && preg_match('/^[1-9][0-9]{3,4}$/D', (string)getenv('DB_PORT')) && getenv('DB_USER') && getenv('DB_USER') !== 'root';
+$composeQa = getenv('DB_HOST') === 'db' && getenv('SMTP_HOST') === 'mail' && getenv('SMTP_PORT') === '1025';
+$windows = PHP_OS_FAMILY === 'Windows' && $localQa;
 if (
     PHP_SAPI !== 'cli' || getenv('TEST_DB') !== 'isolated' || getenv('DB_NAME') !== 'winter_test'
-    || getenv('SMTP_HOST') !== 'mail' || getenv('SMTP_USER') || getenv('SMTP_PASSWORD')
+    || (!$composeQa && !$windows) || getenv('SMTP_USER') || getenv('SMTP_PASSWORD')
 ) {
     throw new RuntimeException('Requires isolated QA and Mailpit.');
 }
@@ -35,6 +40,10 @@ function runBatch(int $clock, int $deleted, bool $waitForActivation = false, boo
     $command = $failPhoto
         ? [PHP_BINARY, '-d', 'disable_functions=unlink', '-r', 'function unlink($path) {return false;} ' . $script]
         : [PHP_BINARY, '-r', $script];
+    // Windows has no POSIX directory modes. Simulate denial in this child only.
+    if (PHP_OS_FAMILY === 'Windows' && $deleted === -2) {
+        $command = [PHP_BINARY, '-d', 'disable_functions=is_writable', '-r', 'function is_writable($path) {return false;} ' . $script];
+    }
     $child = proc_open($command, [1 => ['pipe','w'], 2 => ['pipe','w']], $pipes);
     verifyQa(is_resource($child), 'Cannot start CLI');
     try {
@@ -81,8 +90,15 @@ function batchWaiting(): bool
 }
 
 // Requires an exclusive QA project. Never run alongside other jobs.
-verifyQa(posix_getpwuid(posix_geteuid())['name'] === 'www-data', 'Run as www-data');
-verifyQa(getenv('DB_HOST') === 'db' && getenv('BATCH_QA') === 'disposable', 'Dedicated Docker QA only');
+verifyQa(getenv('BATCH_QA') === 'disposable', 'Dedicated QA only');
+if ($windows) {
+    verifyQa((string)db()->query('SELECT @@port')->fetchColumn() === getenv('DB_PORT'), 'Wrong DB port');
+    if (!is_dir('batch/log')) {
+        verifyQa(mkdir('batch/log', 0750), 'Cannot create QA log directory');
+    }
+} else {
+    verifyQa(posix_getpwuid(posix_geteuid())['name'] === 'www-data', 'Run as www-data');
+}
 verifyQa(!batchWaiting() && is_writable(UPLOAD_DIR) && is_writable('batch/log'), 'Check lock permissions and folders');
 verifyQa(!file_exists(QA_LOG) || is_writable(QA_LOG), 'Existing log must be writable by the CLI user');
 $clock = (int)row('SELECT UNIX_TIMESTAMP() t')['t'];
@@ -134,10 +150,14 @@ try {
     $denied = addFixture(25);
     $mode = fileperms(UPLOAD_DIR) & 0777;
     try {
-        verifyQa(chmod(UPLOAD_DIR, 0555), 'Cannot simulate read-only QA directory');
+        if (!$windows) {
+            verifyQa(chmod(UPLOAD_DIR, 0555), 'Cannot simulate read-only QA directory');
+        }
         runBatch($clock, -2);
     } finally {
-        verifyQa(chmod(UPLOAD_DIR, $mode), 'Cannot restore QA permissions');
+        if (!$windows) {
+            verifyQa(chmod(UPLOAD_DIR, $mode), 'Cannot restore QA permissions');
+        }
     }
     checkFixture($denied, 0);
     echo "PASS inaccessible folder prevents deletion before commit\n";
