@@ -1,4 +1,5 @@
 <script setup>
+import FormField from '../components/FormField.vue';
 import ZoomPhoto from '../components/ZoomPhoto.vue';
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { api, state, price, photo, sessionChanges } from '../services/api';
@@ -9,6 +10,7 @@ const data = ref({ items: [] }),
   a = ref({}),
   order = ref({});
 const blocked = computed(() => data.value.items.some((p) => !p.visible_flag || p.quantity > p.stock));
+const errors = ref({});
 const rowError = ref(null);
 const buyer = computed(() => (state.actor?.role === 'user' ? state.actor.id : null));
 const checking = ref(false);
@@ -22,6 +24,7 @@ function clearBuyer() {
   data.value = { items: [] };
   order.value = {};
   a.value = {};
+  errors.value = {};
   rowError.value = null;
   busy.value = false;
   err.value = '';
@@ -65,15 +68,33 @@ onBeforeUnmount(() => {
   generation++;
   window.removeEventListener('focus', verifyBuyer);
 });
+function stockWarning(p) {
+  if (!p.visible_flag) return 'Sản phẩm đã ẩn';
+  if (p.quantity <= p.stock) return '';
+  const message = 'Chỉ còn ' + p.stock + ' sản phẩm.';
+  return rowError.value?.id === p.product_id && rowError.value.message === message ? '' : message;
+}
 async function enter(p, input) {
   const qty = Number(input.value);
-  if (qty === p.quantity) return;
+  if (qty === p.quantity) {
+    rowError.value = null;
+    input.value = p.quantity;
+    return;
+  }
   await update(p, null, qty);
-  if (rowError.value) input.value = p.quantity;
+  input.value =
+    data.value.items.find((item) => item.product_id === p.product_id)?.quantity ?? p.quantity;
 }
 async function update(p, delta, direct) {
   const request = generation;
-  if (!buyer.value || busy.value || (delta === 0 && !window.confirm('Xóa ' + p.name + '?'))) return;
+  const current = () => request === generation;
+  const quantity = p ? (direct ?? p.quantity + delta) : undefined;
+  if (
+    !buyer.value ||
+    busy.value ||
+    (delta === 0 && !window.confirm('Bạn có chắc chắn muốn xóa ' + p.name + ' khỏi giỏ hàng?'))
+  )
+    return;
   rowError.value = null;
   busy.value = true;
   err.value = '';
@@ -84,7 +105,7 @@ async function update(p, delta, direct) {
         ? {
             action: delta === 0 ? 'delete' : 'set',
             product_id: p.product_id,
-            quantity: direct ?? p.quantity + delta,
+            quantity,
           }
         : undefined,
       () => request === generation,
@@ -99,10 +120,34 @@ async function update(p, delta, direct) {
       await verifyBuyer();
       return;
     }
-    if (p) rowError.value = { id: p.product_id, message: e.message };
-    else err.value = e.message;
+    if (!p) {
+      err.value = e.message;
+      return;
+    }
+    let message = e.errors?.quantity ?? e.message;
+    if ([404, 422].includes(e.code)) {
+      try {
+        const fresh = await api('shop/cart.php', undefined, current);
+        if (!current()) return;
+        data.value = fresh;
+        state.count = fresh.count;
+        const line = fresh.items.find((item) => item.product_id === p.product_id);
+        if (line && e.errors?.quantity && Number.isSafeInteger(quantity) && quantity > 0) {
+          message =
+            quantity > line.stock
+              ? 'Chỉ còn ' + line.stock + ' sản phẩm.'
+              : 'Tồn kho đã thay đổi. Vui lòng thử lại.';
+        }
+      } catch (reloadError) {
+        if (!current()) return;
+        err.value = reloadError.message;
+      }
+    }
+    if (data.value.items.some((item) => item.product_id === p.product_id)) {
+      rowError.value = { id: p.product_id, message };
+    } else err.value = e.message;
   } finally {
-    if (request === generation) busy.value = false;
+    if (current()) busy.value = false;
   }
 }
 async function begin() {
@@ -114,6 +159,8 @@ async function begin() {
 async function submit() {
   if (busy.value || checking.value || !buyer.value || ![1, 2].includes(step.value)) return;
   const request = generation;
+  errors.value = {};
+  for (const key of Object.keys(a.value)) a.value[key] = a.value[key].trim();
   const preview = step.value === 1;
   err.value = '';
   busy.value = true;
@@ -142,6 +189,11 @@ async function submit() {
       await verifyBuyer();
       return;
     }
+    if (e.code === 422 && Object.keys(e.errors || {}).length) {
+      step.value = 1;
+      errors.value = e.errors;
+      return;
+    }
     if (e.code === 409) {
       step.value = 0;
       busy.value = false;
@@ -162,7 +214,13 @@ async function submit() {
     <div v-if="step === 3" class="stack panel">
       <h2>{{ order.order_code }}</h2>
       <p>{{ price(order.total) }}</p>
-      <p>{{ order.mail_sent ? 'Đã gửi email xác nhận.' : 'Chưa gửi được email xác nhận.' }}</p>
+      <p>
+        {{
+          order.mail_sent
+            ? 'Email xác nhận đã được gửi tới ' + order.email + '.'
+            : 'Chưa gửi được email xác nhận.'
+        }}
+      </p>
     </div>
     <template v-else-if="data.items.length">
       <div class="table">
@@ -182,9 +240,7 @@ async function submit() {
               <td><ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /></td>
               <td>
                 {{ p.name }}
-                <p class="error" v-if="!p.visible_flag || p.quantity > p.stock">
-                  {{ p.visible_flag ? 'Chỉ còn ' + p.stock : 'Sản phẩm đã ẩn' }}
-                </p>
+                <p v-if="stockWarning(p)" class="error">{{ stockWarning(p) }}</p>
               </td>
               <td>{{ price(p.price) }}</td>
               <td>
@@ -205,6 +261,10 @@ async function submit() {
                     min="1"
                     :max="p.stock"
                     :aria-label="'Số lượng ' + p.name"
+                    :aria-invalid="rowError?.id === p.product_id"
+                    :aria-describedby="
+                      rowError?.id === p.product_id ? 'quantity-error-' + p.product_id : undefined
+                    "
                     @change="enter(p, $event.target)"
                     :disabled="busy"
                   /><button
@@ -216,12 +276,19 @@ async function submit() {
                     +
                   </button>
                 </div>
-                <p v-if="rowError?.id === p.product_id" class="error" role="alert">
+                <p
+                  v-if="rowError?.id === p.product_id"
+                  :id="'quantity-error-' + p.product_id"
+                  class="error"
+                  role="alert"
+                >
                   {{ rowError.message }}
                 </p>
               </td>
               <td>{{ price(p.price * p.quantity) }}</td>
-              <td><button v-if="!step" class="plain" @click="update(p, 0)">Xóa</button></td>
+              <td>
+                <button v-if="!step" class="plain" :disabled="busy" @click="update(p, 0)">Xóa</button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -230,18 +297,55 @@ async function submit() {
         <h2>Tổng cộng · {{ price(data.total) }}</h2>
         <button v-if="!step" :disabled="blocked || busy" @click="begin">Đặt hàng</button>
       </div>
-      <form v-if="step" class="stack panel" @submit.prevent="submit">
-        <fieldset :disabled="step === 2" class="stack">
-          <label>Người nhận<input required maxlength="50" v-model="a.receiver_name" /></label>
-          <label
-            >Số điện thoại<input type="tel" required pattern="0[0-9]{9,10}" v-model="a.phone"
-          /></label>
-          <label>Địa chỉ giao hàng<input required maxlength="250" v-model="a.address" /></label>
-          <label>Ghi chú<textarea maxlength="500" v-model="a.note"></textarea></label>
+      <form v-if="step" class="stack panel" novalidate @submit.prevent="submit">
+        <fieldset v-if="step === 1" :disabled="busy" class="stack">
+          <FormField
+            label="Người nhận"
+            :error="errors.receiver_name"
+            @clear="delete errors.receiver_name"
+            v-slot="attrs"
+            ><input v-bind="attrs" required v-model="a.receiver_name"
+          /></FormField>
+          <FormField
+            label="Số điện thoại"
+            :error="errors.phone"
+            @clear="delete errors.phone"
+            v-slot="attrs"
+            ><input v-bind="attrs" type="tel" required v-model="a.phone"
+          /></FormField>
+          <FormField
+            label="Địa chỉ giao hàng"
+            :error="errors.address"
+            @clear="delete errors.address"
+            v-slot="attrs"
+            ><input v-bind="attrs" required v-model="a.address"
+          /></FormField>
+          <FormField label="Ghi chú" :error="errors.note" @clear="delete errors.note" v-slot="attrs">
+            <textarea v-bind="attrs" v-model="a.note"></textarea>
+          </FormField>
         </fieldset>
+        <dl v-else class="stack">
+          <dt>Người nhận</dt>
+          <dd>{{ a.receiver_name }}</dd>
+          <dt>Số điện thoại</dt>
+          <dd>{{ a.phone }}</dd>
+          <dt>Địa chỉ giao hàng</dt>
+          <dd>{{ a.address }}</dd>
+          <dt>Ghi chú</dt>
+          <dd>{{ a.note || '—' }}</dd>
+        </dl>
         <p>Thanh toán khi nhận hàng</p>
         <div class="line">
-          <button type="button" class="outline" :disabled="busy" @click="step--">
+          <button
+            type="button"
+            class="outline"
+            :disabled="busy"
+            @click="
+              step--;
+              err = '';
+              errors = {};
+            "
+          >
             {{ step === 2 ? 'Sửa lại' : 'Về giỏ hàng' }}</button><button :disabled="busy">
             {{ step === 1 ? 'Xác nhận' : 'Đặt hàng ngay' }}
           </button>
@@ -251,3 +355,14 @@ async function submit() {
     <p v-else>Giỏ hàng chưa có sản phẩm.</p>
   </section>
 </template>
+<style scoped>
+dd,
+.panel p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+dt {
+  font-weight: 600;
+}
+</style>

@@ -14,5 +14,4 @@ if ($method === 'GET') {
     }
     ok(catalog(true));
 }
-productWrite($a);
-ok();
+ok(productWrite($a));

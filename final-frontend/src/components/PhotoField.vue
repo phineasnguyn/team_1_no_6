@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onUnmounted } from 'vue';
-defineProps({ required: Boolean, src: String, disabled: Boolean });
+import FormField from './FormField.vue';
+defineProps({ required: Boolean, src: String, disabled: Boolean, error: String, readonly: Boolean });
 const emit = defineEmits(['select']);
 const image = ref('');
 function select(e) {
@@ -12,15 +13,19 @@ function select(e) {
 onUnmounted(() => URL.revokeObjectURL(image.value));
 </script>
 <template>
-  <label
-    >Ảnh · JPG, PNG, GIF đến 2 MB
-    <input
-      :required="required"
-      :disabled="disabled"
-      type="file"
-      accept=".gif,.png,.jpg,.jpeg"
-      @change="select"
-    />
+  <div>
+    <FormField v-show="!readonly" label="Ảnh · JPG, PNG, GIF đến 2 MB" :error="error" v-slot="attrs">
+      <input
+        v-bind="attrs"
+        :required="required"
+        :disabled="disabled || readonly"
+        type="file"
+        accept=".gif,.png,.jpg,.jpeg"
+        @change="select"
+      />
+    </FormField>
+    <strong v-if="readonly">Avatar</strong>
     <img v-if="image || src" :src="image || src" alt="Ảnh xem trước" width="110" />
-  </label>
+    <span v-else-if="readonly"> — Không chọn ảnh</span>
+  </div>
 </template>

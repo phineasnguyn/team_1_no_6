@@ -31,9 +31,13 @@ function sendShopMail(string $address, string $title, string $body): bool
         return false;
     }
 }
-function requiredMail(string $email, string $title, string $body): void
-{
+function requiredMail(
+    string $email,
+    string $title,
+    string $body,
+    string $failure = 'Không gửi được email, vui lòng thử lại.'
+): void {
     if (!sendShopMail($email, $title, $body)) {
-        throw new ApiException(503, 'Không gửi được email, vui lòng thử lại.');
+        throw new ApiException(503, $failure);
     }
 }

@@ -25,7 +25,12 @@ async function setup(page, status = 1) {
       return ok({ mail_sent: true });
     }
     const id = new URL(req.url()).searchParams.get('id');
-    if (id === null) return ok({ items: [order(11, status)], amount: 50000 });
+    if (id === null)
+      return ok({
+        items: [order(11, status)],
+        amount: 50000,
+        pagination: { page: 1, total_pages: 1, total: 1, per_page: 10 },
+      });
     if (!Number(id)) return fail(route, 422);
     if (id === '99') return fail(route, 404);
     return ok(order(Number(id), status));
@@ -93,6 +98,7 @@ test('ID sai, quay lại, 404 không giữ xác nhận', async ({ page }) => {
   await go(99);
   await expect(heading(page)).toHaveText('Đơn hàng');
   await expect(page.getByRole('status')).toHaveText('QA lỗi 404');
+  await expect(page.getByRole('alert')).toHaveCount(0);
   expect(posts).toEqual([]);
 });
 

@@ -7,6 +7,11 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/../controller/common.php';
 require_once __DIR__ . '/../model/store.php';
 
+function matchesPassword(string $password, string $hash): bool
+{
+    return strlen($password) <= 72 && !str_contains($password, chr(0)) && password_verify($password, $hash);
+}
+
 function invalid(string $key, string $message): never
 {
     throw new ApiException(422, $message, [$key => $message]);
@@ -49,10 +54,14 @@ function boot(string $required = '', array $methods = ['GET']): array
         $fresh = actor($who['role'], $who['id']);
         if (!$fresh || ($fresh['session_version'] ?? 0) !== ($who['session_version'] ?? 0)) {
             resetSession();
+            header('X-Session-State: revoked');
             $who = null;
         } else {
               $who = $_SESSION[$who['role']] = $fresh + ['role' => $who['role'],'login_at' => $who['login_at']];
         }
+    } elseif ($method === 'GET') {
+        // A different tab may already have consumed the revocation.
+        header('X-Session-State: guest');
     }
     if ($required !== '' && ($who['role'] ?? null) !== $required) {
         throw new ApiException($who ? 403 : 401, 'Vui lòng đăng nhập đúng quyền.');

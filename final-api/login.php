@@ -24,7 +24,7 @@ if ($errors) {
     throw new ApiException(422, 'Vui lòng kiểm tra các ô đã đánh dấu.', $errors);
 }
 $who = byLogin($login);
-if (!$who || !password_verify($pass, $who['password'])) {
+if (!$who || !matchesPassword($pass, $who['password'])) {
     throw new ApiException(401, 'Tài khoản hoặc mật khẩu không đúng.');
 }
 if ($who['role'] === 'user') {

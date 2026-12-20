@@ -10,11 +10,30 @@ function recordEvent(int $id, ?int $from, int $to, array $actor, string $note): 
 }
 function shippingData(array $a): array
 {
-    $phone = field($a, 'phone', 11);
-    if (!preg_match('/^0[0-9]{9,10}$/D', $phone)) {
-        invalid('phone', 'Số điện thoại phải có 10–11 chữ số và bắt đầu bằng 0.');
+    $errors = [];
+    $values = [];
+    foreach (['receiver_name' => 50, 'phone' => 11, 'address' => 250, 'note' => 500] as $key => $max) {
+        $input = $a[$key] ?? '';
+        $value = is_string($input) ? mb_trim($input) : '';
+        if (!is_string($input)) {
+            $errors[$key] = 'Vui lòng nhập văn bản.';
+        } elseif ($value === '' && $key !== 'note') {
+            $errors[$key] = match ($key) {
+                'receiver_name' => 'Hãy nhập tên người nhận.',
+                'phone' => 'Hãy nhập số điện thoại.',
+                'address' => 'Hãy nhập địa chỉ giao hàng.',
+            };
+        } elseif ($key === 'phone' && !preg_match('/^0[0-9]{9,10}$/D', $value)) {
+            $errors[$key] = 'Số điện thoại không đúng định dạng.';
+        } elseif (mb_strlen($value) > $max) {
+            $errors[$key] = "Không nhập quá $max ký tự.";
+        }
+        $values[] = $value;
     }
-    return [field($a, 'receiver_name', 50),$phone,field($a, 'address', 250),field($a, 'note', 500, false)];
+    if ($errors) {
+        throw new ApiException(422, 'Vui lòng kiểm tra các ô đã đánh dấu.', $errors);
+    }
+    return $values;
 }
 function checkout(array $actor, array $a): array
 {
@@ -22,31 +41,39 @@ function checkout(array $actor, array $a): array
     $address = shippingData($a);
     $preview = ($a['preview'] ?? false) === true;
     $order = transaction(function () use ($actor, $uid, $address, $preview, $a) {
-        if (!row('SELECT id FROM users WHERE id=? AND status=1 AND session_version=? FOR UPDATE', [$uid,$actor['session_version']])) {
-            throw new ApiException(403, 'Tài khoản đã thay đổi.');
-        }
+        lockUser($actor);
         $cart = cartState($uid, true);
         if (!$cart['items']) {
             throw new ApiException(409, 'Giỏ hàng đang trống.');
         }
-        // Only server-side identity and the locked cart determine which preview may be used.
-        $version = hash('sha256', json_encode([$uid,$actor['session_version'],$cart,$address], JSON_THROW_ON_ERROR));
-        if (!$preview && ($a['version'] ?? null) !== $version) {
-            throw new ApiException(409, 'Xác nhận không còn hợp lệ. Hãy kiểm tra lại giỏ hàng.');
-        }
+        // Stock is checked under lock, but is not part of the buyer's confirmed terms.
+        $confirmed = [];
         $lines = [];
-        foreach ($cart['items'] as $it) {
+        foreach ($cart['items'] as $index => $it) {
+            unset($cart['items'][$index]['cart_id']);
             $qty = $it['quantity'];
             if (!$it['visible_flag']) {
                 throw new ApiException(409, 'Danh mục đã ẩn. Vui lòng cập nhật giỏ hàng.');
             }
-            if ($qty > $it['stock'] || (!$preview && query('UPDATE products SET quantity=quantity-? WHERE id=? AND quantity>=?', [$qty,$it['product_id'],$qty])->rowCount() !== 1)) {
-                throw new ApiException(409, "{$it['name']} chỉ còn {$it['stock']} sản phẩm.");
+            if ($qty > $it['stock']) {
+                throw new ApiException(409, "Sản phẩm {$it['name']} chỉ còn {$it['stock']}.");
             }
+            $confirmed[] = [$it['cart_id'], $it['product_id'], $it['name'], $qty, $it['price']];
             $lines[] = "{$it['name']}: {$it['price']} × $qty = " . ($it['price'] * $qty) . ' đ';
+        }
+        $version = hash('sha256', json_encode([$uid, $actor['session_version'], $confirmed, $address], JSON_THROW_ON_ERROR));
+        if (!$preview && ($a['version'] ?? null) !== $version) {
+            throw new ApiException(409, 'Giỏ hàng hoặc giá đã thay đổi. Hãy kiểm tra lại.');
         }
         if ($preview) {
             return $cart + ['version' => $version];
+        }
+        foreach ($cart['items'] as $it) {
+            $qty = $it['quantity'];
+            $updated = query('UPDATE products SET quantity=quantity-? WHERE id=? AND quantity>=?', [$qty, $it['product_id'], $qty]);
+            if ($updated->rowCount() !== 1) {
+                throw new ApiException(409, 'Tồn kho đã thay đổi. Hãy kiểm tra lại.');
+            }
         }
         for ($try = 0; $try < 10; $try++) {
             $code = 'OD' . date('Ymd') . '-' . sprintf('%04d', random_int(0, 9999));
@@ -65,10 +92,14 @@ function checkout(array $actor, array $a): array
         }
         recordEvent($id, null, 1, $actor, 'Mới đặt');
         query('DELETE FROM carts WHERE user_id=?', [$uid]);
-        return ['id' => $id,'order_code' => $code,'total' => $cart['total'],'lines' => $lines];
+        $created = row('SELECT created FROM orders WHERE id=?', [$id])['created'];
+        return ['created' => $created,'id' => $id,'order_code' => $code,'total' => $cart['total'],'lines' => $lines];
     });
     if (!$preview) {
-        $body = "Xin chào {$actor['name']},\nĐơn {$order['order_code']} · " . date('Y-m-d H:i') . "\n" . implode("\n", $order['lines']) . "\nTổng cộng: {$order['total']} đ\nGiao tới: $address[0] – $address[1] – $address[2]";
+        $body = "Xin chào {$actor['name']},\nCảm ơn bạn đã đặt hàng. Mã đơn: {$order['order_code']}, ngày đặt: {$order['created']}.\n"
+            . "Sản phẩm: đơn giá × số lượng = thành tiền\n" . implode("\n", $order['lines'])
+            . "\nTổng cộng: {$order['total']} đ\nGiao tới: $address[0] – $address[1] – $address[2]";
+        $order['email'] = $actor['email'];
         $order['mail_sent'] = sendShopMail($actor['email'], 'Xác nhận đơn hàng ' . $order['order_code'], $body);
     }
     return $order;
@@ -76,13 +107,13 @@ function checkout(array $actor, array $a): array
 function detail(int $id, array $actor, bool $lock = false): array
 {
     $admin = $actor['role'] === 'admin';
-    $order = row('SELECT o.*,u.name,u.email FROM orders o JOIN users u ON o.user_id=u.id WHERE o.id=?' . ($admin ? '' : ' AND o.user_id=?') . ($lock ? ' FOR UPDATE' : ''), $admin ? [$id] : [$id,$actor['id']]);
+    $order = row('SELECT o.*,u.name,u.email FROM orders o JOIN users u ON o.user_id=u.id WHERE o.id=?' . ($admin ? '' : ' AND o.user_id=?') . ($lock ? ' FOR UPDATE OF o' : ''), $admin ? [$id] : [$id,$actor['id']]);
     if (!$order) {
         throw new ApiException(404, 'Đơn hàng không tồn tại.');
     }
     $order['items'] = query('SELECT d.*,p.quantity AS stock FROM order_details d JOIN products p ON d.product_id=p.id WHERE d.order_id=? ORDER BY d.product_id', [$id])->fetchAll();
     $name = $admin ? 'COALESCE(a.login_id,u.email) AS actor' : "IF(h.actor_type=1,'Bạn','Cửa hàng') AS actor";
-    $order['history'] = query("SELECT h.from_status,h.to_status,h.note,h.created,$name FROM order_histories h LEFT JOIN admins a ON h.actor_type=2 AND h.actor_id=a.id LEFT JOIN users u ON h.actor_type=1 AND h.actor_id=u.id WHERE h.order_id=? ORDER BY h.id", [$id])->fetchAll();
+    $order['history'] = query("SELECT h.from_status,h.to_status,h.note,h.created,$name FROM order_histories h LEFT JOIN admins a ON h.actor_type=2 AND h.actor_id=a.id LEFT JOIN users u ON h.actor_type=1 AND h.actor_id=u.id WHERE h.order_id=? ORDER BY h.created,h.id", [$id])->fetchAll();
     return $order;
 }
 function changeOrder(array $actor, array $a): array
@@ -145,18 +176,22 @@ function orders(array $who): array
     if ($admin) {
         $where .= " AND (o.order_code LIKE ? ESCAPE '!' OR u.name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!' OR o.receiver_name LIKE ? ESCAPE '!' OR o.phone LIKE ? ESCAPE '!')";
         array_push($params, ...array_fill(0, 5, pattern()));
-        foreach (['from','to'] as $key) {
-            if (!empty($_GET[$key])) {
-                $date = field($_GET, $key, 10);
-                if (!($d = DateTime::createFromFormat('!Y-m-d', $date)) || $d->format('Y-m-d') !== $date) {
-                    invalid($key, 'Ngày không hợp lệ.');
-                }
-                $where .= $key === 'from' ? ' AND o.created>=?' : ' AND o.created<DATE_ADD(?,INTERVAL 1 DAY)';
-                $params[] = $date;
+        foreach (['from' => 'từ', 'to' => 'đến'] as $key => $label) {
+            $date = $_GET[$key] ?? '';
+            if ($date === '') {
+                continue;
             }
+            if (
+                !is_string($date) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $date, $parts)
+                || !checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1])
+            ) {
+                invalid($key, "Ngày đặt $label không hợp lệ.");
+            }
+            $where .= $key === 'from' ? ' AND o.created>=?' : ' AND o.created<=?';
+            $params[] = $date . ($key === 'from' ? ' 00:00:00' : ' 23:59:59');
         }
-        if (!empty($_GET['from']) && !empty($_GET['to']) && $_GET['from'] > $_GET['to']) {
-            invalid('from', 'Khoảng ngày không hợp lệ.');
+        if (isset($_GET['from'], $_GET['to']) && $_GET['to'] !== '' && $_GET['from'] > $_GET['to']) {
+            invalid('from', 'Ngày đặt từ phải trước hoặc bằng ngày đặt đến.');
         }
     }
     $total = query("SELECT COALESCE(SUM(IF(o.status=9,0,o.total_amount)),0) $where", $params)->fetchColumn();

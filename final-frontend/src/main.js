@@ -13,8 +13,9 @@ import Users from './views/Users.vue';
 import Products from './views/Products.vue';
 import Cart from './views/Cart.vue';
 import Orders from './views/Orders.vue';
+const accountRoutes = ['register', 'activate', 'forgot'];
 const routes = [
-  ...['register', 'activate', 'forgot'].map((name) => ({ path: '/' + name, component: Account })),
+  ...accountRoutes.map((name) => ({ path: '/' + name, name, component: Account })),
   { path: '/cart', component: Cart, meta: { role: 'user' } },
   { path: '/admin/products', component: Products, meta: { role: 'admin' } },
   { path: '/admin/users', component: Users, meta: { role: 'admin' } },
@@ -34,10 +35,17 @@ let navigation = 0;
 router.beforeEach(async (to) => {
   const turn = ++navigation;
   const current = () => turn === navigation;
+  if (accountRoutes.includes(to.name) && to.path !== '/' + to.name) {
+    return { name: to.name, query: to.query, hash: to.hash, replace: true };
+  }
   try {
+    const signedIn = !!state.actor;
     const data = await api('session.php', undefined, current);
     if (!current()) return;
     if (!data?.csrf) throw Error('Invalid session');
+    if ((signedIn || data.revoked) && !state.actor && to.name !== 'login')
+      return { name: 'login', replace: true };
+    if (to.name === 'register' && state.actor) return '/home';
     if (state.actor?.role === 'admin' && (to.name === 'login' || to.meta.role === 'user')) {
       return '/home';
     }
@@ -65,7 +73,7 @@ router.beforeEach(async (to) => {
     state.actor = null;
     state.count = 0;
     notify('Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.');
-    if (to.meta.role) return '/login';
+    if (to.meta.role || to.name === 'register') return '/login';
   }
 });
 createApp(App).use(router).mount('#app');

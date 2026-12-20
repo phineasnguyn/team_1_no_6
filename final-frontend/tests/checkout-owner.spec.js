@@ -28,7 +28,7 @@ for (const scenario of ['địa chỉ', 'biên nhận', 'thông tin khi quay l�
     await p.getByLabel('Số điện thoại').fill('0900000000');
     await p.getByLabel('Địa chỉ giao hàng').fill('Địa chỉ cũ');
     await button(p, 'Xác nhận').click();
-    await expect(p.getByLabel('Địa chỉ giao hàng')).toHaveValue('Địa chỉ cũ');
+    await expect(p.locator('dl')).toContainText('Địa chỉ cũ');
     await expect(button(p, 'Đặt hàng ngay')).toBeVisible();
     if (scenario === 'biên nhận') {
       await button(p, 'Đặt hàng ngay').click();
@@ -42,6 +42,7 @@ for (const scenario of ['địa chỉ', 'biên nhận', 'thông tin khi quay l�
     }
     await expect(p.locator('.account-name')).toHaveText('User 2');
     await expect(p.getByLabel('Địa chỉ giao hàng')).toHaveCount(0);
+    await expect(p.locator('main')).not.toContainText('Địa chỉ cũ');
     await expect(p.locator('main')).not.toContainText('QA-1');
     await expect(p.getByText('Giỏ hàng chưa có sản phẩm.')).toBeVisible();
   });
@@ -171,6 +172,7 @@ test('Đăng nhập B trong tab khác xóa địa chỉ A dù tab giỏ chưa nh
     const b = await context.newPage();
     await login(b, 2);
     await expect(a.locator('.account-name')).toHaveText(await b.locator('.account-name').innerText());
+    await expect(a.locator('main')).not.toContainText('Địa chỉ A');
     await expect(a.getByLabel('Địa chỉ giao hàng')).toHaveCount(0);
     await expect(a.getByText('Giỏ hàng chưa có sản phẩm.')).toBeVisible();
   } finally {

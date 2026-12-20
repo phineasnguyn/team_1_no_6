@@ -1,13 +1,17 @@
 <script setup>
 import { reactive, ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { pagedList } from '../services/pagination';
 import Pager from '../components/Pager.vue';
 import { api, notify, price, params } from '../services/api';
 const url = 'admin/order.php',
   route = useRoute(),
   router = useRouter();
+const read = pagedList(url);
+let listPage = 1;
+const dateErrors = ref({});
 const labels = { 1: 'Mới đặt', 2: 'Đang giao', 3: 'Hoàn tất', 9: 'Đã hủy' };
-const f = reactive({ per_page: 10, page: 1 }),
+const f = reactive({ per_page: 10 }),
   statuses = ref(['1', '2']);
 const data = ref({}),
   order = ref(null),
@@ -49,30 +53,36 @@ onBeforeUnmount(() => {
   version++;
   window.removeEventListener('hashchange', onHashChange);
 });
-async function load(page = f.page) {
+async function load(page = listPage) {
   waitingForRoute = false;
   resetView();
   const request = version;
   const id = route.query.id;
   try {
-    f.page = page;
+    dateErrors.value = {};
     if (id !== undefined && (typeof id !== 'string' || !/^[1-9]\d*$/.test(id))) {
       throw Error('Mã đơn hàng không hợp lệ.');
     }
-    const result = await api(
-      url + '?' + params(id ? { id } : { ...f, status: statuses.value.join(',') || 'all' }),
-    );
+    const result = id
+      ? await api(url + '?' + params({ id }))
+      : await read({ ...f, status: statuses.value.join(',') || 'all' }, page, () => current(request));
     if (!current(request)) return;
     if (id) {
       if (String(result.id) !== id) throw Error('Chi tiết không khớp mã đơn hàng.');
       order.value = result;
-    } else data.value = result;
+    } else {
+      data.value = result;
+      listPage = result.pagination.page;
+    }
   } catch (e) {
     if (!current(request)) return;
     if (e.code === 404) {
       notify(e.message);
       router.replace(route.path);
-    } else err.value = e.message;
+    } else {
+      err.value = e.message;
+      dateErrors.value = e.errors ?? {};
+    }
   } finally {
     if (current(request)) loading.value = false;
   }
@@ -121,7 +131,7 @@ async function change() {
       >← {{ $route.query.id !== undefined ? 'Về danh sách' : 'Trang chủ' }}</RouterLink
     >
     <p v-if="loading">Đang tải đơn hàng…</p>
-    <p v-if="err" class="error" role="alert">{{ err }}</p>
+    <p v-if="err" id="order-error" class="error" role="alert">{{ err }}</p>
     <template v-if="!loading && $route.query.id === undefined"
       ><h1>Đơn hàng</h1>
       <form class="stack" @submit.prevent="load(1)">
@@ -132,8 +142,20 @@ async function change() {
             placeholder="Mã đơn, email, tên, SĐT"
             aria-label="Tìm đơn"
           />
-          <label>Từ ngày<input type="date" v-model="f.from" /></label
-          ><label>Đến ngày<input type="date" v-model="f.to" /></label> <button>Tìm đơn</button>
+          <label
+            >Từ ngày<input
+              type="date"
+              v-model="f.from"
+              :aria-invalid="!!dateErrors.from"
+              :aria-describedby="dateErrors.from ? 'order-error' : undefined" /></label
+          ><label
+            >Đến ngày<input
+              type="date"
+              v-model="f.to"
+              :aria-invalid="!!dateErrors.to"
+              :aria-describedby="dateErrors.to ? 'order-error' : undefined"
+          /></label>
+          <button>Tìm đơn</button>
         </div>
         <div class="line">
           <label class="tick" v-for="(label, k) in labels" :key="k"
@@ -141,7 +163,9 @@ async function change() {
           >
         </div>
       </form>
-      <p>{{ data.pagination?.total }} đơn · Tổng tiền (trừ đơn hủy) {{ price(data.amount || 0) }}</p>
+      <p v-if="data.pagination">
+        {{ data.pagination?.total }} đơn · Tổng tiền (trừ đơn hủy) {{ price(data.amount || 0) }}
+      </p>
       <div class="table">
         <table>
           <thead>
