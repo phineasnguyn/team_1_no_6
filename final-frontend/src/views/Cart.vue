@@ -117,6 +117,11 @@ async function update(p, delta, direct) {
     if (request !== generation) return;
     if (e.code === 403) {
       clearBuyer();
+      // A denied read must not trigger another automatic read for the same session.
+      if (!p) {
+        reloadNeeded = false;
+        err.value = e.message;
+      }
       await verifyBuyer();
       return;
     }

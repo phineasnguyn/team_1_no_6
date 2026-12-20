@@ -81,3 +81,37 @@ test('A01-6 old session outage does not revoke a newer navigation', async ({ pag
   await expect(page.locator('.account-name')).toBeVisible();
   await expect(page).toHaveURL(/#\/admin\/products$/);
 });
+
+test('No16 · GET giỏ trả 403 không tự lặp vô hạn khi phiên giữ nguyên', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/api/session.php', (r) =>
+    r.fulfill({
+      json: { success: true, data: { actor: { role: 'user', id: 1, name: 'QA' }, csrf: 'qa' } },
+    }),
+  );
+  await page.route('**/api/shop/cart.php', (r) => {
+    reads++;
+    if (reads === 1) return r.fulfill({ json: { success: true, data: { count: 0, items: [] } } });
+    if (reads > 3) return r.abort();
+    return r.fulfill({ status: 403, json: { success: false, message: 'Giỏ bị từ chối' } });
+  });
+  await page.goto('/#/cart');
+  await expect(page.getByRole('alert')).toHaveText('Giỏ bị từ chối');
+  expect(reads).toBe(2);
+});
+
+test('Đăng xuất ở tab khác khi đang xem giỏ phải đóng màn bảo vệ', async ({ page }) => {
+  let actor = { id: 1, name: 'QA', role: 'user' };
+  await page.route('**/api/session.php', (r) =>
+    r.fulfill({ json: { success: true, data: { actor, csrf: actor ? 'qa' : 'guest' } } }),
+  );
+  await page.route('**/api/shop/cart.php', (r) =>
+    r.fulfill({ json: { success: true, data: { count: 0, items: [] } } }),
+  );
+  await page.goto('/#/cart');
+  await expect(page.locator('.account-name')).toHaveText('QA');
+  actor = null;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page).toHaveURL(/#\/login$/);
+  await expect(page.getByRole('heading', { name: 'Giỏ hàng' })).toHaveCount(0);
+});
