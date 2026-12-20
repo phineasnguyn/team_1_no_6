@@ -1,5 +1,5 @@
 # The Winter Prince · Team 1 · No6
-Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. Nhánh nộp T2 là main tại checkpoint-t2.2. Dùng development/t5 để xem bản tích lũy. development/t4 là ứng viên cũ có lỗi hồi quy, xem [biên bản OPS-009](docs/testing/OPS-009.md). Chưa phát hành T4 hay T5.
+Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. T2.2 đang ở main, T4 chờ duyệt tại PR #1. Nhánh release/t5 là ứng viên cục bộ. Xem [ma trận nghiệm thu T5](docs/testing/release-t5.md), [báo cáo và demo](docs/testing/t5-handover.md) và [kết quả ghép hai nhánh](docs/architecture/t5-integration.md).
 
 [Phân công A/B/C và checklist](docs/requirements/checkpoints.md) · [Bằng chứng email nội bộ](docs/testing/mailpit-t5.md) · [Kỳ báo cáo](docs/decisions/002-report-period.md)
 
@@ -16,7 +16,7 @@ node scripts/task.mjs list
 Cài Git hook một lần cho mỗi bản clone. Để dùng thêm hook Codex, mở đúng thư mục repo rồi xem xét các lệnh trong Settings → Hooks hoặc `/hooks`. Các nhánh nộp cũ chưa chứa bộ công cụ này.
 
 ## Chạy bằng Docker Compose
-Dùng Docker Desktop với Linux containers hoặc Docker Engine và Compose v2. Tại gốc repo sao chép .env.example thành .env nếu chưa có. Thay DB_ROOT_PASSWORD và DB_PASSWORD. Không commit .env. Dừng dịch vụ cục bộ trùng cổng trước khi chạy.
+Dùng Docker Desktop với Linux containers hoặc Docker Engine và Compose v2. Tại gốc repo sao chép .env.example thành .env nếu chưa có. Thay DB_ROOT_PASSWORD và DB_PASSWORD. Không commit .env. Khi chạy song song, đặt API_PORT, WEB_PORT và MAIL_PORT riêng. Đặt APP_URL theo cổng Vue, dùng tên project Compose mới và volume riêng.
 
 ```sh
 docker compose config --quiet
@@ -59,7 +59,7 @@ $env:API_SECOND_URL=$env:API_URL
 $env:WEB_URL='http://127.0.0.1:5173'
 $env:APP_URL=$env:WEB_URL
 $env:MAIL_URL='http://127.0.0.1:8025'
-$project='winterqa'+(Get-Date -Format yyyyMMddHHmmss)
+$project='winter-t5-qa-'+(Get-Date -Format yyyyMMddHHmmss)
 if (docker volume ls --filter "name=$project" -q) { throw 'Project đã dùng' }
 docker compose -p $project up -d --build
 if ($LASTEXITCODE) { throw 'Cần kiểm tra Docker' }
@@ -71,6 +71,8 @@ foreach ($url in @("$env:API_URL/session.php","$env:WEB_URL/api/session.php")) {
 $seed=docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -uwinter winter_test -NB -e "SELECT CONCAT_WS(CHAR(44),DATABASE(),(SELECT COUNT(*) FROM orders),(SELECT COUNT(*) FROM products),(SELECT COUNT(*) FROM carts));"'
 if ($seed.Trim() -ne 'winter_test,32,17,0' -or (Invoke-RestMethod "$env:MAIL_URL/api/v1/messages").total -ne 0) { throw 'Sai dữ liệu mẫu' }
 $env:TEST_DB='isolated'
+node tests/api/upgrade-t5.mjs
+if ($LASTEXITCODE) { throw 'Sao lưu và khôi phục chưa đạt' }
 node scripts/check.mjs full
 $result=$LASTEXITCODE
 docker compose -p $project down

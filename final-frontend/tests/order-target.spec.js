@@ -84,6 +84,28 @@ for (const [admin, status, label] of [
   });
 }
 
+test('Admin · ID sai, quay lại, 404 không giữ xác nhận', async ({ page }) => {
+  const { go, posts } = await setup(page, true);
+  await go(11);
+  for (const id of ['0', 'abc', '', '11&id=22']) {
+    await button(page, 'Hủy đơn').click();
+    await go(id);
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(button(page, 'Hủy đơn')).toHaveCount(0);
+    await page.goBack();
+    await expect(heading(page)).toHaveText('QA-11');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(dialog(page)).toHaveCount(0);
+  }
+  await go(99);
+  await expect(heading(page)).toHaveText('Đơn hàng');
+  await expect(page.getByRole('status')).toHaveText('QA lỗi 404');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(dialog(page)).toHaveCount(0);
+  expect(posts).toEqual([]);
+});
+
 test('ID sai, quay lại, 404 và hủy từ danh sách', async ({ page }) => {
   const { go, path, posts } = await setup(page, false);
   await page.goto(path);

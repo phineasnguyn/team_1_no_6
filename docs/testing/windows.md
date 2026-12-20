@@ -1,5 +1,7 @@
 # Kiểm thử QA riêng trên Windows
-Dùng gốc repo và phiên PowerShell mới. Bản Windows đang chạy có MySQL 33306 và Mailpit SMTP 11025. Đã chuẩn bị riêng DB winter_test cho các lần kiểm tra. Nếu đã có dữ liệu từ lần thử cũ, dùng một môi trường MySQL thử mới hoặc stack Docker mới theo README. Không sửa dữ liệu demo. Các lệnh local.ps1 api và web là cho demo.
+Xem [README](../../README.md) để chạy Compose. Dùng tên project riêng dạng winter-t5-qa-<mã>, DB winter_test, Mailpit trống và cổng riêng. Nếu đổi cổng, đồng bộ WEB_PORT, API_PORT, MAIL_PORT với WEB_URL, APP_URL, API_URL, API_SECOND_URL và MAIL_URL. Chạy `node tests/api/upgrade-t5.mjs` sau khi xác minh QA và trước full để thử sao lưu, bổ sung lịch sử trên bản sao và phục hồi. Bài thử tạo ba schema tên ngẫu nhiên trong máy chủ dùng một lần và giữ chúng trong volume QA.
+
+Với PHP CLI, dùng gốc repo và phiên PowerShell mới. Ví dụ dưới đây dùng MySQL cổng 33306 và Mailpit cổng SMTP 11025. Chỉ chọn các cổng còn trống. Các lệnh local.ps1 api và web là cho demo.
 
 1. Tạo DB thử tên winter_test trên MySQL riêng, import đủ 01–04. Cấp quyền ứng dụng trên DB thử. Giữ tách biệt tài khoản thật. Dùng các biến DB_HOST, DB_PORT, DB_USER, DB_PASSWORD của cơ sở dữ liệu thử, không gõ thông tin thật vào tệp theo dõi bởi Git.
 2. Tạo `$env:WINTER_QA_ID=[guid]::NewGuid().ToString("N")` một lần, dùng cùng giá trị trong cả hai cửa sổ PHP và cửa sổ kiểm thử. Thiết lập PHP CLI ở hai cửa sổ độc lập. Trong cả hai đặt DB_NAME=winter_test, SMTP_HOST=127.0.0.1, SMTP_PORT=11025, SMTP_USER trống, APP_URL=http://127.0.0.1:5174. Vào final-api. Chạy `php -S 127.0.0.1:8100 router.php` ở cửa sổ thứ nhất và đổi cổng thành 8101 ở cửa sổ thứ hai. Hai worker dùng chung DB, thư mục phiên và kho ảnh thử.

@@ -34,6 +34,6 @@ T2 nộp mã, SQL, phân công, demo và link nhánh chính. T4 bổ sung checkl
 
 Theo phân công cá nhân, cùng một người phụ trách nhóm A (01, 10–14, 11 BB và 2 NC), B (02–08, 11 BB), C (09, 15–18, 12 BB và 1 NC). Tổng 34 BB, 3 NC là khối lượng, không phải điểm đã chấm.
 
-- T2.2 tại main là bản phát hành riêng. Giữ nguyên mốc nộp hiện tại.
-- T4 tại db99b37 chưa đạt, đặc biệt No09, No15, No17. Cần sửa và chạy lại các ca hồi quy mới trên đúng nhánh T4.
-- T5 có mã cho 18 màn hình. Xem [kiểm tra trên Docker](../testing/OPS-009.md) và [Mailpit](../testing/mailpit-t5.md). Thư thật còn chờ. Hai biểu đồ và popup có kiểm thử riêng. Việc kiểm lịch chạy CLI tách khỏi nghiệm thu BB, không tự động bật cron.
+- main ở T2.2. T4 tại 1c79e93 có PR #1. Chờ duyệt riêng.
+- release/t5 là ứng viên cục bộ từ 1c79e93 và 1108af3. Khai báo T5 chỉ cho phép kiểm tra ứng viên. Chưa tạo PR T5 hay nộp bài.
+- Xem [bảng nghiệm thu T5](../testing/release-t5.md) và [thử Mailpit](../testing/mailpit-t5.md). T4-A12-1 còn chờ thư đến hộp thư ngoài. Chỉ chạy batch thủ công trong QA, không bật cron hệ thống.

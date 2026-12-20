@@ -12,6 +12,7 @@ jobs:
     env:
       TEST_DB: isolated
       DB_NAME: winter_test
+      COMPOSE_PROJECT_NAME: winter-t5-qa-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -39,6 +40,8 @@ jobs:
         run: docker compose up -d --build
       - name: Wait for Vue and API
         run: curl -fsS --retry 40 --retry-all-errors --retry-delay 3 http://127.0.0.1:5173/api/session.php -o /dev/null
+      - name: Test T4 backup, optional T5 seed and restore on disposable copies
+        run: node tests/api/upgrade-t5.mjs
       - name: Check inactive account cleanup as www-data
         run: |
           permissions() {
@@ -52,5 +55,7 @@ jobs:
           docker compose exec -T -u www-data -e TEST_DB=isolated -e BATCH_QA=disposable api php < tests/api/batch-qa.php
       - name: Verify project
         run: node scripts/check.mjs full
+      - name: Verify cart constraints in the QA database
+        run: docker compose exec -T -e TEST_DB=isolated api php < tests/api/cart-schema.php
       - if: always() && steps.stack.outcome != 'skipped'
         run: docker compose down
