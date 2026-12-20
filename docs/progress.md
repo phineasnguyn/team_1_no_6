@@ -12,3 +12,4 @@
 - 20/12/2026 · [T4-C17-3](plans/completed/T4-C17-3.md) · PASS full
 - 20/12/2026 · [T4-C16-2](plans/completed/T4-C16-2.md) · PASS full
 - 20/12/2026 · [OPS-012](plans/completed/OPS-012.md) · PASS full
+- 20/12/2026 · [T4-C15-2](plans/completed/T4-C15-2.md) · PASS full

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { shopQuery } from '../services/shopQuery';
 import { api, state } from '../services/api';
 const a = reactive({ login: '', password: '' }),
   error = ref(''),
@@ -39,8 +40,8 @@ async function submit({ currentTarget: form }) {
   try {
     await api('login.php', a);
     router.push(
-      state.actor.role === 'user' && route.query.shop
-        ? { path: '/', query: JSON.parse(sessionStorage.getItem('filters') || '{}') }
+      state.actor.role === 'user' && route.query.shop === '1'
+        ? { path: '/', query: shopQuery(route.query) }
         : '/home',
     );
   } catch (e) {
@@ -93,10 +94,7 @@ async function submit({ currentTarget: form }) {
         />
       </div>
       <button :disabled="busy">Đăng nhập</button>
-      <div class="heading">
-        <RouterLink to="/forgot">Quên mật khẩu?</RouterLink
-        ><RouterLink to="/register">Đăng ký ↗</RouterLink>
-      </div>
+      <RouterLink to="/forgot">Quên mật khẩu?</RouterLink>
     </form>
   </div>
 </template>
