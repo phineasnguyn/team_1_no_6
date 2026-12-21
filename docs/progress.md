@@ -6,13 +6,15 @@ Cập nhật 21/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chín
 | --- | --- | --- |
 | T2 | 359a7e4, [checkpoint-t2.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t2.2). [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49252309300), [biên bản](testing/OPS-007.md) | Đã phát hành lên GitHub, chưa nộp Classroom |
 | T4 | main, [checkpoint-t4.1](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t4.1) tại 33ecba0, [PR #1](https://github.com/phineasnguyn/team_1_no_6/pull/1) | Đã merge, [CI main đạt](https://github.com/phineasnguyn/team_1_no_6/actions/runs/50747413294). |
-| T5 | release/t5 đồng bộ T4.1. [Ma trận OPS-018](testing/OPS-018.md) | Đã sửa 01e và 18d ở local. Cần tổng kiểm thử lại trước khi đẩy. Chờ duyệt riêng trước khi merge. |
+| T5 | release/t5 đồng bộ T4.1. [Ma trận OPS-021](testing/OPS-021.md) | Đã kiểm lại sau sửa 01e và 18d. Đối chiếu Actions trên SHA mới của [PR #2](https://github.com/phineasnguyn/team_1_no_6/pull/2). Chờ duyệt riêng trước khi merge. |
 
-Xem [quyết định ghép nhánh](architecture/t5-integration.md), [hồ sơ demo và PR nháp](testing/t5-handover.md). [Ma trận gốc](testing/no6-matrix.md) ghi kết quả trước khi sửa T4. Đối chiếu trạng thái hiện hành ở OPS-018. Nếu main hoặc release/t5 tiến thêm, đối chiếu lại SHA, diff và CI trước khi phát hành. Không tự phát hành, bật cron hoặc gửi email thật.
+Xem [quyết định ghép nhánh](architecture/t5-integration.md) và [hồ sơ bàn giao](testing/t5-handover.md). [Ma trận gốc](testing/no6-matrix.md) và [OPS-018](testing/OPS-018.md) giữ lịch sử kiểm thử. Nếu main hoặc release/t5 tiến thêm, đối chiếu lại SHA, diff và CI trước khi phát hành. Không tự phát hành, bật cron hoặc gửi email thật.
 
 Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Đã kiểm chứng thư thật, xử lý đồng thời bằng hai trình duyệt và cron tự chạy trong Docker QA trên T5. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
 ## Bảng việc
+
+- 21/12/2026 · [OPS-021](testing/OPS-021.md) · Sau [hồi quy chung](testing/OPS-019.md) và [favicon](testing/OPS-020.md), full đạt 139/139 Chromium. Trước đẩy có 65 nhóm đạt, EM2 dùng bằng chứng riêng, QA3 chờ GitHub.
 
 - 21/12/2026 · [T5-C18-2](testing/T5-C18-2.md) · Lý do hủy trống bị chặn trên No09 và No18. Đạt 4/4 ca trên mỗi trình duyệt, full đạt 138/138 Chromium và các bộ API.
 
@@ -92,3 +94,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 21/12/2026 · [T5-C18-2](plans/completed/T5-C18-2.md) · PASS full
 - 21/12/2026 · [OPS-019](plans/completed/OPS-019.md) · PASS quick
 - 21/12/2026 · [OPS-020](plans/completed/OPS-020.md) · PASS quick
+- 21/12/2026 · [OPS-021](plans/completed/OPS-021.md) · PASS quick

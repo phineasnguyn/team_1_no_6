@@ -1,6 +1,6 @@
 # Nghiệm thu cục bộ T5 · OPS-016
 
-**Cập nhật ngày 21/12**. [OPS-018 · Ma trận kiểm lại trên ef42d40](OPS-018.md) ghi nhận hai lỗi. Đã kiểm lại [01e](T4-C15-3.md) và [18d](T5-C18-2.md) trên local. Tạm dừng phát hành. Các bảng dưới đây giữ kết quả của những lần trước.
+**Cập nhật ngày 21/12**. [OPS-021 · Ma trận sau sửa lỗi](OPS-021.md) đối chiếu lại 67 mã của [OPS-018](OPS-018.md), gồm [01e](T4-C15-3.md) và [18d](T5-C18-2.md). Đối chiếu CI của PR #2 trước khi đề nghị merge. Các bảng dưới giữ kết quả của những lần trước.
 
 Ngày 20/12/2026. Nhánh release/t5 ghép từ 1c79e93 và 1108af3. [Quyết định tích hợp](../architecture/t5-integration.md) · [Báo cáo, demo và PR nháp](t5-handover.md) · [Hồ sơ nhiệm vụ](../plans/completed/OPS-016.md).
 

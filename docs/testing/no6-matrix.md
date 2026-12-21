@@ -1,6 +1,6 @@
 # No6 · Ma trận kiểm thử ngày 20/12/2026
 
-Đây là kết quả lịch sử. Xem [lượt kiểm lại 67 nhóm trên release/t5 ngày 21/12](OPS-018.md) để biết trạng thái mới hơn.
+Đây là kết quả lịch sử. Xem [lượt tìm lỗi](OPS-018.md) và [67 nhóm sau khi sửa trên release/t5](OPS-021.md).
 
 **Giữ cả hai nhánh tại local.** T4 có 5 nhóm lỗi thuộc 4 vấn đề. Hai vấn đề nghiêm trọng là gửi thao tác nhầm đơn và dùng lại dữ liệu giữa hai người mua. Xem [thứ tự sửa và chạy lại](no6-retest.md).
 

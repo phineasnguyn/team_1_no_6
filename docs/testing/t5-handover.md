@@ -1,8 +1,8 @@
 # The Winter Prince · Báo cáo và bàn giao T5
 
-**Tạm dừng phát hành ngày 21/12.** Đã kiểm lại hai lỗi của [ma trận OPS-018](OPS-018.md) về [đồng bộ phiên](T4-C15-3.md) và [lý do hủy](T5-C18-2.md). Cần tổng kiểm thử lại.
+**Cập nhật ngày 21/12.** Xem [ma trận sau sửa lỗi](OPS-021.md), [đồng bộ phiên](T4-C15-3.md), [lý do hủy](T5-C18-2.md) và [favicon](OPS-020.md). Theo dõi [PR #2](https://github.com/phineasnguyn/team_1_no_6/pull/2) và Actions theo đúng SHA. Chờ phê duyệt riêng trước khi merge.
 
-Ứng viên nội bộ cho No6, quản lý sản phẩm. Đơn hàng COD nối phần mua hàng của khách với quản trị kho, trạng thái giao hàng và báo cáo. Nhánh release/t5 đã đồng bộ main tại tag checkpoint-t4.1. Tài liệu này dùng cho demo và chuẩn bị PR, chưa xác nhận nộp bài.
+Ứng viên cho No6, quản lý sản phẩm. Đơn hàng COD nối phần mua hàng của khách với quản trị kho, trạng thái giao hàng và báo cáo. Nhánh release/t5 đã đồng bộ main tại tag checkpoint-t4.1. Tài liệu này dùng cho demo và rà PR, chưa xác nhận nộp bài.
 
 ## Phân công và phạm vi
 
