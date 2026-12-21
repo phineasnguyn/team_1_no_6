@@ -12,9 +12,15 @@ Ngày 20/12/2026. Nhánh release/t5 ghép từ 1c79e93 và 1108af3. [Quyết đ�
 | Firefox | PASS · 11/11 ca URL trực tiếp trong catalog-url.spec |
 | API | PASS · t2, accounts, t5, risk và các ca độc lập dưới đây |
 | Checkpoint | PASS · 4 mục T2, 13 mục T4 và 3 mục T5. No01 và No15 trải qua hai mốc, tổng 18 màn hình riêng |
-| GitHub Actions | Chưa chạy cho release/t5. Phạm vi chỉ ở máy |
+| GitHub Actions | [CI push 46a8fb9 đã đạt](https://github.com/phineasnguyn/team_1_no_6/actions/runs/50636376149). Kiểm riêng SHA mới trong PR. |
 
 Lệnh `node scripts/task.mjs finish OPS-016 full` đã chạy bộ full trên nội dung stage, lưu bằng chứng rồi đóng nhiệm vụ. Lần rà độc lập đã phát hiện thiếu ca admin đổi URL và đổi chéo xác nhận hai người mua. Cả hai đã được khôi phục và đạt. Gate có thêm ca gốc T2 có SHA hợp lệ để kiểm không nhảy mốc. Đối chiếu 115 liên kết nội bộ trong các tài liệu bàn giao và hướng dẫn.
+
+## Đồng bộ T4.1 ngày 21/12/2026
+
+[PR #1](https://github.com/phineasnguyn/team_1_no_6/pull/1) đưa T4 vào main tại 33ecba0. [CI trên main](https://github.com/phineasnguyn/team_1_no_6/actions/runs/50747413294) đạt. Tag checkpoint-t4.1 trỏ đúng commit này. Nhánh T5 giữ lại toàn bộ lịch sử hai cha. Xem [hồ sơ kiểm tra lại](../plans/completed/OPS-017.md) và PR T5 để đối chiếu các lượt CI mới. Bảng kiểm ngày 20/12 vẫn là bằng chứng của lần chuẩn bị ban đầu.
+
+Lần kiểm lại sau đồng bộ trên Docker riêng ngày 21/12 đạt 124/124 Chromium, 12/12 workflow, 2/2 Vitest, kiểm thử API, chuyển trạng thái đồng thời, phục hồi dữ liệu, batch và ràng buộc giỏ hàng. Đã kiểm cả trường hợp người mua hủy đúng lúc admin giao hàng. Các ca Firefox bên trên là kết quả của ngày 20/12.
 
 ## Đọc kết quả
 
@@ -54,4 +60,4 @@ Các tên .spec nằm trong final-frontend/tests và có đuôi .js. Tệp API �
 
 ## Giới hạn
 
-T4-A12-1 chờ SMTP được phép và bằng chứng thư đến bên ngoài. Hai biểu đồ được kiểm qua phần tử hiển thị và dữ liệu, chưa đánh giá từng điểm ảnh. Đã kiểm chương trình dọn tài khoản trong QA, chưa chạy lịch cron hệ thống. Chưa đẩy release/t5, chưa chạy GitHub Actions trên nhánh này. Trước khi phát hành, cần kiểm tra lại với main sau khi T4 được duyệt.
+T4-A12-1 chờ SMTP được phép và bằng chứng thư đến bên ngoài. Hai biểu đồ được kiểm qua phần tử hiển thị và dữ liệu, chưa đánh giá từng điểm ảnh. Đã kiểm chương trình dọn tài khoản trong QA, chưa chạy lịch cron hệ thống. Ngày 21/12 đã đồng bộ bản T4.1. Trước khi phát hành cần xác nhận lại trạng thái PR và CI trên đúng SHA cuối.

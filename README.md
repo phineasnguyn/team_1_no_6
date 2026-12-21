@@ -1,5 +1,5 @@
 # The Winter Prince · Team 1 · No6
-Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. T2.2 đang ở main, T4 chờ duyệt tại PR #1. Nhánh release/t5 là ứng viên cục bộ. Xem [ma trận nghiệm thu T5](docs/testing/release-t5.md), [báo cáo và demo](docs/testing/t5-handover.md) và [kết quả ghép hai nhánh](docs/architecture/t5-integration.md).
+Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. T4 đã phát hành qua PR #1 tại tag [checkpoint-t4.1](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t4.1). Nhánh release/t5 đã đồng bộ với T4 và đang chờ xét duyệt. Xem [ma trận nghiệm thu T5](docs/testing/release-t5.md), [báo cáo và demo](docs/testing/t5-handover.md) và [kết quả ghép hai nhánh](docs/architecture/t5-integration.md).
 
 [Phân công A/B/C và checklist](docs/requirements/checkpoints.md) · [Bằng chứng email nội bộ](docs/testing/mailpit-t5.md) · [Kỳ báo cáo](docs/decisions/002-report-period.md)
 

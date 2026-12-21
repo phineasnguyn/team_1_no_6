@@ -1,6 +1,6 @@
 # The Winter Prince · Báo cáo và bàn giao T5
 
-Ứng viên nội bộ cho No6, quản lý sản phẩm. Đơn hàng COD nối phần mua hàng của khách với quản trị kho, trạng thái giao hàng và báo cáo. Mã đã ghép tại máy. Tài liệu này dùng cho demo và chuẩn bị PR, chưa xác nhận nộp bài.
+Ứng viên nội bộ cho No6, quản lý sản phẩm. Đơn hàng COD nối phần mua hàng của khách với quản trị kho, trạng thái giao hàng và báo cáo. Nhánh release/t5 đã đồng bộ main tại tag checkpoint-t4.1. Tài liệu này dùng cho demo và chuẩn bị PR, chưa xác nhận nộp bài.
 
 ## Phân công và phạm vi
 
@@ -41,12 +41,12 @@ Trình duyệt gửi yêu cầu qua Vue tới PHP. PHP đọc phiên máy chủ 
 | Đã có SQL 03, có cần chạy 04 trên DB đang dùng? | Không. 04 bổ sung đơn minh họa và làm thay đổi số liệu báo cáo. |
 | Vì sao không cho cập nhật main thẳng từ T2 lên T5? | Mỗi mốc có phạm vi chấm riêng. Gate kiểm lịch sử, đích và khai báo của bản gốc. |
 
-## Bản nháp PR · chỉ dùng sau khi có yêu cầu
+## Phạm vi PR và điều kiện bàn giao
 
 **T5 · Hồ sơ, báo cáo, đơn cá nhân và kiểm thử tích hợp [OPS-016]**
 
-Từ release/t5 vào main sau khi xác nhận T4 đã phát hành. Giữ sửa lỗi T2/T4 và lịch sử hai nhánh. Bổ sung A14, A10 và C18 cùng Chart.js, dialog hủy đơn và CLI dọn tài khoản. Không cần đổi schema T4 hiện hành. Xem [bằng chứng](release-t5.md), [đối chiếu xung đột](../architecture/t5-integration.md) và [nâng cấp](../architecture/upgrades.md).
+Đề xuất từ release/t5 vào main sau khi T4.1 được phát hành. Giữ sửa lỗi T2/T4 và lịch sử hai nhánh. Bổ sung A14, A10 và C18 cùng Chart.js, dialog hủy đơn và CLI dọn tài khoản. Không cần đổi schema T4 hiện hành. Xem [bằng chứng](release-t5.md), [đối chiếu xung đột](../architecture/t5-integration.md) và [nâng cấp](../architecture/upgrades.md).
 
 - Xác minh SHA của main có lịch sử 1c79e93. So diff mới, kiểm lại gate, chạy full trên QA mới và ghi SHA đầu nhánh bằng `git rev-parse HEAD`.
-- Chỉ khi được phép đẩy, bổ sung liên kết Actions cho push và PR đúng SHA. Chờ phê duyệt trước khi ghép. Giữ lịch sử hai cha.
+- Đối chiếu liên kết Actions cho push và PR đúng SHA trong nội dung PR. Chờ phê duyệt trước khi ghép. Giữ lịch sử hai cha.
 - Rủi ro còn mở gồm thư ngoài và kiểm chứng lịch cron thực tế. Không đưa bí mật vào PR. Nếu có lỗi, dừng phát hành, sửa bằng task và thử lại. Khi cần hoàn tác sau phát hành, dùng PR hoàn tác về T4 và phục hồi bản sao vào DB riêng để đối chiếu trước khi đổi kết nối.

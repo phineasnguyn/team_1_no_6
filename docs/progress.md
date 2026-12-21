@@ -1,14 +1,14 @@
 # Tiếp quản Team 1 · No6
 
-Cập nhật 20/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chính là team_1_no_6. Đọc AGENTS.md và [mốc](requirements/checkpoints.md) trước khi sửa.
+Cập nhật 21/12/2026.. Phiên phụ trách A/B/C. Thư mục làm việc chính là team_1_no_6. Đọc AGENTS.md và [mốc](requirements/checkpoints.md) trước khi sửa.
 
 | Mốc | Nhánh và bằng chứng | Trạng thái |
 | --- | --- | --- |
-| T2 | main, 359a7e4, [checkpoint-t2.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t2.2). [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49252309300), [biên bản](testing/OPS-007.md) | Đã phát hành lên GitHub, chưa nộp Classroom |
-| T4 | release/t4, 1c79e93. [PR #1](https://github.com/phineasnguyn/team_1_no_6/pull/1) | CI push và PR đã đạt. Chưa nhập main. |
-| T5 | release/t5 từ 1c79e93 và 1108af3. [OPS-016](testing/release-t5.md) | Chỉ ở máy, chưa đẩy, chưa tạo PR. |
+| T2 | 359a7e4, [checkpoint-t2.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t2.2). [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49252309300), [biên bản](testing/OPS-007.md) | Đã phát hành lên GitHub, chưa nộp Classroom |
+| T4 | main, [checkpoint-t4.1](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t4.1) tại 33ecba0, [PR #1](https://github.com/phineasnguyn/team_1_no_6/pull/1) | Đã merge, [CI main đạt](https://github.com/phineasnguyn/team_1_no_6/actions/runs/50747413294). |
+| T5 | release/t5 từ 46a8fb9 và 33ecba0. [Nghiệm thu](testing/release-t5.md) | Đã đồng bộ T4.1. Xem trạng thái PR và Actions trên GitHub. Chờ duyệt trước khi merge. |
 
-Xem [quyết định ghép nhánh](architecture/t5-integration.md), [hồ sơ demo và PR nháp](testing/t5-handover.md). [Ma trận 67 nhóm](testing/no6-matrix.md) ghi kết quả trước khi sửa T4. Đối chiếu trạng thái hiện hành ở OPS-016. Sau khi T4 thực sự lên main, đối chiếu thay đổi và kiểm lại trên ứng viên đã đồng bộ trước khi đề xuất PR. Không tự phát hành, bật cron hoặc gửi email thật.
+Xem [quyết định ghép nhánh](architecture/t5-integration.md), [hồ sơ demo và PR nháp](testing/t5-handover.md). [Ma trận 67 nhóm](testing/no6-matrix.md) ghi kết quả trước khi sửa T4. Đối chiếu trạng thái hiện hành ở OPS-016. Nếu main hoặc release/t5 tiến thêm, đối chiếu lại SHA, diff và CI trước khi phát hành. Không tự phát hành, bật cron hoặc gửi email thật.
 
 Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Chưa xác nhận trọn BB vì thiếu thư đến hộp thư bên ngoài. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
@@ -70,3 +70,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 20/12/2026 · [NC-A00-1](plans/completed/NC-A00-1.md) · PASS full
 - 20/12/2026 · [OPS-014](plans/completed/OPS-014.md) · PASS full
 - 20/12/2026 · [OPS-016](plans/completed/OPS-016.md) · PASS full
+- 21/12/2026 · [OPS-017](plans/completed/OPS-017.md) · PASS full

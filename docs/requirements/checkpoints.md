@@ -30,10 +30,10 @@ Phiên thực hiện A, B, C. T2, T4, T5 là mốc cộng dồn. 34 BB và 3 NC 
 
 T2 nộp mã, SQL, phân công, demo và link nhánh chính. T4 bổ sung checklist và lỗi. T5 bổ sung hướng dẫn chạy, tài khoản mẫu, kết quả test, báo cáo, đóng góp. NC sau khi BB đạt.
 
-## Đối chiếu ứng viên ngày 20/12/2026
+## Đối chiếu ứng viên ngày 21/12/2026
 
 Theo phân công cá nhân, cùng một người phụ trách nhóm A (01, 10–14, 11 BB và 2 NC), B (02–08, 11 BB), C (09, 15–18, 12 BB và 1 NC). Tổng 34 BB, 3 NC là khối lượng, không phải điểm đã chấm.
 
-- main ở T2.2. T4 tại 1c79e93 có PR #1. Chờ duyệt riêng.
-- release/t5 là ứng viên cục bộ từ 1c79e93 và 1108af3. Khai báo T5 chỉ cho phép kiểm tra ứng viên. Chưa tạo PR T5 hay nộp bài.
+- main đã nhận T4 qua PR #1 và gắn tag checkpoint-t4.1 tại 33ecba0. Bản T2.2 vẫn có tag checkpoint-t2.2.
+- release/t5 đã đồng bộ với main. Khai báo T5 dùng cho nhánh ứng viên. Việc nhập T5 vào main cần được phê duyệt riêng.
 - Xem [bảng nghiệm thu T5](../testing/release-t5.md) và [thử Mailpit](../testing/mailpit-t5.md). T4-A12-1 còn chờ thư đến hộp thư ngoài. Chỉ chạy batch thủ công trong QA, không bật cron hệ thống.
