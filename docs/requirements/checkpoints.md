@@ -36,4 +36,4 @@ Theo phân công cá nhân, cùng một người phụ trách nhóm A (01, 10–
 
 - main đã nhận T4 qua PR #1 và gắn tag checkpoint-t4.1 tại 33ecba0. Bản T2.2 vẫn có tag checkpoint-t2.2.
 - release/t5 đã đồng bộ với main. Khai báo T5 dùng cho nhánh ứng viên. Việc nhập T5 vào main cần được phê duyệt riêng.
-- Xem [bảng nghiệm thu T5](../testing/release-t5.md) và [thử Mailpit](../testing/mailpit-t5.md). T4-A12-1 còn chờ thư đến hộp thư ngoài. Chỉ chạy batch thủ công trong QA, không bật cron hệ thống.
+- Xem [bảng nghiệm thu T5](../testing/release-t5.md) và [thử Mailpit](../testing/mailpit-t5.md). Ngày 21/12 đã xác nhận [9 thư đến hộp thư ngoài](../testing/T4-A12-1-smtp.md) và [cron tự chạy trong Docker QA](../testing/NC-A00-2.md). Chưa cài lịch trên máy chủ. Xem [ma trận kiểm lại trên T5](../testing/OPS-018.md).

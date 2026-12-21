@@ -1,5 +1,7 @@
 # Nghiệm thu cục bộ T5 · OPS-016
 
+**Cập nhật ngày 21/12**. [OPS-018 · Ma trận kiểm lại trên ef42d40](OPS-018.md) ghi nhận hai lỗi ở 01e và 18d. Tạm dừng phát hành. Các bảng dưới đây giữ kết quả của những lần trước.
+
 Ngày 20/12/2026. Nhánh release/t5 ghép từ 1c79e93 và 1108af3. [Quyết định tích hợp](../architecture/t5-integration.md) · [Báo cáo, demo và PR nháp](t5-handover.md) · [Hồ sơ nhiệm vụ](../plans/completed/OPS-016.md).
 
 ## Tổng hợp
@@ -24,7 +26,7 @@ Lần kiểm lại sau đồng bộ trên Docker riêng ngày 21/12 đạt 124/1
 
 ## Đọc kết quả
 
-Bảng ghi các ca đã chạy cho từng màn hình. PASS chỉ áp dụng cho tình huống nêu trong bảng. Không quy đổi số ca thành điểm chấm. Mục email thật còn chờ. Xem [ma trận trước tích hợp](no6-matrix.md) để truy nguyên lỗi cũ.
+Bảng ghi các ca đã chạy cho từng màn hình. PASS chỉ áp dụng cho tình huống nêu trong bảng. Không quy đổi số ca thành điểm chấm. [Email thật đã xác nhận ngày 21/12](T4-A12-1-smtp.md). Xem [ma trận trước tích hợp](no6-matrix.md) để truy nguyên lỗi cũ.
 
 Các tên .spec nằm trong final-frontend/tests và có đuôi .js. Tệp API ở tests/api. Cột bằng chứng nêu tên rút gọn của các bộ test.
 
@@ -41,7 +43,7 @@ Các tên .spec nằm trong final-frontend/tests và có đuôi .js. Tệp API �
 | 09 | Admin đổi ID, Back, 404, chuyển trạng thái, tranh chấp và hoàn kho | order-target.spec, receipt, risk, [hai trình duyệt trên T5 ngày 21/12](T4-C09-3.md) | PASS |
 | 10 | Kỳ báo cáo, KPI, doanh thu qua tháng, top 5, tồn kho, hai biểu đồ và phản hồi muộn | report-period.php, t5.spec, t5 | PASS |
 | 11 | Tìm tài khoản, thu hồi phiên, cấp lại đồng thời, ngăn xóa user có đơn | admin-pages.spec, reset.spec, accounts, t5 | PASS |
-| 12 | Dữ liệu sai, ảnh, trùng email, đăng ký lại và nhận thư nội bộ | registration.spec, registration-retry.php, accounts | PASS Mailpit · chờ hộp thư thật |
+| 12 | Dữ liệu sai, ảnh, trùng email, đăng ký lại và nhận thư nội bộ | registration.spec, registration-retry.php, accounts | PASS Mailpit · hộp thư thật kiểm riêng ngày 21/12 |
 | 13 | Token thay trong tab, hết hạn ở biên thời gian, dùng lại và tranh chấp kích hoạt | activation.spec, activation-boundary.php, accounts | PASS |
 | 14 | Hồ sơ, ảnh, mật khẩu Unicode, đổi phiên, giới hạn vai trò | registration.spec, session-outage.spec, accounts, t5.spec | PASS |
 | 15 | URL vượt trang, tìm kiếm, STT, bộ lọc, tồn kho và danh mục ẩn | catalog-url.spec, shop-return.spec, t2.spec | PASS |

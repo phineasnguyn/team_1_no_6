@@ -1,5 +1,7 @@
 # The Winter Prince · Báo cáo và bàn giao T5
 
+**Tạm dừng phát hành ngày 21/12.** Xem [ma trận OPS-018](OPS-018.md) trước khi demo hoặc chuẩn bị PR. Cần sửa đồng bộ phiên tại cửa hàng và kiểm tra lý do hủy chỉ chứa khoảng trắng Unicode, sau đó tổng kiểm thử lại.
+
 Ứng viên nội bộ cho No6, quản lý sản phẩm. Đơn hàng COD nối phần mua hàng của khách với quản trị kho, trạng thái giao hàng và báo cáo. Nhánh release/t5 đã đồng bộ main tại tag checkpoint-t4.1. Tài liệu này dùng cho demo và chuẩn bị PR, chưa xác nhận nộp bài.
 
 ## Phân công và phạm vi
