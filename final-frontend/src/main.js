@@ -5,7 +5,7 @@ import Shop from './views/Shop.vue';
 import Login from './views/Login.vue';
 import Categories from './views/Categories.vue';
 import Home from './views/Home.vue';
-import { state, api, notify } from './services/api';
+import { state, api, notify, sessionChanges } from './services/api';
 import './style.css';
 import './details.css';
 import Account from './views/Account.vue';
@@ -33,10 +33,46 @@ const routes = [
 const router = createRouter({
   history: createWebHashHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to, from) => (to.fullPath === from.fullPath ? false : { top: 0 }),
 });
 let navigation = 0;
+// A session change can arrive before Shop mounts or while a filter URL is pending.
+let pending;
+router.afterEach((to) => {
+  if (pending !== to) return;
+  pending = undefined;
+  state.checkingShop = false;
+  state.changingSession = false;
+});
+function sessionChanged(event) {
+  const current = router.currentRoute.value;
+  const to = pending ?? current;
+  const shop = to.matched[0]?.path === '/';
+  const cart = to.matched[0]?.path === '/cart';
+  // A mounted Cart verifies its own buyer. During navigation it cannot hear the signal yet.
+  if (cart && !pending) return;
+  if (!shop && event.type !== 'message') return;
+  if (shop || cart) {
+    state.changingSession = !!current.meta.role;
+    state.checkingShop = true;
+    state.actor = null;
+    state.count = 0;
+    state.message = '';
+    // On focus alone keep the draft until PHP confirms whether the session changed.
+    if (event.type === 'message') state.csrf = '';
+    // Reuse the guard for the latest requested destination, including its filters.
+    return router.replace({ path: to.path, query: to.query, hash: to.hash, force: true });
+  }
+  if (!to.meta.role && !current.meta.role) return;
+  state.changingSession = true;
+  state.message = '';
+  return router.replace({ path: '/home', force: true });
+}
+if (sessionChanges) sessionChanges.addEventListener('message', sessionChanged);
+else window.addEventListener('focus', sessionChanged);
 router.beforeEach(async (to) => {
+  pending = to;
+  state.checkingShop = to.matched[0]?.path === '/' || router.currentRoute.value.path === '/';
   const turn = ++navigation;
   const current = () => turn === navigation;
   // Normalize only the account path. The activation query must survive the redirect.
@@ -80,6 +116,7 @@ router.beforeEach(async (to) => {
     if (!current()) return;
     // Without a verified session, never mount a protected view.
     state.actor = null;
+    state.csrf = '';
     state.count = 0;
     if (error.code === 401) return to.name === 'login' ? undefined : { name: 'login', replace: true };
     notify('Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.');

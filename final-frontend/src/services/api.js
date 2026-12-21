@@ -1,5 +1,12 @@
 import { reactive } from 'vue';
-export const state = reactive({ actor: null, csrf: '', message: '', count: 0 });
+export const state = reactive({
+  actor: null,
+  csrf: '',
+  message: '',
+  count: 0,
+  changingSession: false,
+  checkingShop: false,
+});
 let timer;
 export function notify(message) {
   state.message = message;

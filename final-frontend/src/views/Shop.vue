@@ -1,6 +1,6 @@
 <script setup>
 import ZoomPhoto from '../components/ZoomPhoto.vue';
-import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowDownRight } from '@lucide/vue';
 import { api, params, photo, price, state, notify } from '../services/api';
@@ -15,28 +15,58 @@ import Filters from '../components/Filters.vue';
 const initial = { q: '', category_id: '', min: '', max: '', sort: '', per_page: 10 };
 const filterForm = ref(null);
 const filters = reactive({ ...initial, ...shopQuery(route.query) }),
-  qty = reactive({}),
-  adding = ref(false);
+  qty = ref({}),
+  adding = ref(false),
+  canShop = computed(() => !state.checkingShop && !!state.csrf);
+let buyer = 0;
+watch(
+  () => state.csrf,
+  () => {
+    buyer++;
+    adding.value = false;
+    qty.value = {};
+  },
+  { flush: 'sync' },
+);
+
+function refreshBuyer() {
+  return router.replace({ path: route.path, query: route.query, hash: route.hash, force: true });
+}
 function clear() {
   filterForm.value.resetIncomplete();
   Object.assign(filters, initial);
   load();
 }
 async function add(p) {
-  if (busy.value || adding.value || !p.quantity) return;
+  if (!canShop.value || busy.value || adding.value || !p.quantity) return;
   if (!state.actor) {
     return router.push({ name: 'login', query: { shop: '1', ...shopQuery(route.query) } });
   }
   adding.value = true;
+  const request = buyer;
+  const current = () => request === buyer;
   try {
-    state.count = (
-      await api('shop/cart.php', { action: 'add', product_id: p.id, quantity: qty[p.id] ?? 1 })
-    ).count;
+    const result = await api(
+      'shop/cart.php',
+      {
+        action: 'add',
+        product_id: p.id,
+        quantity: qty.value[p.id] ?? 1,
+      },
+      current,
+    );
+    if (!current()) return;
+    state.count = result.count;
     notify('Đã thêm ' + p.name + ' vào giỏ hàng.');
   } catch (e) {
+    if (!current()) return;
+    if (e.code === 403) {
+      notify('Chưa thêm sản phẩm. Vui lòng kiểm tra lại giỏ hàng.');
+      return refreshBuyer();
+    }
     notify(e.message);
   } finally {
-    adding.value = false;
+    if (current()) adding.value = false;
   }
 }
 const filterKey = () => params({ ...filters, page: undefined });
@@ -105,6 +135,7 @@ watch(
   { flush: 'sync' },
 );
 onBeforeUnmount(() => {
+  buyer++;
   latestRequest++;
 });
 function browse() {
@@ -125,6 +156,10 @@ function browse() {
     </div>
   </section>
   <section class="wrap" id="shop">
+    <p v-if="!state.checkingShop && !state.csrf" class="error" role="alert">
+      Chưa xác minh được phiên đăng nhập.
+      <button @click="refreshBuyer">Thử lại</button>
+    </p>
     <p v-if="state.actor?.role === 'user'" class="shop-greeting">Xin chào {{ state.actor.name }}</p>
     <div class="heading">
       <h2>
@@ -179,9 +214,11 @@ function browse() {
             :max="p.quantity"
             :value="qty[p.id] ?? 1"
             @input="qty[p.id] = $event.target.value"
-            :disabled="!p.quantity"
+            :disabled="!canShop || !p.quantity"
             required
-          /><button class="outline" :disabled="busy || adding || !p.quantity">Thêm vào giỏ</button>
+          /><button class="outline" :disabled="!canShop || busy || adding || !p.quantity">
+            Thêm vào giỏ
+          </button>
         </form>
       </article>
     </div>

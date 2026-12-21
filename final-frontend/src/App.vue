@@ -1,36 +1,24 @@
 <script setup>
-import { ref, onBeforeUnmount } from 'vue';
+import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ShoppingBag, UserRound, LogOut, ChevronDown, ArrowUpRight } from '@lucide/vue';
-import { api, state, photo, notify, sessionChanges } from './services/api';
+import { api, state, photo, notify } from './services/api';
 const router = useRouter();
 const menu = ref(false);
-const changingSession = ref(false);
-let refresh = 0;
-async function sessionChanged() {
-  const route = router.currentRoute.value;
-  // The cart has its own buyer check and can recover in place.
-  if (!route.meta.role || route.matched[0]?.path === '/cart') return;
-  const turn = ++refresh;
-  changingSession.value = true;
-  menu.value = false;
-  state.message = '';
-  try {
-    await router.replace({ path: '/home', force: true });
-  } finally {
-    if (turn === refresh) changingSession.value = false;
-  }
-}
-sessionChanges?.addEventListener('message', sessionChanged);
-onBeforeUnmount(() => sessionChanges?.removeEventListener('message', sessionChanged));
+watch(
+  () => state.csrf,
+  () => (menu.value = false),
+);
 async function logout() {
+  const token = state.csrf;
+  const current = () => token === state.csrf;
   try {
-    await api('logout.php', {});
+    if (!(await api('logout.php', {}, current))) return;
     state.count = 0;
     menu.value = false;
     router.push('/login');
   } catch (e) {
-    notify(e.message);
+    if (current()) notify(e.message);
   }
 }
 </script>
@@ -72,7 +60,7 @@ async function logout() {
     </header>
     <main>
       <RouterView
-        v-if="!changingSession"
+        v-if="!state.changingSession"
         :key="
           ['/orders', '/profile'].includes($route.matched[0]?.path)
             ? $route.path + ':' + state.actor?.role + ':' + state.actor?.id

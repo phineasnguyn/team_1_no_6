@@ -6,13 +6,15 @@ Cập nhật 21/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chín
 | --- | --- | --- |
 | T2 | 359a7e4, [checkpoint-t2.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t2.2). [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49252309300), [biên bản](testing/OPS-007.md) | Đã phát hành lên GitHub, chưa nộp Classroom |
 | T4 | main, [checkpoint-t4.1](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t4.1) tại 33ecba0, [PR #1](https://github.com/phineasnguyn/team_1_no_6/pull/1) | Đã merge, [CI main đạt](https://github.com/phineasnguyn/team_1_no_6/actions/runs/50747413294). |
-| T5 | release/t5 đồng bộ T4.1. [Ma trận OPS-018](testing/OPS-018.md) | Tạm dừng phát hành. Sửa hai lỗi 01e và 18d rồi kiểm lại trước khi đề nghị đẩy. Chờ duyệt riêng trước khi merge. |
+| T5 | release/t5 đồng bộ T4.1. [Ma trận OPS-018](testing/OPS-018.md) | Tạm dừng phát hành. Đã sửa 01e ở local. Cần sửa 18d rồi tổng kiểm thử lại trước khi đề nghị đẩy. Chờ duyệt riêng trước khi merge. |
 
 Xem [quyết định ghép nhánh](architecture/t5-integration.md), [hồ sơ demo và PR nháp](testing/t5-handover.md). [Ma trận gốc](testing/no6-matrix.md) ghi kết quả trước khi sửa T4. Đối chiếu trạng thái hiện hành ở OPS-018. Nếu main hoặc release/t5 tiến thêm, đối chiếu lại SHA, diff và CI trước khi phát hành. Không tự phát hành, bật cron hoặc gửi email thật.
 
 Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Đã kiểm chứng thư thật, xử lý đồng thời bằng hai trình duyệt và cron tự chạy trong Docker QA trên T5. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
 ## Bảng việc
+
+- 21/12/2026 · [T4-C15-3](testing/T4-C15-3.md) · Đồng bộ phiên khi đổi tài khoản ở tab khác, giữ đúng bộ lọc và chặn ghi khi chưa xác minh. Đạt 10 ca trên cả Chromium và Firefox, full đạt 134/134 Chromium. Tiếp theo là 18d trên No09 và No18.
 
 - 21/12/2026 · [OPS-018](testing/OPS-018.md) · Trên ef42d40, full đạt nhưng hai phép thử bổ sung phát hiện cửa hàng giữ tên cũ khi đổi người mua giữa hai tab và API nhận lý do hủy chỉ chứa khoảng trắng Unicode. Ma trận 63 PASS, 2 FAIL, 1 bằng chứng Gmail có trước và 1 chưa chạy CI.
 
@@ -84,3 +86,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 21/12/2026 · [T4-C09-3](plans/completed/T4-C09-3.md) · PASS full
 - 21/12/2026 · [NC-A00-2](plans/completed/NC-A00-2.md) · PASS full
 - 21/12/2026 · [OPS-018](plans/completed/OPS-018.md) · PASS full
+- 21/12/2026 · [T4-C15-3](plans/completed/T4-C15-3.md) · PASS full
