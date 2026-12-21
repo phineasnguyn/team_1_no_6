@@ -23,6 +23,7 @@ const data = ref({}),
   busy = ref(false);
 const dialog = ref(null),
   confirmation = ref(null),
+  reasonError = ref(''),
   note = ref('');
 let version = 0;
 let listPage = 1;
@@ -36,6 +37,7 @@ function closeDialog() {
   confirmation.value = null;
   note.value = '';
   reason.value = '';
+  reasonError.value = '';
 }
 function resetView() {
   version++;
@@ -139,6 +141,15 @@ async function change() {
     closeDialog();
     return;
   }
+  const customReason = action === 'cancel' && (admin || reason.value === 'Khác');
+  if (customReason) {
+    // JavaScript whitespace includes BOM but excludes NEL and zero-width space.
+    note.value = note.value.replace(/^[\s\u0085\u200b]+|[\s\u0085\u200b]+$/gu, '');
+    if (!note.value) {
+      reasonError.value = 'Vui lòng nhập lý do hủy.';
+      return;
+    }
+  }
   busy.value = true;
   let refreshList = fromList;
   try {
@@ -154,6 +165,12 @@ async function change() {
     notify(result.mail_sent ? 'Đã cập nhật đơn và gửi email.' : 'Đã cập nhật đơn. Chưa gửi được email.');
   } catch (e) {
     if (!current(request)) return;
+    const message = e.errors?.[admin ? 'cancel_reason' : 'reason_detail'];
+    if (customReason && e.code === 422 && message) {
+      if (dialog.value?.open) reasonError.value = message;
+      busy.value = false;
+      return;
+    }
     notify(e.message);
     refreshList = fromList && (e.code === 409 || e.code === 404);
   }
@@ -318,7 +335,7 @@ async function change() {
             {{ order.order_code }}
           </h2>
           <label v-if="!admin"
-            >Lý do hủy<select required v-model="reason">
+            >Lý do hủy<select required v-model="reason" :disabled="busy" @change="reasonError = ''">
               <option disabled value="">Chọn lý do</option>
               <option v-for="r in reasons" :key="r">{{ r }}</option>
             </select></label
@@ -327,10 +344,16 @@ async function change() {
             >{{ confirmation.action === 'cancel' ? 'Lý do hủy' : 'Ghi chú'
             }}<textarea
               v-model.trim="note"
+              :disabled="busy"
               maxlength="255"
               :required="confirmation.action === 'cancel'"
+              :aria-invalid="!!reasonError"
+              :aria-describedby="reasonError ? 'reason-error' : undefined"
+              @input="reasonError = ''"
+              @invalid="reasonError = 'Vui lòng nhập lý do hủy.'"
             ></textarea>
           </label>
+          <p v-if="reasonError" id="reason-error" role="alert" class="error">{{ reasonError }}</p>
           <div class="line">
             <button class="outline" type="button" @click="closeDialog">Quay lại</button
             ><button :disabled="busy">
