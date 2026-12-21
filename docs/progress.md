@@ -13,6 +13,9 @@ Xem [quyết định ghép nhánh](architecture/t5-integration.md), [hồ sơ de
 Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Chưa xác nhận trọn BB vì thiếu thư đến hộp thư bên ngoài. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
 ## Bảng việc
+
+- 21/12/2026 · [T4-A12-1 trên release/t5](testing/T4-A12-1-smtp.md) · Đạt full, 9 thư Mailpit cho một người mua giả, xử lý SMTP lỗi và kết nối TLS tới máy chủ gửi thật. Chưa có bằng chứng xác thực SMTP và nhận thư bên ngoài.
+
 Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b094 và development/t5 c66fd97. [Kế hoạch hoàn thiện](plans/no6-completion.md) ưu tiên T2-A01-1 → T2-A01-2 → T2-B03-1 → T2-C15-1 trước OPS-002. Đã đóng [T2-A01-1](plans/completed/T2-A01-1.md) trên nhánh sửa riêng fix/t2-a01-1 tại ac4ab75 và đồng bộ vào development/t5. Xem [biên bản hai phiên bản](testing/T2-A01-1.md). Đã đóng [T2-A01-2](plans/completed/T2-A01-2.md) về lỗi tại từng ô đăng nhập trên fix/t2-a01-2 tại d19e978 và đồng bộ vào development/t5. Xem [kết quả kiểm thử và hướng dẫn tự thử](testing/T2-A01-2.md). main vẫn là bản nộp cũ.
 
 Đã đóng [T2-B03-1](plans/completed/T2-B03-1.md) trên fix/t2-b03-1 tại f574fad và đồng bộ vào development/t5. Xem [đối chiếu dữ liệu danh mục](testing/T2-B03-1.md).
