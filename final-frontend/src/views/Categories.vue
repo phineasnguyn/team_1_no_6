@@ -33,9 +33,22 @@ async function load(page = 1, q = filters.q) {
 function search() {
   load(1, keyword.value);
 }
-onMounted(() => load());
-function startCreate() {
-  draft.value = { name: '', sort_order: '', visible_flag: 1 };
+import { useRoute, useRouter } from 'vue-router';
+const route = useRoute(),
+  router = useRouter();
+onMounted(async () => {
+  await load();
+  if (route.query.id) {
+    try {
+      edit(await api(path + '?id=' + encodeURIComponent(route.query.id)));
+    } catch (e) {
+      notify(e.message);
+      router.replace(route.path);
+    }
+  }
+});
+function edit(item) {
+  draft.value = item ? { ...item } : { name: '', sort_order: '', visible_flag: 1 };
   errors.value = {};
   error.value = '';
   step.value = 1;
@@ -43,6 +56,7 @@ function startCreate() {
 function back() {
   error.value = '';
   step.value = step.value === 2 ? 1 : 0;
+  if (!step.value && route.query.id) router.replace(route.path);
 }
 async function submit() {
   if (busy.value) return;
@@ -94,7 +108,7 @@ async function remove(item) {
             Tìm kiếm
           </button>
         </form>
-        <button :disabled="busy" @click="startCreate()">+ Thêm danh mục</button>
+        <button :disabled="busy" @click="edit()">+ Thêm danh mục</button>
       </div>
       <p>{{ data.pagination?.total }} danh mục</p>
       <div class="table">
@@ -116,7 +130,10 @@ async function remove(item) {
               <td>{{ it.sort_order }}</td>
               <td>{{ it.product_count }}</td>
               <td>{{ it.visible_flag ? 'Hiển thị' : 'Đang ẩn' }}</td>
-              <td><button class="plain" :disabled="busy" @click="remove(it)">Xóa</button></td>
+              <td>
+                <button class="plain" @click="$router.push({ query: { id: it.id } })">Sửa</button
+                ><button class="plain" :disabled="busy" @click="remove(it)">Xóa</button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -194,12 +211,16 @@ async function remove(item) {
           <button type="button" class="outline" :disabled="busy" @click="back">
             {{ step === 2 ? 'Sửa lại' : 'Hủy' }}
           </button>
-          <button :disabled="busy">{{ step === 1 ? 'Xác nhận' : 'Đăng ký' }}</button>
+          <button :disabled="busy">
+            {{ step === 1 ? 'Xác nhận' : draft.id ? 'Lưu danh mục' : 'Đăng ký' }}
+          </button>
         </div>
       </form>
       <template v-else>
         <h2>Hoàn tất</h2>
-        <p role="status">{{ 'Bạn đã đăng ký thành công danh mục.' }}</p>
+        <p role="status">
+          {{ draft.id ? 'Đã lưu danh mục thành công.' : 'Bạn đã đăng ký thành công danh mục.' }}
+        </p>
         <div class="line">
           <RouterLink class="outline" to="/home">Trở về trang chủ</RouterLink>
           <button @click="back">Về danh sách</button>

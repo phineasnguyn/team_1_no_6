@@ -23,6 +23,11 @@ import {
 
 // Commits through the existing checkpoint-t2.1 tag predate this policy.
 const legacy = "ff0b09431211caec0a836ec2466faf47a311c534";
+// This independent T4 line started before the hooks were introduced.
+const t4Base = "db99b37b017df3e239c3db37dee03a019a08c815";
+// These two ancestors establish provenance only. Both histories still need evidence.
+const releasedT2 = "359a7e414b70e70cfe1f0e1654492ede76c98108";
+const reviewedT4 = "ee8f5be3039cf584b9cf7bd21841754ecd77b5a1";
 const nullOid = /^0+$/;
 const has = (...args) =>
   spawnSync("git", args, { stdio: "ignore" }).status === 0;
@@ -254,10 +259,7 @@ function indexGate(messageFile) {
     lintIndexed(view, paths);
   }
 }
-function releaseGate(view, branch, end, prior) {
-  if (branch !== "main") return;
-  const stage = view.read("docs/requirements/submission.txt").trim();
-  ensure(["T2", "T4", "T5"].includes(stage), "Mốc nộp không hợp lệ.");
+function releaseGate(view, branch, end, prior, stage) {
   const t4 = [
     "final-api/app/common/mail.php",
     "final-api/app/common/upload.php",
@@ -299,7 +301,7 @@ function releaseGate(view, branch, end, prior) {
   for (const file of excluded)
     ensure(
       !view.files.has(file),
-      "main đang ở " + stage + ". Phát hiện " + file + ". Không đẩy sớm.",
+      branch + " đang ở " + stage + ". Phát hiện " + file + ". Không đẩy sớm.",
     );
   if (excluded.length)
     ensure(
@@ -312,7 +314,9 @@ function releaseGate(view, branch, end, prior) {
         "--",
         ...excluded,
       ).trim(),
-      "Lịch sử đưa vào main có nội dung sau " +
+      "Lịch sử đưa vào " +
+        branch +
+        " có nội dung sau " +
         stage +
         ". Tách nhánh nộp đúng mốc.",
     );
@@ -336,16 +340,44 @@ export function range(base, tip, branch) {
         ).trim(),
     );
   const final = snapshot(end);
+  const onT4 = has("merge-base", "--is-ancestor", t4Base, end);
+  // Keep the trusted T2 tag as the historical boundary for T2 release checks.
   if (has("merge-base", "--is-ancestor", legacy, end))
     exclusions.push("^" + legacy);
-  const releasing = branch === "release/t2.2" || branch === "main";
-  if (releasing) {
-    releaseGate(final, "main", end, exclusions);
+  const t4Release =
+    branch === "release/t4" ||
+    /^refs\/tags\/checkpoint-t4(?:\.\d+)*$/.test(branch);
+  const releasing = t4Release || ["release/t2.2", "main"].includes(branch);
+  if (
+    releasing ||
+    onT4 ||
+    branch === "fix/t4-retest" ||
+    branch === "development/t4"
+  ) {
+    const submission = final.read("docs/requirements/submission.txt").trim();
+    const promoteT4 =
+      t4Release ||
+      (submission === "T4" &&
+        (branch === "main" ||
+          (branch.startsWith("fix/t4-") && branch !== "fix/t4-retest")));
+    const expected = promoteT4 ? "T4" : "T2";
     ensure(
-      final.read("docs/requirements/submission.txt").trim() === "T2",
-      "Bản phát hành T2 yêu cầu đúng mốc T2.",
+      submission === expected,
+      "Mốc nộp hiện tại phải là " + expected + ".",
     );
+    if (promoteT4) {
+      ensure(
+        onT4 &&
+          [releasedT2, reviewedT4].every((ref) =>
+            has("merge-base", "--is-ancestor", ref, end),
+          ),
+        branch + " thiếu lịch sử T2.2 hoặc bản T4 đã kiểm tra.",
+      );
+    }
+    releaseGate(final, branch, end, exclusions, releasing ? submission : "T4");
   }
+  // The historical exemption applies to task evidence only, never to stage checks.
+  if (onT4) exclusions.push("^" + t4Base);
   const commits = git("rev-list", "--reverse", end, ...exclusions)
     .trim()
     .split("\n")
@@ -386,7 +418,7 @@ export function range(base, tip, branch) {
   if (releasing)
     ensure(
       ![...tasks.values()].some((t) => t.status === "doing"),
-      "main còn việc doing. Hoàn thành và ghi bằng chứng trước khi nộp.",
+      branch + " còn việc doing. Hoàn thành và ghi bằng chứng trước khi nộp.",
     );
   console.log(
     "PASS · " + commits.length + " commit sau mốc cũ · " + end.slice(0, 10),

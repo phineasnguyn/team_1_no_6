@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { UserRound, LogOut, ChevronDown, ArrowUpRight } from '@lucide/vue';
+import { ShoppingBag, UserRound, LogOut, ChevronDown, ArrowUpRight } from '@lucide/vue';
 import { api, state, photo, notify } from './services/api';
 const router = useRouter();
 const menu = ref(false);
@@ -23,9 +23,13 @@ async function logout() {
       <nav>
         <RouterLink to="/">Cửa hàng</RouterLink
         ><RouterLink v-if="state.actor" to="/home">Trang chủ</RouterLink>
+        <RouterLink v-else-if="$route.path === '/'" to="/register">Đăng ký</RouterLink>
       </nav>
       <RouterLink class="logo" to="/">The Winter Prince</RouterLink>
       <nav class="right">
+        <RouterLink v-if="state.actor?.role === 'user'" class="line" to="/cart" aria-label="Giỏ hàng"
+          ><ShoppingBag :size="19" />{{ state.count }}</RouterLink
+        >
         <RouterLink class="line" to="/login" v-if="!state.actor"
           ><UserRound :size="18" /> Đăng nhập</RouterLink
         >
@@ -43,7 +47,13 @@ async function logout() {
         </div>
       </nav>
     </header>
-    <main><RouterView :key="$route.path" /></main>
+    <main>
+      <RouterView
+        :key="
+          ['/admin/categories', '/admin/products'].includes($route.path) ? $route.fullPath : $route.path
+        "
+      />
+    </main>
     <div class="toast" v-if="state.message" role="status">{{ state.message }}</div>
     <footer>
       <span class="logo">The Winter Prince</span><span>Hà Nội, Việt Nam &nbsp; / &nbsp; © 2026</span
@@ -51,3 +61,8 @@ async function logout() {
     </footer>
   </div>
 </template>
+<style scoped>
+.account-name {
+  max-width: min(20vw, 12rem);
+}
+</style>

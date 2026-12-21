@@ -15,10 +15,18 @@ services:
       interval: 4s
       timeout: 4s
       retries: 40
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:${MAIL_PORT:-8025}:8025"]
   api:
     build:
       context: ./final-api
     environment:
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-shop@example.test}
       DB_HOST: db
       DB_USER: winter
       DB_NAME: ${DB_NAME:-final_course}

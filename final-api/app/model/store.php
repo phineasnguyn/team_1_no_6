@@ -44,13 +44,13 @@ function pattern(): string
 }
 function byLogin(string $login): ?array
 {
-    $u = row("SELECT id,email,name,password,avatar,status,'user' AS role FROM users WHERE email=?", [$login]);
+    $u = row("SELECT id,email,name,password,avatar,status,session_version,'user' AS role FROM users WHERE email=?", [$login]);
     return $u ?? row("SELECT id,login_id AS name,password,'admin' AS role FROM admins WHERE login_id=? AND actived_flag=1", [$login]);
 }
 function actor(string $role, int $id): ?array
 {
     return $role === 'admin' ? row('SELECT id,login_id AS name, login_id FROM admins WHERE id=? AND actived_flag=1', [$id]) :
-    row('SELECT id,email,name,avatar FROM users WHERE id=? AND status=1', [$id]);
+    row('SELECT id,email,name,avatar,session_version FROM users WHERE id=? AND status=1', [$id]);
 }
 function categoryOptions(bool $admin = false): array
 {
@@ -64,21 +64,53 @@ function catalog(bool $admin): array
     if (!$admin) {
         $where .= ' AND c.visible_flag=1';
     }
-    $order = 'p.id DESC';
+    foreach (['category_id' => ['=',1],'min' => ['>=',0],'max' => ['<=',0]] as $key => [$op,$minimum]) {
+        if (isset($_GET[$key])) {
+            $column = $key === 'category_id' ? 'p.category_id' : 'p.price';
+            $where .= " AND $column $op ?";
+            try {
+                $args[] = numberField($_GET, $key, $admin ? 1 : $minimum, 2147483647);
+            } catch (ApiException $error) {
+                if ($admin || $key === 'category_id') {
+                    throw $error;
+                }
+                $label = $key === 'min' ? 'Giá từ' : 'Giá đến';
+                invalid($key, "$label phải là số nguyên dương.");
+            }
+        }
+    }
+    if (isset($_GET['min'], $_GET['max']) && $_GET['min'] > $_GET['max']) {
+        invalid($admin ? 'min' : 'max', 'Giá từ phải nhỏ hơn hoặc bằng giá đến.');
+    }
+    if ($admin) {
+        $where .= match ($_GET['stock'] ?? '') {
+            'available'=>' AND p.quantity>10','out'=>' AND p.quantity=0','low'=>' AND p.quantity BETWEEN 1 AND 10',default=>''
+        };
+    }
+    $order = match ($_GET['sort'] ?? '') {
+        'asc'=>'p.price ASC,p.id','desc'=>'p.price DESC,p.id','name'=>'p.name ASC,p.id',default=>'p.id DESC'
+    };
     return listing('p.*,c.name AS category', $where, $args, $order) + ['categories' => categoryOptions($admin)];
 }
 function categoryList(): array
 {
     return listing('c.*,(SELECT COUNT(*) FROM products WHERE category_id=c.id) AS product_count', "FROM categories c WHERE c.name LIKE ? ESCAPE '!'", [pattern()], 'c.id DESC');
 }
-function categoryNameExists(string $name): bool
+function categoryNameExists(string $name, int $id): bool
 {
-    return row('SELECT id FROM categories WHERE name=?', [$name]) !== null;
+    return row('SELECT id FROM categories WHERE name=? AND id<>?', [$name, $id]) !== null;
 }
-function saveCategory(string $name, int $sort, int $visible): array
+function saveCategory(string $name, int $sort, int $visible, int $id): array
 {
-    query('INSERT INTO categories(name,sort_order,visible_flag) VALUES(?,?,?)', [$name,$sort,$visible]);
-    return ['id' => (int)db()->lastInsertId()];
+    if ($id) {
+        if (!row('SELECT id FROM categories WHERE id=?', [$id])) {
+            throw new ApiException(404, 'Không tìm thấy danh mục.');
+        }
+        query('UPDATE categories SET name=?,sort_order=?,visible_flag=? WHERE id=?', [$name,$sort,$visible,$id]);
+    } else {
+        query('INSERT INTO categories(name,sort_order,visible_flag) VALUES(?,?,?)', [$name,$sort,$visible]);
+    }
+    return ['id' => $id ?: (int)db()->lastInsertId()];
 }
 function deleteCategory(int $id): array
 {

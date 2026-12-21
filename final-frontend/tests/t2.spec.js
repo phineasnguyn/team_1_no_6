@@ -1,33 +1,33 @@
-import { test,expect } from '@playwright/test'
-test('T2 · public catalog and categories',async({page})=>{
- expect(process.env.TEST_DB).toBe('isolated')
- await page.goto('/')
- await expect(page.locator('article')).toHaveCount(10)
- await expect(page.getByText('Áo khoác mẫu nội bộ')).toHaveCount(0)
- await page.getByLabel('Tìm sản phẩm').fill('Ivory')
- await page.getByLabel('Tìm kiếm',{exact:true}).click()
- await expect(page.locator('article')).toHaveCount(1)
- await page.getByRole('link',{name:'Đăng nhập'}).click()
- await page.locator('[autocomplete=username]').fill('admin001')
- await page.locator('[autocomplete=current-password]').fill('Admin123!')
- await page.getByRole('button',{name:'Đăng nhập'}).click()
- await page.getByText('Quản lý danh mục',{exact:false}).click()
- await page.getByText('+ Thêm danh mục').click()
- const name='QA '+Date.now()
- await page.getByLabel('Thứ tự hiển thị').fill('0')
- await page.getByLabel('Tên danh mục').fill(name)
- await page.getByRole('button',{name:'Xác nhận'}).click()
- await page.getByRole('button',{name:'Đăng ký'}).click()
- await page.getByText('Về danh sách').click()
- const row=page.getByRole('row').filter({hasText:name})
- await expect(row).toBeVisible()
- page.once('dialog',d=>d.accept())
- await row.getByText('Xóa').click()
- await expect(row).toHaveCount(0)
- await page.getByText('admin001').click()
- await page.getByText('Đăng xuất').click()
- await expect(page.getByRole('heading',{name:'Đăng nhập'})).toBeVisible()
-})
+import { test, expect } from '@playwright/test';
+test('T2 · public catalog and categories', async ({ page }) => {
+  expect(process.env.TEST_DB).toBe('isolated');
+  await page.goto('/');
+  await expect(page.locator('article')).toHaveCount(10);
+  await expect(page.getByText('Áo khoác mẫu nội bộ')).toHaveCount(0);
+  await page.getByLabel('Tìm sản phẩm').fill('Ivory');
+  await page.getByLabel('Tìm kiếm', { exact: true }).click();
+  await expect(page.locator('article')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Đăng nhập' }).click();
+  await page.locator('[autocomplete=username]').fill('admin001');
+  await page.locator('[autocomplete=current-password]').fill('Admin123!');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByText('Quản lý danh mục', { exact: false }).click();
+  await page.getByText('+ Thêm danh mục').click();
+  const name = 'QA ' + Date.now();
+  await page.getByLabel('Thứ tự hiển thị').fill('0');
+  await page.getByLabel('Tên danh mục').fill(name);
+  await page.getByRole('button', { name: 'Xác nhận' }).click();
+  await page.getByRole('button', { name: 'Đăng ký' }).click();
+  await page.getByText('Về danh sách').click();
+  const row = page.getByRole('row').filter({ hasText: name });
+  await expect(row).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await row.getByText('Xóa').click();
+  await expect(row).toHaveCount(0);
+  await page.getByText('admin001').click();
+  await page.getByText('Đăng xuất').click();
+  await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
+});
 
 async function signIn(page, admin) {
   await page.goto('/#/login');
@@ -47,6 +47,8 @@ test('A01 · admin returns home on login navigation and direct load', async ({ p
   await page.goto('/?reload=1#/login');
   await expect(page).toHaveURL(/#\/home$/);
   await expect(page.getByRole('link', { name: /Quản lý danh mục/ })).toBeVisible();
+  await page.goto('/#/cart');
+  await expect(page).toHaveURL(/#\/home$/);
   await page.goto('/?alias=1#/Login/');
   await expect(page).toHaveURL(/#\/home$/);
 });

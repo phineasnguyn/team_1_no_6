@@ -41,5 +41,7 @@ jobs:
         run: curl -fsS --retry 40 --retry-all-errors --retry-delay 3 http://127.0.0.1:5173/api/session.php -o /dev/null
       - name: Verify project
         run: node scripts/check.mjs full
+      - name: Verify cart constraints in the QA database
+        run: docker compose exec -T -e TEST_DB=isolated api php < tests/api/cart-schema.php
       - if: always() && steps.stack.outcome != 'skipped'
         run: docker compose down

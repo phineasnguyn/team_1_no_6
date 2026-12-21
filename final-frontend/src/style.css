@@ -212,7 +212,7 @@ nav .line {
   position: relative;
   min-width: 0;
 }
-.account > button {
+header .account > button.plain {
   max-width: 100%;
 }
 .account-name {

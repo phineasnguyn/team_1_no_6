@@ -1,28 +1,59 @@
 <script setup>
+import ZoomPhoto from '../components/ZoomPhoto.vue';
 import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowDownRight } from '@lucide/vue';
-import { api, params, photo, price } from '../services/api';
+import { api, params, photo, price, state, notify } from '../services/api';
+import { shopQuery } from '../services/shopQuery';
 import Pager from '../components/Pager.vue';
 const route = useRoute(),
   router = useRouter();
 const data = ref({ items: [] }),
   error = ref(''),
   busy = ref(false);
-const initial = { q: '', per_page: 10 };
-const filters = reactive({ ...initial, ...route.query });
-let appliedKeyword = filters.q;
+import Filters from '../components/Filters.vue';
+const initial = { q: '', category_id: '', min: '', max: '', sort: '', per_page: 10 };
+const filterForm = ref(null);
+const filters = reactive({ ...initial, ...shopQuery(route.query) }),
+  qty = reactive({}),
+  adding = ref(false);
+function clear() {
+  filterForm.value.resetIncomplete();
+  Object.assign(filters, initial);
+  load();
+}
+async function add(p) {
+  if (busy.value || adding.value || !p.quantity) return;
+  if (!state.actor) {
+    return router.push({ name: 'login', query: { shop: '1', ...shopQuery(route.query) } });
+  }
+  adding.value = true;
+  try {
+    state.count = (
+      await api('shop/cart.php', { action: 'add', product_id: p.id, quantity: qty[p.id] ?? 1 })
+    ).count;
+    notify('Đã thêm ' + p.name + ' vào giỏ hàng.');
+  } catch (e) {
+    notify(e.message);
+  } finally {
+    adding.value = false;
+  }
+}
+const filterKey = () => params({ ...filters, page: undefined });
+let applied = filterKey();
 let latestRequest = 0;
 let internalUrl;
 async function load(page = 1, scroll = true) {
   const request = ++latestRequest;
-  const keyword = filters.q;
+  const key = filterKey();
   busy.value = true;
   error.value = '';
   try {
-    // A pager click can also submit a newly typed keyword.
+    const inputError = filterForm.value?.priceError();
+    if (inputError) throw Error(inputError);
+    // A pager click can also submit a changed filter.
     const valid = !Array.isArray(page) && /^[1-9]\d*$/.test(page) && Number(page) <= 1000000;
-    const requested = valid && keyword === appliedKeyword ? Number(page) : 1;
+    const requested = valid && key === applied ? Number(page) : 1;
     // Reuse exactly the submitted filters even if the user is typing again.
     const submitted = { ...filters, page: requested };
     const fetchPage = () => api('shop/products.php?' + params(submitted));
@@ -36,7 +67,7 @@ async function load(page = 1, scroll = true) {
         throw Error('Danh sách vừa thay đổi. Vui lòng thử lại.');
       }
     }
-    appliedKeyword = keyword;
+    applied = key;
     filters.page = submitted.page;
     data.value = result;
     if (scroll || !valid || submitted.page !== requested) {
@@ -51,7 +82,7 @@ async function load(page = 1, scroll = true) {
     }
   } catch (e) {
     if (request === latestRequest) {
-      data.value = { items: [] };
+      data.value = { items: [], categories: data.value.categories };
       error.value =
         e instanceof TypeError ? 'Không thể tải sản phẩm. Hãy kiểm tra kết nối và thử lại.' : e.message;
     }
@@ -66,8 +97,9 @@ watch(
   (url) => {
     if (route.path !== '/' || url === internalUrl) return;
     for (const key of Object.keys(filters)) delete filters[key];
-    Object.assign(filters, initial, route.query);
-    appliedKeyword = filters.q;
+    filterForm.value?.resetIncomplete();
+    Object.assign(filters, initial, shopQuery(route.query));
+    applied = filterKey();
     load(filters.page, false);
   },
   { flush: 'sync' },
@@ -93,6 +125,7 @@ function browse() {
     </div>
   </section>
   <section class="wrap" id="shop">
+    <p v-if="state.actor?.role === 'user'" class="shop-greeting">Xin chào {{ state.actor.name }}</p>
     <div class="heading">
       <h2>
         Bộ sưu tập <sup>{{ data.pagination?.total }}</sup>
@@ -106,6 +139,13 @@ function browse() {
         /><button class="plain" aria-label="Tìm kiếm"><Search :size="19" /></button>
       </form>
     </div>
+    <Filters
+      ref="filterForm"
+      :model="filters"
+      :categories="data.categories"
+      @search="load()"
+      @clear="clear"
+    />
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="busy">Đang tải…</p>
     <p v-else-if="!data.items.length">
@@ -122,9 +162,7 @@ function browse() {
     <div class="grid">
       <article v-for="(p, i) in data.items" :key="p.id">
         <div class="product">
-          <img :src="photo(p.avatar)" :alt="p.name" loading="lazy" /><span v-if="!p.quantity"
-            >Hết hàng</span
-          >
+          <ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /><span v-if="!p.quantity">Hết hàng</span>
         </div>
         <small
           >{{ String(data.pagination.offset + i + 1).padStart(2, '0') }} · {{ p.category }} ·
@@ -132,6 +170,19 @@ function browse() {
         >
         <h3>{{ p.name }}</h3>
         <div>{{ price(p.price) }}</div>
+        <form novalidate class="buy" v-if="state.actor?.role !== 'admin'" @submit.prevent="add(p)">
+          <input
+            type="number"
+            :aria-label="'Số lượng ' + p.name"
+            placeholder="1"
+            min="1"
+            :max="p.quantity"
+            :value="qty[p.id] ?? 1"
+            @input="qty[p.id] = $event.target.value"
+            :disabled="!p.quantity"
+            required
+          /><button class="outline" :disabled="busy || adding || !p.quantity">Thêm vào giỏ</button>
+        </form>
       </article>
     </div>
     <Pager

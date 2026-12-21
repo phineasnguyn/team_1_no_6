@@ -43,7 +43,7 @@ Trình cài đặt chỉ cấu hình core.hooksPath cho bản clone hiện tại
 | pre-push | Commit đích trùng HEAD, phạm vi commit sắp đẩy, nhánh đích, cây làm việc sạch, quick | Chuyển đúng nhánh, xử lý phần dang dở và chạy lại quick. Với main phải hết doing và đúng mốc. |
 | GitHub Actions | Từng commit mới so với gốc push hoặc PR, tiếp theo là full trên Linux | Xem bước lỗi của job verify. Xử lý nguyên nhân rồi chạy lại. |
 
-Quick kiểm tra kế hoạch, cấu trúc T2, PSR-12, ESLint, Prettier, Vitest và Vite build. Full thêm kiểm thử quy trình, API và Chromium trên Docker Compose cách ly. Chỉ chạy full theo [hướng dẫn DB thử](../../README.md). Bằng chứng gồm thời gian UTC, tên bộ kiểm tra và SHA-256 ràng buộc mã việc, scope và các đối tượng Git của phần mã. Nội dung docs thông thường, README và CONTRIBUTING nằm ngoài dấu vân tay. Yêu cầu trong docs/requirements, AGENTS.md, PLANS.md, skill, CI và mã kiểm tra đều được tính. Dấu vân tay phát hiện thay đổi sau kiểm thử, không chứng thực danh tính người chạy.
+Quick kiểm tra kế hoạch, cấu trúc T4, PSR-12, ESLint, Prettier, Vitest và Vite build. Full thêm kiểm thử quy trình, API và Chromium trên Docker Compose cách ly. Chỉ chạy full theo [hướng dẫn DB thử](../../README.md). Bằng chứng gồm thời gian UTC, tên bộ kiểm tra và SHA-256 ràng buộc mã việc, scope và các đối tượng Git của phần mã. Nội dung docs thông thường, README và CONTRIBUTING nằm ngoài dấu vân tay. Yêu cầu trong docs/requirements, AGENTS.md, PLANS.md, skill, CI và mã kiểm tra đều được tính. Dấu vân tay phát hiện thay đổi sau kiểm thử, không chứng thực danh tính người chạy.
 
 ## Hook riêng của Codex
 
@@ -61,12 +61,17 @@ Hook Codex hỗ trợ lúc làm việc. Lệnh shell và công cụ khác có th
 ## Kiểm tra phạm vi nộp mà không gửi dữ liệu
 
 ```sh
-node scripts/gate.mjs range checkpoint-t2.1 HEAD release/t2.2
+node scripts/gate.mjs range 0000000000000000000000000000000000000000 HEAD release/t4
 node scripts/gate.mjs range main HEAD main
 ```
 
-Cả hai lệnh phải đạt trước khi phát hành T2. Với lần đẩy đầu tiên, GitHub gửi SHA gốc toàn số 0. Mốc cố định là commit ff0b094 của checkpoint-t2.1. Kiểm tra xét các đường dẫn đặc trưng của mốc sau trong cả cây cuối và lịch sử mới, kể cả tệp đã thêm rồi xóa. Bản cũ đến checkpoint-t2.1 được miễn quy tắc kế hoạch mới. Kiểm tra đường dẫn không xác nhận mọi chi tiết nghiệp vụ. Giữ nguyên tag của các mốc đã chốt.
+Chạy trên ứng viên đã đóng nhiệm vụ. Lệnh đầu mô phỏng push nhánh mới. Lệnh sau dùng main làm gốc và kiểm chính sách của nhánh đích, không ghi lên GitHub.
+
+- Mốc miễn kiểm hồ sơ cũ chỉ là ff0b094 (T2) và db99b37 (T4). Gate kiểm đường dẫn T5 trong cây và lịch sử trước khi loại phần T4 cũ khỏi bước kiểm hồ sơ.
+- development/t4 và fix/t4-retest giữ khai báo T2. release/t2.2 chỉ nhận T2. Khi đích là main, khai báo T2 vẫn chặn T4 và T5.
+- release/t4 và tag checkpoint-t4 có thể kèm số phiên bản yêu cầu khai báo T4. Khi main hoặc nhánh sửa mới fix/t4-* khai báo T4, cùng áp dụng điều kiện nguồn gốc là có cả 359a7e4 lẫn ee8f5be trong lịch sử. Hai SHA này không miễn kiểm các commit.
+- Nhánh phát hành, main và tag T4 phải hết doing. Gate kiểm các đường dẫn đã biết, cần review thủ công chức năng nằm trong tệp dùng chung. Không di chuyển các tag cũ. Xem [hồ sơ T4](../testing/release-t4.md).
 
 Git hook cục bộ có thể bị bỏ qua. Để bảo vệ nhánh trên máy chủ, sau khi được phép đưa workflow lên, cần xác nhận một lần chạy thật và cấu hình [required status checks của GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) cho job verify. Khi có người review độc lập, ưu tiên rà thay đổi workflow, quy tắc, lệnh test và mốc nộp trong PR. Không tự bật quy tắc yêu cầu người duyệt khác khi lớp chỉ có một người thực hiện.
 
-Xem [bằng chứng kiểm tra tại máy](../plans/completed/OPS-003.md).
+Xem [bằng chứng kiểm tra tại máy](../plans/completed/OPS-010.md).

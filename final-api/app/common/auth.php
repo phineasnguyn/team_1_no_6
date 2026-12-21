@@ -7,6 +7,11 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/../controller/common.php';
 require_once __DIR__ . '/../model/store.php';
 
+function matchesPassword(string $password, string $hash): bool
+{
+    return strlen($password) <= 72 && !str_contains($password, chr(0)) && password_verify($password, $hash);
+}
+
 function invalid(string $key, string $message): never
 {
     throw new ApiException(422, $message, [$key => $message]);
@@ -40,19 +45,23 @@ function sessionInfo(): array
 function boot(string $required = '', array $methods = ['GET']): array
 {
     $origin = getenv('APP_URL') ?: 'http://127.0.0.1:5173';
-    api_init(array_unique([$origin,'http://localhost:5173','http://127.0.0.1:5173','http://127.0.0.1:8000']));
+    api_init(array_unique([$origin,'http://localhost:5173','http://127.0.0.1:5173','http://127.0.0.1:8000','http://127.0.0.1:5174']));
     $method = require_method($methods);
     session_start(['use_strict_mode' => 1,'cookie_httponly' => 1,'cookie_samesite' => 'Lax','cookie_secure' => str_starts_with($origin, 'https://')]);
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
     $who = sessionInfo()['actor'];
     if ($who) {
         $fresh = actor($who['role'], $who['id']);
-        if (!$fresh) {
+        if (!$fresh || ($fresh['session_version'] ?? 0) !== ($who['session_version'] ?? 0)) {
             resetSession();
+            header('X-Session-State: revoked');
             $who = null;
         } else {
               $who = $_SESSION[$who['role']] = $fresh + ['role' => $who['role'],'login_at' => $who['login_at']];
         }
+    } elseif ($method === 'GET') {
+        // A different tab may already have consumed the revocation.
+        header('X-Session-State: guest');
     }
     if ($required !== '' && ($who['role'] ?? null) !== $required) {
         throw new ApiException($who ? 403 : 401, 'Vui lòng đăng nhập đúng quyền.');

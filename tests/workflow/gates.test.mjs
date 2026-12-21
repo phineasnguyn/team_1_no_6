@@ -422,3 +422,116 @@ test("New T2 release checks all commits after the pinned baseline and requires T
     { fail: /Thiếu.*submission/ },
   );
 });
+
+test("T4 checks new branches, missing plans, submission and reverted T5 paths", (t) => {
+  const f = fixture(t);
+  f.gate("uninstall");
+  const policy = "scripts/workflow/gates.mjs";
+  f.write(
+    policy,
+    f.read(policy).replace("db99b37b017df3e239c3db37dee03a019a08c815", f.base),
+  );
+  const args = ["range", "0".repeat(40), "HEAD", "fix/t4-retest"];
+  assert.match(f.gate(...args), /PASS · 0 commit/);
+  f.write("demo/bad.mjs", "export default 42;\n");
+  f.git("add", "demo");
+  f.git("commit", "-qm", "fix: no plan");
+  const reject = (fail) =>
+    f.call(process.execPath, ["scripts/gate.mjs", ...args], { fail });
+  reject(/stage.*doing/);
+  const later = "final-api/admin/report.php";
+  f.write(later, "<?php\n");
+  f.git("add", later);
+  f.git("commit", "-qm", "feat: T5");
+  reject(/report.php/);
+  f.git("rm", "-q", later);
+  f.git("commit", "-qm", "revert: T5");
+  reject(/Lịch sử/);
+  f.git("rm", "-q", "docs/requirements/submission.txt");
+  f.git("commit", "-qm", "chore: missing stage");
+  reject(/Thiếu.*submission/);
+});
+
+test("The T4 legacy exemption cannot hide T4 history on main", (t) => {
+  const f = fixture(t);
+  f.gate("uninstall");
+  const policy = "scripts/workflow/gates.mjs";
+  f.write(
+    policy,
+    f.read(policy).replace("db99b37b017df3e239c3db37dee03a019a08c815", f.base),
+  );
+  f.git("rm", "-q", "final-api/shop/checkout.php");
+  f.git("commit", "-qm", "revert: remove checkout");
+  f.call(
+    process.execPath,
+    ["scripts/gate.mjs", "range", "0".repeat(40), "HEAD", "main"],
+    {
+      fail: /Lịch sử/,
+    },
+  );
+});
+
+test("T4 promotion needs both approved histories, a closed task and the correct target", (t) => {
+  const f = fixture(t);
+  const policy = "scripts/workflow/gates.mjs";
+  const original = f.read(policy);
+  const pin = (main, repair) =>
+    f.write(
+      policy,
+      original
+        .replace("db99b37b017df3e239c3db37dee03a019a08c815", f.base)
+        .replace("359a7e414b70e70cfe1f0e1654492ede76c98108", main)
+        .replace("ee8f5be3039cf584b9cf7bd21841754ecd77b5a1", repair),
+    );
+  const zero = "0".repeat(40);
+  const reject = (branch, fail) =>
+    f.call(
+      process.execPath,
+      ["scripts/gate.mjs", "range", zero, "HEAD", branch],
+      { fail },
+    );
+  pin(f.base, f.base);
+  reject("release/t4", /phải là T4/);
+  const stage = "docs/requirements/submission.txt";
+  f.task("new", "OPS-001", "Candidate", stage);
+  f.task("start", "OPS-001");
+  f.write(stage, "T4\n");
+  f.git("add", "docs");
+  f.git("commit", "-qm", "chore: prepare [OPS-001]");
+  reject("release/t4", /doing/);
+  f.write(
+    plan,
+    f.read(plan).replace("[ ]", "[x]") +
+      "\n## Kết quả\nVerified fixture.\n## Review\nQA.\n",
+  );
+  f.write(policy, original);
+  f.task("finish", "OPS-001", "quick");
+  f.git("add", "docs");
+  f.git("commit", "-qm", "chore: ready [OPS-001]");
+  const unknown = "a".repeat(40);
+  pin(unknown, f.base);
+  reject("main", /thiếu lịch sử/);
+  pin(f.base, unknown);
+  reject("release/t4", /thiếu lịch sử/);
+  pin(f.base, f.base);
+  assert.match(f.gate("range", zero, "HEAD", "release/t4"), /PASS · 2 commit/);
+  assert.match(f.gate("range", f.base, "HEAD", "main"), /PASS · 2 commit/);
+  for (const target of ["refs/tags/checkpoint-t4.1", "fix/t4-followup"])
+    assert.match(f.gate("range", f.base, "HEAD", target), /PASS · 2 commit/);
+  for (const target of [
+    "development/t4",
+    "release/t2.2",
+    "refs/tags/checkpoint-t2.3",
+  ])
+    reject(target, /phải là T2/);
+  // Forge invalid history only inside this temporary repository.
+  f.gate("uninstall");
+  const later = "final-api/admin/report.php";
+  f.write(later, "<?php\n");
+  f.git("add", later);
+  f.git("commit", "-qm", "feat: T5");
+  reject("release/t4", /report.php/);
+  f.git("rm", "-q", later);
+  f.git("commit", "-qm", "revert: T5");
+  reject("main", /Lịch sử/);
+});

@@ -5,6 +5,7 @@ const products = '**/api/shop/products.php?*';
 
 for (const [input, corrected, pager, count, first, calls] of [
   ['q=Ivory&page=2', '1', '1 / 1', 1, '01', 2],
+  ['q=Ivory&page=1', '1', '1 / 1', 1, '01', 1],
   ['page=999', '2', '2 / 2', 6, '11', 2],
   ['page=2', '2', '2 / 2', 6, '11', 1],
   ['q=KhongTonTai&page=9', '1', '1 / 1', 0, '', 2],
@@ -82,6 +83,14 @@ test('C15-2 a late correction cannot overwrite a newer search', async ({ page })
   await (await done).finished();
   await expect(page.locator('#shop article h3')).toHaveText('Áo len Ivory');
   expect(query(page).get('page')).toBe('1');
+});
+
+test('C15-2 keep advanced filters on correction', async ({ page }) => {
+  await page.goto('/#/?q=Ivory&min=0&max=99999999&sort=asc&page=99');
+  await expect(page.locator('#shop article h3')).toHaveText('Áo len Ivory');
+  await expect.poll(() => query(page).get('page')).toBe('1');
+  for (const [key, value] of Object.entries({ q: 'Ivory', min: '0', max: '99999999', sort: 'asc' }))
+    expect(query(page).get(key)).toBe(value);
 });
 
 test('C15-2 same tab hash edits refresh filters without a duplicate request', async ({ page }) => {

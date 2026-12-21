@@ -1,17 +1,26 @@
-import assert from 'node:assert/strict'
+import assert from "node:assert/strict";
 if (process.env.TEST_DB !== "isolated")
   throw Error("Use an isolated database for category tests");
-const base=process.env.API_URL||'http://127.0.0.1:8000'
-let cookie='',csrf
-async function call(url,body,status=200){
- const r=await fetch(base+'/'+url,{method:body?'POST':'GET',headers:{Cookie:cookie,'X-CSRF-Token':csrf||'','Content-Type':'application/json'},body:JSON.stringify(body)})
- const data=await r.json()
- cookie=r.headers.get('Set-Cookie')?.split(';')[0]||cookie
- csrf=data.data?.csrf||csrf
- assert.equal(r.status,status,url+' '+data.message)
- return status === 200 ? data.data : data
+const base = process.env.API_URL || "http://127.0.0.1:8000";
+let cookie = "",
+  csrf;
+async function call(url, body, status = 200) {
+  const r = await fetch(base + "/" + url, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Cookie: cookie,
+      "X-CSRF-Token": csrf || "",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await r.json();
+  cookie = r.headers.get("Set-Cookie")?.split(";")[0] || cookie;
+  csrf = data.data?.csrf || csrf;
+  assert.equal(r.status, status, url + " " + data.message);
+  return status === 200 ? data.data : data;
 }
-await call('session.php')
+await call("session.php");
 // C15: check the public catalog as a guest, before any sign-in.
 const products = "shop/products.php";
 const first = await call(products);
@@ -57,7 +66,7 @@ assert.equal(
 console.log(
   "PASS C15 · guest catalog, visible products, pagination, name, description and stock",
 );
-await call('admin/categories.php',undefined,401)
+await call("admin/categories.php", undefined, 401);
 const empty = { login: "Hãy nhập login id", password: "Hãy nhập password" };
 const short = {
   login: "Hãy nhập login id tối thiểu 4 ký tự",
@@ -108,15 +117,25 @@ for (const [login, message] of [
 console.log(
   "PASS A01-2 · required, lengths, shared sign-in error and account status",
 );
-await call('login.php',{login:'user1@example.test',password:'User123!'})
-await call('admin/categories.php',undefined,403)
-await call('logout.php',{})
-await call('login.php',{login:'admin001',password:'Admin123!'})
-assert.equal((await call('admin/categories.php')).pagination.per_page,10)
-await call('admin/categories.php',{name:'Đồ len',sort_order:0,visible_flag:1},422)
-await call('admin/categories.php',{id:1,action:'delete'},409)
-assert.equal((await call('shop/products.php?q='+encodeURIComponent('nội bộ'))).items.length,0)
-console.log('PASS T2 · sessions, restrictions, duplicate name, hidden category, pagination')
+await call("login.php", { login: "user1@example.test", password: "User123!" });
+await call("admin/categories.php", undefined, 403);
+await call("logout.php", {});
+await call("login.php", { login: "admin001", password: "Admin123!" });
+assert.equal((await call("admin/categories.php")).pagination.per_page, 10);
+await call(
+  "admin/categories.php",
+  { name: "Đồ len", sort_order: 0, visible_flag: 1 },
+  422,
+);
+await call("admin/categories.php", { id: 1, action: "delete" }, 409);
+assert.equal(
+  (await call("shop/products.php?q=" + encodeURIComponent("nội bộ"))).items
+    .length,
+  0,
+);
+console.log(
+  "PASS T2 · sessions, restrictions, duplicate name, hidden category, pagination",
+);
 
 const categories = "admin/categories.php";
 const draft = { name: "QA khăn " + Date.now(), sort_order: 0, visible_flag: 1 };
@@ -161,6 +180,9 @@ for (const input of [draft, hidden]) {
       })),
       [input],
     );
+    // T4 edits must not silently hide an existing category.
+    await call(categories, { id, name: input.name, sort_order: 3 }, 422);
+    assert.deepEqual((await findCategory(input.name)).items, items);
     const duplicate = await call(categories, input, 422);
     assert.equal(duplicate.errors.name, "Tên danh mục đã tồn tại.");
     assert.equal((await findCategory(input.name)).pagination.total, 1);
