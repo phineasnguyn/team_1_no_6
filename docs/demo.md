@@ -38,6 +38,9 @@ Bản local.ps1 luôn dùng Mailpit. Để kiểm tra SMTP thật, dùng môi tr
 Đăng ký, mở link một lần, thử lại, yêu cầu cấp mật khẩu, dùng admin duyệt, đổi mật khẩu, đặt và cập nhật đơn. Kiểm tra cả mục thư rác. Ghi giờ, loại thư và kết quả, che email, token, mật khẩu. Sau đó trả cấu hình về Mailpit. Nếu không có người nhận thử và SMTP thì mục này vẫn là NOT RUN.
 
 ## Tác vụ nền
-Chạy thủ công `docker compose exec -T -u www-data api php batch/delete_inactive_users.php` trên DB thử. Đây là thao tác xóa thật với tài khoản chưa kích hoạt quá 24 giờ. Kiểm tra batch/log/delete_inactive_users.log trong container. Mẫu Linux [winter.cron](../scripts/winter.cron) chạy phút 0 mỗi giờ. Thay đường dẫn và kiểm tra đúng môi trường trước khi cài. Trên Windows có thể cấu hình Task Scheduler gọi PHP CLI mỗi giờ với biến DB_* tương ứng. Chưa cài tác vụ tự động.
+
+Để thử tự động, chạy `node tests/cron/check.mjs` tại thư mục gốc. Lệnh tự tạo DB dùng một lần, chạy cron mỗi phút hai lần rồi kiểm tra dừng. Xem [kết quả và điều kiện chạy](testing/NC-A00-2.md).
+
+Chạy thủ công `docker compose exec -T -u www-data api php batch/delete_inactive_users.php` trên DB thử. Đây là thao tác xóa thật với tài khoản chưa kích hoạt quá 24 giờ. Kiểm tra batch/log/delete_inactive_users.log trong container. Mẫu Linux [winter.cron](../scripts/winter.cron) chạy phút 0 mỗi giờ. Thay đường dẫn và kiểm tra đúng môi trường trước khi cài. Trên Windows có thể cấu hình Task Scheduler gọi PHP CLI mỗi giờ với biến DB_* tương ứng. Chưa cài lịch trên host hoặc VPS.
 
 Đã [thử lịch và lệnh riêng trên QA](testing/NC-A00-1.md). Kiểm tra quyền của www-data trên log cũ và thư mục ảnh trước khi dùng. Nếu mã thoát khác 0, đọc log để phân biệt lỗi trước và sau khi lưu dữ liệu.

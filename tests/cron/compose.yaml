@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mysql:8.4
+    command: ["--default-time-zone=+07:00"]
+    environment:
+      MYSQL_DATABASE: winter_test
+      MYSQL_USER: winter
+      MYSQL_PASSWORD: ${CRON_QA_PASSWORD:?Use the cron QA runner}
+      MYSQL_ROOT_PASSWORD: ${CRON_QA_ROOT:?Use the cron QA runner}
+    tmpfs:
+      - /var/lib/mysql:size=768m
+    volumes:
+      - ../../database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -uwinter winter_test -e 'SELECT 1 FROM orders LIMIT 1'",
+        ]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+  app:
+    build: ../../final-api
+  worker:
+    build:
+      context: .
+      additional_contexts:
+        app: service:app
+      dockerfile_inline: |
+        FROM app
+        RUN apt-get update && apt-get install -y --no-install-recommends cron && rm -rf /var/lib/apt/lists/*
+        COPY tick.sh /qa/tick.sh
+    command: ["sleep", "600"]
+    environment:
+      DB_HOST: db
+      DB_NAME: winter_test
+      DB_USER: winter
+      DB_PASSWORD: ${CRON_QA_PASSWORD:?Use the cron QA runner}
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      TEST_DB: isolated
+      BATCH_QA: disposable
+    depends_on:
+      db:
+        condition: service_healthy
+networks:
+  default:
+    internal: true
