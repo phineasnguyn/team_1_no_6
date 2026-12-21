@@ -60,4 +60,4 @@ Các tên .spec nằm trong final-frontend/tests và có đuôi .js. Tệp API �
 
 ## Giới hạn
 
-T4-A12-1 chờ SMTP được phép và bằng chứng thư đến bên ngoài. Hai biểu đồ được kiểm qua phần tử hiển thị và dữ liệu, chưa đánh giá từng điểm ảnh. Đã kiểm chương trình dọn tài khoản trong QA, chưa chạy lịch cron hệ thống. Ngày 21/12 đã đồng bộ bản T4.1. Trước khi phát hành cần xác nhận lại trạng thái PR và CI trên đúng SHA cuối.
+Ngày 21/12 đã xác nhận [9/9 thư đến Gmail trên T5](T4-A12-1-smtp.md) và khôi phục Mailpit. Hai biểu đồ được kiểm qua phần tử hiển thị và dữ liệu, chưa đánh giá từng điểm ảnh. Đã kiểm chương trình dọn tài khoản trong QA, chưa chạy lịch cron hệ thống. Ngày 21/12 đã đồng bộ bản T4.1. Trước khi phát hành cần xác nhận lại trạng thái PR và CI trên đúng SHA cuối.

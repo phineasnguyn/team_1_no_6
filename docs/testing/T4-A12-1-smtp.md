@@ -1,6 +1,6 @@
 # T4-A12-1 · Xác minh email trên T5
 
-Ngày 21/12/2026 · `release/t5` tại `ba12f0f` · Chưa đủ bằng chứng thư đến bên ngoài. Kết quả chỉ áp dụng cho bản đã thử. Xem [kế hoạch](../plans/active/T4-A12-1.md) và [hướng dẫn thử thư riêng](../demo.md).
+Ngày 21/12/2026 · `release/t5` · Thử nội bộ tại `ba12f0f`, thử SMTP thật tại `9764a24` với cùng mã ứng dụng. Chỉ xác nhận kết quả trên T5. Xem [kế hoạch](../plans/completed/T4-A12-1.md) và [hướng dẫn thử thư riêng](../demo.md).
 
 ## Bằng chứng trên máy local
 
@@ -17,16 +17,18 @@ Ngày 21/12/2026 · `release/t5` tại `ba12f0f` · Chưa đủ bằng chứng t
 
 ## Phiếu nghiệm thu SMTP thật
 
+Ngày 21/12/2026, giờ Việt Nam (UTC+7). **9/9 thư vào hộp đến.** PHP tạm thời dùng PHPMailer với SMTP có xác thực và TLS. Hộp gửi và hộp nhận khác nhau. Vue trên máy local dùng API nối cùng CSDL thử. Đã kiểm tra nhãn INBOX của hai thư tài khoản trên Gmail người nhận. Không có thư khớp trước lần chạy này. Khi kết nối Gmail gián đoạn, người nhận trực tiếp xác nhận bảy thư đơn hàng trong hộp đến và nội dung khớp. Đã đối chiếu kết quả gửi của PHP, chủ đơn, số tiền và lịch sử từng đơn qua API. Thời gian ở các dòng đơn hàng là giờ ghi sự kiện trong DB.
+
 Dùng cấu hình riêng ngoài Git, đúng người nhận đã chỉ định và dữ liệu mẫu. Không chạy bộ test tự động trên SMTP thật. Ghi thời gian, SHA, loại thư, thư mục nhận, số thư, trạng thái HTTP và kết quả nghiệp vụ. Không lưu thư gốc, email, liên kết, mật khẩu, mã kích hoạt hoặc trace.
 
 | Màn | Thao tác và bằng chứng cần có | Kết quả |
 | --- | --- | --- |
-| 12–13 | Đăng ký, nhận đúng một thư trong hộp đến hoặc thư rác. Chỉ thấy thư đã gửi chưa đủ. Kiểm tra đúng địa chỉ local trước khi mở. Kích hoạt một lần, đăng nhập và dùng lại liên kết nhận 422. | NOT RUN |
-| 11 | Yêu cầu quên mật khẩu chưa gửi thư. Admin duyệt cho đúng tài khoản thử. Một thư đến, mật khẩu mới dùng được, mật khẩu cũ bị từ chối. Đổi ngay mật khẩu thử. | NOT RUN |
-| 17 | Tạo đơn bằng chính tài khoản thử. Đối chiếu mã đơn, sản phẩm, số lượng, giá, tổng và địa chỉ giả. | NOT RUN |
-| 09 | Dùng đơn vừa tạo để chuyển sang đang giao rồi đã giao. Từng thư khớp trạng thái và ghi chú của sự kiện tương ứng. | NOT RUN |
-| 09, 18 | Tạo hai đơn khác của tài khoản thử. Admin hủy một đơn, người mua hủy đơn còn lại. Đối chiếu thư theo mã đơn và lý do. | NOT RUN |
-| Khôi phục | Kể cả khi thử lỗi, gỡ cấu hình gửi thật, xác nhận lại Mailpit bằng một thư mới và kiểm tra không còn thông tin xác thực trong môi trường thử. | NOT RUN |
+| 12–13 | 15:41:25 · Một thư kích hoạt trong hộp đến. Tên hiển thị, thời hạn 24 giờ và địa chỉ Vue local đúng. Trước kích hoạt, đăng nhập trả 403. Chromium mở liên kết từ thư, Vue báo thành công, API trả 200. Đăng nhập thành công, dùng lại liên kết trả 422. MySQL xác nhận trạng thái 1, mã đã xóa và thời hạn NULL. | PASS |
+| 11 | 15:42:08 · Yêu cầu quên mật khẩu bật cờ, chưa có thư mới. Admin duyệt, có một thư cấp lại. Cờ đã xóa, mật khẩu cũ trả 401. Người nhận đăng nhập bằng mật khẩu tạm và đổi ngay trên máy. Đã kiểm tra session_version tăng từ 1 lên 2 và đăng nhập lại thành công. | PASS |
+| 17 | 15:46:33, 15:47:07 và 15:47:22 · Ba đơn mới, mỗi đơn một xác nhận, một Áo thun Essential, tổng 390.000 đ, địa chỉ giả. | PASS |
+| 09 | 15:46:51 và 15:47:01 · Đơn đầu có hai thông báo đang giao và đã giao, lịch sử 1 → 2 → 3. | PASS |
+| 09, 18 | 15:47:14 và 15:47:29 · Hai đơn còn lại có một thư hủy mỗi đơn. Lịch sử 1 → 9 và lý do đúng, cancelled_by lần lượt là 2 (cửa hàng) và 1 (người mua chọn Đặt nhầm). | PASS |
+| Khôi phục | 15:48 · Tiến trình SMTP thật đã dừng, cổng thử không còn lắng nghe. PHP chính chỉ dùng Mailpit, không có tài khoản SMTP. API và proxy Vue trả dấu hiệu QA. Đăng ký mới nhận một thư nội bộ, kích hoạt 200, đăng nhập thành công, dùng lại trả 422. | PASS |
 
 Nếu chưa nhận được thư đầu tiên, dừng gửi tiếp và đối chiếu lỗi đã che dữ liệu. Không dùng đơn seed cho thử thư thật. Ghi riêng trường hợp thư nằm trong thư rác.
 

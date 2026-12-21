@@ -20,7 +20,7 @@ Ngày 19/12/2026. Chỉ dùng dữ liệu giả trên các stack QA riêng với
 
 ## Giới hạn
 
-[T4-A12-1](../plans/active/T4-A12-1.md) vẫn chờ. Chưa thử chuyển phát tới hộp thư thật, lọc spam hoặc liên kết từ thiết bị ngoài. Chưa có xác nhận giảng viên chấp nhận Mailpit thay thế. Không đổi cấu hình SMTP, không gửi ra ngoài.
+Đợt 19/12 chỉ dùng Mailpit. Ngày 21/12 đã [kiểm tra thư thật](T4-A12-1-smtp.md) và đóng [T4-A12-1](../plans/completed/T4-A12-1.md) trên T5. Chưa thử liên kết từ thiết bị ngoài.
 
 ## Vấn đáp
 

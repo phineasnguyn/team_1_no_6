@@ -10,11 +10,11 @@ Cập nhật 21/12/2026.. Phiên phụ trách A/B/C. Thư mục làm việc chí
 
 Xem [quyết định ghép nhánh](architecture/t5-integration.md), [hồ sơ demo và PR nháp](testing/t5-handover.md). [Ma trận 67 nhóm](testing/no6-matrix.md) ghi kết quả trước khi sửa T4. Đối chiếu trạng thái hiện hành ở OPS-016. Nếu main hoặc release/t5 tiến thêm, đối chiếu lại SHA, diff và CI trước khi phát hành. Không tự phát hành, bật cron hoặc gửi email thật.
 
-Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Chưa xác nhận trọn BB vì thiếu thư đến hộp thư bên ngoài. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
+Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Đã kiểm chứng thư thật trên T5. Tiếp theo kiểm tra hai phiên quản trị cùng xử lý đơn và lịch cron trong Docker QA. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
 ## Bảng việc
 
-- 21/12/2026 · [T4-A12-1 trên release/t5](testing/T4-A12-1-smtp.md) · Đạt full, 9 thư Mailpit cho một người mua giả, xử lý SMTP lỗi và kết nối TLS tới máy chủ gửi thật. Chưa có bằng chứng xác thực SMTP và nhận thư bên ngoài.
+- 21/12/2026 · [T4-A12-1 trên release/t5](testing/T4-A12-1-smtp.md) · Đạt full, 9 thư Mailpit cho một người mua giả, xử lý SMTP lỗi và kết nối TLS tới máy chủ gửi thật. Đã nhận 9/9 thư thật và xác minh lại Mailpit sau khi tắt SMTP ngoài.
 
 Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b094 và development/t5 c66fd97. [Kế hoạch hoàn thiện](plans/no6-completion.md) ưu tiên T2-A01-1 → T2-A01-2 → T2-B03-1 → T2-C15-1 trước OPS-002. Đã đóng [T2-A01-1](plans/completed/T2-A01-1.md) trên nhánh sửa riêng fix/t2-a01-1 tại ac4ab75 và đồng bộ vào development/t5. Xem [biên bản hai phiên bản](testing/T2-A01-1.md). Đã đóng [T2-A01-2](plans/completed/T2-A01-2.md) về lỗi tại từng ô đăng nhập trên fix/t2-a01-2 tại d19e978 và đồng bộ vào development/t5. Xem [kết quả kiểm thử và hướng dẫn tự thử](testing/T2-A01-2.md). main vẫn là bản nộp cũ.
 
@@ -22,7 +22,7 @@ Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b
 
 Đã đóng [T2-C15-1](plans/completed/T2-C15-1.md) trên fix/t2-c15-1 tại 92ccdbb. Cả hai bản đã kiểm tra tìm kiếm và phân trang. Xem [đối chiếu danh sách sản phẩm](testing/T2-C15-1.md). Đã đóng bốn việc sửa T2 sau audit. Đã chạy tổng duyệt kỹ thuật, chưa ghép main.
 
-Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/completed/OPS-002.md) đã hoàn thành. [Ba phần tự trình bày](learning/OPS-002.md) đều đạt. [T4-A12-1](plans/active/T4-A12-1.md) chờ đủ điều kiện gửi thư thử ra ngoài. Các mốc cũ giữ bằng chứng riêng.
+Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/completed/OPS-002.md) đã hoàn thành. [Ba phần tự trình bày](learning/OPS-002.md) đều đạt. [T4-A12-1](plans/completed/T4-A12-1.md) đạt trên release/t5 tại 9764a24. Các mốc cũ giữ bằng chứng riêng.
 
 ## Đã phát hành T2.2
 
@@ -74,3 +74,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 20/12/2026 · [OPS-014](plans/completed/OPS-014.md) · PASS full
 - 20/12/2026 · [OPS-016](plans/completed/OPS-016.md) · PASS full
 - 21/12/2026 · [OPS-017](plans/completed/OPS-017.md) · PASS full
+- 21/12/2026 · [T4-A12-1](plans/completed/T4-A12-1.md) · PASS quick

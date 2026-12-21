@@ -49,4 +49,4 @@ Trình duyệt gửi yêu cầu qua Vue tới PHP. PHP đọc phiên máy chủ 
 
 - Xác minh SHA của main có lịch sử 1c79e93. So diff mới, kiểm lại gate, chạy full trên QA mới và ghi SHA đầu nhánh bằng `git rev-parse HEAD`.
 - Đối chiếu liên kết Actions cho push và PR đúng SHA trong nội dung PR. Chờ phê duyệt trước khi ghép. Giữ lịch sử hai cha.
-- Rủi ro còn mở gồm thư ngoài và kiểm chứng lịch cron thực tế. Không đưa bí mật vào PR. Nếu có lỗi, dừng phát hành, sửa bằng task và thử lại. Khi cần hoàn tác sau phát hành, dùng PR hoàn tác về T4 và phục hồi bản sao vào DB riêng để đối chiếu trước khi đổi kết nối.
+- Đã xác minh [thư ngoài trên T5](T4-A12-1-smtp.md). Cần kiểm chứng lịch cron thực tế. Không đưa bí mật vào PR. Nếu có lỗi, dừng phát hành, sửa bằng task và thử lại. Khi cần hoàn tác sau phát hành, dùng PR hoàn tác về T4 và phục hồi bản sao vào DB riêng để đối chiếu trước khi đổi kết nối.
