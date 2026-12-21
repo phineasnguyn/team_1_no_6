@@ -10,9 +10,11 @@ Cập nhật 21/12/2026.. Phiên phụ trách A/B/C. Thư mục làm việc chí
 
 Xem [quyết định ghép nhánh](architecture/t5-integration.md), [hồ sơ demo và PR nháp](testing/t5-handover.md). [Ma trận 67 nhóm](testing/no6-matrix.md) ghi kết quả trước khi sửa T4. Đối chiếu trạng thái hiện hành ở OPS-016. Nếu main hoặc release/t5 tiến thêm, đối chiếu lại SHA, diff và CI trước khi phát hành. Không tự phát hành, bật cron hoặc gửi email thật.
 
-Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Đã kiểm chứng thư thật trên T5. Tiếp theo kiểm tra hai phiên quản trị cùng xử lý đơn và lịch cron trong Docker QA. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
+Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Đã kiểm chứng thư thật và xử lý đồng thời bằng hai trình duyệt trên T5. Tiếp theo kiểm tra lịch cron trong Docker QA. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
 ## Bảng việc
+
+- 21/12/2026 · [T4-C09-3 trên T5](testing/T4-C09-3.md) · Chromium và Firefox cùng chờ khóa một đơn, hai admin riêng. Đạt cả hai kết quả cuối, gửi lại đều trả 409. Đã kiểm lịch sử, kho, doanh thu và Mailpit. Full đạt trên DB sạch khác.
 
 - 21/12/2026 · [T4-A12-1 trên release/t5](testing/T4-A12-1-smtp.md) · Đạt full, 9 thư Mailpit cho một người mua giả, xử lý SMTP lỗi và kết nối TLS tới máy chủ gửi thật. Đã nhận 9/9 thư thật và xác minh lại Mailpit sau khi tắt SMTP ngoài.
 
@@ -75,3 +77,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 20/12/2026 · [OPS-016](plans/completed/OPS-016.md) · PASS full
 - 21/12/2026 · [OPS-017](plans/completed/OPS-017.md) · PASS full
 - 21/12/2026 · [T4-A12-1](plans/completed/T4-A12-1.md) · PASS quick
+- 21/12/2026 · [T4-C09-3](plans/completed/T4-C09-3.md) · PASS full

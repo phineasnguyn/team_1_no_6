@@ -38,7 +38,7 @@ Các tên .spec nằm trong final-frontend/tests và có đuôi .js. Tệp API �
 | 06 | Kiểm ảnh giả, giới hạn dung lượng, xác nhận và thêm sản phẩm | product-form.spec, t4.spec | PASS |
 | 07 | Đổi tồn, giữ hoặc thay ảnh, kiểm sản phẩm đang sửa | product-form.spec, t4.spec | PASS |
 | 08 | Tìm mã đơn, ngày biên, nhiều trạng thái và tổng qua các trang | order-search.spec, order-search.php, t4.spec | PASS |
-| 09 | Admin đổi ID, Back, 404, chuyển trạng thái, tranh chấp và hoàn kho | order-target.spec, receipt, risk | PASS |
+| 09 | Admin đổi ID, Back, 404, chuyển trạng thái, tranh chấp và hoàn kho | order-target.spec, receipt, risk, [hai trình duyệt trên T5 ngày 21/12](T4-C09-3.md) | PASS |
 | 10 | Kỳ báo cáo, KPI, doanh thu qua tháng, top 5, tồn kho, hai biểu đồ và phản hồi muộn | report-period.php, t5.spec, t5 | PASS |
 | 11 | Tìm tài khoản, thu hồi phiên, cấp lại đồng thời, ngăn xóa user có đơn | admin-pages.spec, reset.spec, accounts, t5 | PASS |
 | 12 | Dữ liệu sai, ảnh, trùng email, đăng ký lại và nhận thư nội bộ | registration.spec, registration-retry.php, accounts | PASS Mailpit · chờ hộp thư thật |
