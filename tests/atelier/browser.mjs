@@ -469,10 +469,17 @@ try {
     await size.click();
     await shot("piece-phone");
     await at(".closepiece").click();
+    const origin = await at(".campaign-search input").boundingBox();
     await at(".campaign-search input").fill(" Ivory ");
     await at(".campaign-search input").press("Enter");
     await at('[data-id="15"]').waitFor();
     check((await at(".product").count()) === 1, "tìm từ trang chủ");
+    const destination = await at(".campaign-search input").boundingBox();
+    check(
+      Math.abs(origin.y - destination.y) < 2 &&
+        Math.abs(origin.x - destination.x) < 2,
+      "stable search",
+    );
     await at(".profile button").first().click();
     await at(".popover button").last().click();
     await at('.switch a[href="#lookbook"]').click();

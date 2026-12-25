@@ -8,6 +8,8 @@ import Home from './views/Home.vue';
 import { state, api, notify, sessionChanges } from './services/api';
 import './style.css';
 import './details.css';
+import './nordic.css';
+import './commerce.css';
 import Account from './views/Account.vue';
 import Users from './views/Users.vue';
 import Products from './views/Products.vue';

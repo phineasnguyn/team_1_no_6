@@ -1,8 +1,10 @@
 <script setup>
+import Purchase from '../components/Purchase.vue';
 import ZoomPhoto from '../components/ZoomPhoto.vue';
 import { computed, ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { Search, ArrowDownRight } from '@lucide/vue';
+import { Search, ArrowUpRight, X, ZoomIn } from '@lucide/vue';
+import Editorial from '../components/Editorial.vue';
 import { api, params, photo, price, state, notify } from '../services/api';
 import { shopQuery } from '../services/shopQuery';
 import Pager from '../components/Pager.vue';
@@ -14,6 +16,25 @@ const data = ref({ items: [] }),
 import Filters from '../components/Filters.vue';
 const initial = { q: '', category_id: '', min: '', max: '', sort: '', per_page: 10 };
 const filterForm = ref(null);
+const detail = ref(null),
+  selected = ref(null),
+  detailError = ref('');
+let opening = 0;
+const pieces = computed(() => {
+  if (Object.keys(route.query).length || error.value) return [];
+  // Only show catalog photos curated for the campaign, never customer uploads.
+  return ['13.jpg', '0.jpg']
+    .map((avatar) => data.value.items.find((item) => item.avatar === avatar && item.quantity > 0))
+    .filter(Boolean);
+});
+function showProduct(product) {
+  opening++;
+  detailError.value = '';
+  selected.value = product;
+  detail.value.showModal();
+}
+watch([() => route.fullPath, () => state.csrf, data], () => detail.value?.close());
+
 const filters = reactive({ ...initial, ...shopQuery(route.query) }),
   qty = ref({}),
   adding = ref(false),
@@ -37,11 +58,14 @@ function clear() {
   Object.assign(filters, initial);
   load();
 }
-async function add(p) {
+async function add(p, fromDetail = false) {
   if (!canShop.value || busy.value || adding.value || !p.quantity) return;
   if (!state.actor) {
     return router.push({ name: 'login', query: { shop: '1', ...shopQuery(route.query) } });
   }
+  const view = opening;
+  const sameDetail = () => fromDetail && detail.value?.open && opening === view;
+  if (fromDetail) detailError.value = '';
   adding.value = true;
   const request = buyer;
   const current = () => request === buyer;
@@ -57,6 +81,7 @@ async function add(p) {
     );
     if (!current()) return;
     state.count = result.count;
+    if (sameDetail()) detail.value.close();
     notify('Đã thêm ' + p.name + ' vào giỏ hàng.');
   } catch (e) {
     if (!current()) return;
@@ -64,7 +89,8 @@ async function add(p) {
       notify('Chưa thêm sản phẩm. Vui lòng kiểm tra lại giỏ hàng.');
       return refreshBuyer();
     }
-    notify(e.message);
+    if (sameDetail()) detailError.value = e.message;
+    else notify(e.message);
   } finally {
     if (current()) adding.value = false;
   }
@@ -108,7 +134,7 @@ async function load(page = 1, scroll = true) {
       } finally {
         if (internalUrl === target) internalUrl = undefined;
       }
-      if (scroll && request === latestRequest) document.getElementById('shop')?.scrollIntoView();
+      if (scroll && request === latestRequest) window.scrollTo(0, 0);
     }
   } catch (e) {
     if (request === latestRequest) {
@@ -139,22 +165,20 @@ onBeforeUnmount(() => {
   latestRequest++;
 });
 function browse() {
-  document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+  router.push('/?page=1');
 }
 </script>
 <template>
-  <section class="hero">
-    <div class="intro">
-      <p class="kicker">Bộ sưu tập &nbsp; / &nbsp; Thu Đông 26</p>
-      <h1>Winter<br /><em>in the City</em></h1>
-      <button class="cream" @click="browse">Khám phá bộ sưu tập <ArrowDownRight :size="18" /></button>
-    </div>
-    <div class="cover">
-      <img src="/api/web/collection/14.jpg" alt="Trench coat nâu camel dáng dài" /><span
-        >N° 01 &nbsp; — &nbsp; THE TRENCH</span
-      >
-    </div>
-  </section>
+  <Teleport to="#mast-search"
+    ><form class="search" @submit.prevent="load()">
+      <input
+        type="search"
+        v-model.trim="filters.q"
+        placeholder="Tìm sản phẩm"
+        aria-label="Tìm sản phẩm"
+      /><button class="plain" aria-label="Tìm kiếm"><Search :size="19" /></button></form
+  ></Teleport>
+  <Editorial :pieces="pieces" @detail="showProduct" @browse="browse" />
   <section class="wrap" id="shop">
     <p v-if="!state.checkingShop && !state.csrf" class="error" role="alert">
       Chưa xác minh được phiên đăng nhập.
@@ -162,17 +186,9 @@ function browse() {
     </p>
     <p v-if="state.actor?.role === 'user'" class="shop-greeting">Xin chào {{ state.actor.name }}</p>
     <div class="heading">
-      <h2>
-        Bộ sưu tập <sup>{{ data.pagination?.total }}</sup>
-      </h2>
-      <form class="search" @submit.prevent="load()">
-        <input
-          type="search"
-          v-model.trim="filters.q"
-          placeholder="Tìm sản phẩm"
-          aria-label="Tìm sản phẩm"
-        /><button class="plain" aria-label="Tìm kiếm"><Search :size="19" /></button>
-      </form>
+      <h1>
+        Cửa hàng <sup>{{ data.pagination?.total }}</sup>
+      </h1>
     </div>
     <Filters
       ref="filterForm"
@@ -197,29 +213,29 @@ function browse() {
     <div class="grid">
       <article v-for="(p, i) in data.items" :key="p.id">
         <div class="product">
-          <ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /><span v-if="!p.quantity">Hết hàng</span>
+          <ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /><ZoomIn
+            class="magnifier"
+            aria-hidden="true"
+          /><span v-if="!p.quantity">Hết hàng</span>
         </div>
         <small
           >{{ String(data.pagination.offset + i + 1).padStart(2, '0') }} · {{ p.category }} ·
           {{ p.quantity ? 'Còn ' + p.quantity : 'Hết hàng' }}</small
         >
-        <h3>{{ p.name }}</h3>
-        <div>{{ price(p.price) }}</div>
-        <form novalidate class="buy" v-if="state.actor?.role !== 'admin'" @submit.prevent="add(p)">
-          <input
-            type="number"
-            :aria-label="'Số lượng ' + p.name"
-            placeholder="1"
-            min="1"
-            :max="p.quantity"
-            :value="qty[p.id] ?? 1"
-            @input="qty[p.id] = $event.target.value"
-            :disabled="!canShop || !p.quantity"
-            required
-          /><button class="outline" :disabled="!canShop || busy || adding || !p.quantity">
-            Thêm vào giỏ
+        <h3>
+          <button class="plain piece-name" type="button" @click="showProduct(p)">
+            {{ p.name }} <ArrowUpRight :size="16" aria-hidden="true" />
           </button>
-        </form>
+        </h3>
+        <div class="price">{{ price(p.price) }}</div>
+        <Purchase
+          v-if="state.actor?.role !== 'admin'"
+          :product="p"
+          v-model="qty[p.id]"
+          :disabled="!canShop"
+          :pending="busy || adding"
+          @buy="add(p)"
+        />
       </article>
     </div>
     <Pager
@@ -231,4 +247,40 @@ function browse() {
       "
     />
   </section>
+  <dialog
+    class="piece"
+    ref="detail"
+    aria-labelledby="piece-title"
+    @close="!$event.target.open && (selected = null)"
+    @click.self="detail.close()"
+  >
+    <div v-if="selected" class="piece-body">
+      <button
+        type="button"
+        class="plain dismiss"
+        aria-label="Đóng chi tiết"
+        @click="detail.close()"
+        autofocus
+      >
+        <X />
+      </button>
+      <ZoomPhoto :src="photo(selected.avatar)" :alt="selected.name" />
+      <div class="piece-info">
+        <p class="kicker">{{ selected.category }}</p>
+        <h2 id="piece-title">{{ selected.name }}</h2>
+        <strong class="price">{{ price(selected.price) }}</strong>
+        <p v-if="selected.description">{{ selected.description }}</p>
+        <p>{{ selected.quantity ? 'Còn ' + selected.quantity + ' sản phẩm' : 'Hết hàng' }}</p>
+        <Purchase
+          v-if="state.actor?.role !== 'admin'"
+          :product="selected"
+          v-model="qty[selected.id]"
+          :disabled="!canShop"
+          :pending="busy || adding"
+          @buy="add(selected, true)"
+        />
+        <p v-if="detailError" class="error" role="alert">{{ detailError }}</p>
+      </div>
+    </div>
+  </dialog>
 </template>

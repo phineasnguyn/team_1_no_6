@@ -111,10 +111,10 @@ if (process.env.ATELIER_PHOTOS) {
 }
 const enabled = ["lookbook", "system", "shop", "cart", "orders"];
 const components = [
+  read("lookbook.html"),
   read("shop.html"),
   read("cart.html"),
   read("orders.html"),
-  read("lookbook.html"),
 ];
 const templates = { system: read("studio.html") };
 const styles = [

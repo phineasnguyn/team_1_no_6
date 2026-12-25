@@ -1,21 +1,16 @@
 <script setup>
-import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ShoppingBag, UserRound, LogOut, ChevronDown, ArrowUpRight } from '@lucide/vue';
-import { api, state, photo, notify } from './services/api';
+import { ArrowUpRight } from '@lucide/vue';
+import SiteHeader from './components/SiteHeader.vue';
+import { api, state, notify } from './services/api';
 const router = useRouter();
-const menu = ref(false);
-watch(
-  () => state.csrf,
-  () => (menu.value = false),
-);
 async function logout() {
   const token = state.csrf;
   const current = () => token === state.csrf;
   try {
     if (!(await api('logout.php', {}, current))) return;
     state.count = 0;
-    menu.value = false;
+
     router.push('/login');
   } catch (e) {
     if (current()) notify(e.message);
@@ -23,42 +18,9 @@ async function logout() {
 }
 </script>
 <template>
-  <div @click="menu = false" class="shell">
-    <div class="ribbon">THE WINTER PRINCE <span>✳</span> HÀ NỘI &nbsp; • &nbsp; MÙA ĐÔNG 2026</div>
-    <header>
-      <nav>
-        <RouterLink to="/">Cửa hàng</RouterLink
-        ><RouterLink v-if="state.actor" to="/home">Trang chủ</RouterLink>
-        <RouterLink v-else-if="$route.path === '/'" to="/register">Đăng ký</RouterLink>
-      </nav>
-      <RouterLink class="logo" to="/">The Winter Prince</RouterLink>
-      <nav class="right">
-        <RouterLink v-if="state.actor?.role === 'user'" class="line" to="/cart" aria-label="Giỏ hàng"
-          ><ShoppingBag :size="19" />{{ state.count }}</RouterLink
-        >
-
-        <RouterLink class="line" to="/login" v-if="!state.actor"
-          ><UserRound :size="18" /> Đăng nhập</RouterLink
-        >
-        <div class="account" v-else @keydown.esc="menu = false">
-          <button class="plain" @click.stop="menu = !menu" :aria-expanded="menu">
-            <img v-if="state.actor.avatar" class="avatar" :src="photo(state.actor.avatar)" alt="" />
-            <UserRound v-else class="avatar fallback" :size="32" aria-hidden="true" />
-            <span class="account-name">{{ state.actor.name }}</span>
-            <ChevronDown :size="15" aria-hidden="true" />
-          </button>
-          <div class="dropdown" v-if="menu">
-            <small>Đăng nhập · {{ state.actor.login_at }}</small>
-            <template v-if="state.actor.role === 'user'"
-              ><RouterLink to="/profile">My Profile · Hồ sơ</RouterLink
-              ><RouterLink to="/orders">Đơn hàng của tôi</RouterLink></template
-            >
-            <button class="plain" @click="logout"><LogOut :size="16" />Đăng xuất</button>
-          </div>
-        </div>
-      </nav>
-    </header>
-    <main>
+  <div class="shell">
+    <SiteHeader @logout="logout" />
+    <main :class="{ 'admin-space': $route.meta.role === 'admin' }">
       <RouterView
         v-if="!state.changingSession"
         :key="
@@ -73,12 +35,7 @@ async function logout() {
     <div class="toast" v-if="state.message" role="status">{{ state.message }}</div>
     <footer>
       <span class="logo">The Winter Prince</span><span>Hà Nội, Việt Nam &nbsp; / &nbsp; © 2026</span
-      ><RouterLink class="line" to="/">Cửa hàng <ArrowUpRight :size="16" /></RouterLink>
+      ><RouterLink class="line" to="/?page=1">Cửa hàng <ArrowUpRight :size="16" /></RouterLink>
     </footer>
   </div>
 </template>
-<style scoped>
-.account-name {
-  max-width: min(20vw, 12rem);
-}
-</style>

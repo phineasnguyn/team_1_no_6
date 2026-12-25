@@ -1,67 +1,8 @@
 <div v-if="screen === 'shop' || screen === 'cart'" class="wrap">
-  <header class="brandrow storebar row between">
-    <a href="#lookbook" class="brand"
-      ><svg><use href="#snow" /></svg>The Winter Prince</a
-    >
-    <div class="row utility">
-      <div v-if="member" class="profile" @keydown.esc="account = false">
-        <button class="bare" @click="account = !account" :aria-expanded="account" aria-label="Tài khoản">
-          <span class="avatar">A</span><span class="wide">Xin chào An</span
-          ><ic class="wide" name="chevron-down" width="14" />
-        </button>
-        <div v-if="account" class="popover">
-          <b>An · Tài khoản mẫu</b>
-          <button
-            class="bare"
-            @click="
-              tell('Lịch sử mua hàng nằm ngoài ba màn hình mẫu.');
-              account = false;
-            "
-          >
-            Đơn hàng của tôi
-          </button>
-          <button
-            class="bare"
-            @click="
-              member = false;
-              account = false;
-              go('shop');
-            "
-          >
-            <ic name="log-out" />Đăng xuất
-          </button>
-        </div>
-      </div>
-      <template v-else
-        ><button
-          class="bare"
-          @click="
-            member = true;
-            tell('Đã vào tài khoản mẫu của An');
-          "
-        >
-          Đăng nhập</button
-        ><button class="bare" @click="tell('Đăng ký nằm ngoài bản mẫu. Chọn Đăng nhập để thử.')">
-          Đăng ký
-        </button></template
-      >
-      <button v-if="member" class="bag bare" aria-label="Mở giỏ hàng" @click="go('cart')">
-        <ic name="shopping-bag" /><span class="wide">Giỏ hàng</span><b>{{ cartCount }}</b>
-      </button>
-    </div>
-  </header>
   <section v-if="screen === 'shop'">
     <div class="shophead row between">
       <div>
-        <h1 class="title">Tủ đồ <em>mùa đông</em></h1>
-      </div>
-      <label class="searchbox"
-        ><ic name="search" /><input
-          v-model="filters.q"
-          aria-label="Tìm sản phẩm"
-          type="search"
-          placeholder="Tìm theo tên hoặc mô tả"
-      /></label>
+        <h1 class="title">Cửa hàng</h1></div>
     </div>
     <nav class="cats" aria-label="Danh mục">
       <button
@@ -149,7 +90,7 @@
             ><span class="lens"><ic name="zoom-in" width="18" /></span>
           </button>
           <div class="row between productname">
-            <h2><button class="piece-link" @click="showProduct(p)">{{ p.name }}</button></h2>
+            <h2><button class="piece-link" @click="showProduct(p)">{{ p.name }} <ic name="arrow-up-right" width="16" /></button></h2>
             <b class="amount">{{ money(p.price_vnd) }}</b>
           </div>
           <div class="row between minor">

@@ -11,7 +11,7 @@
       </g>
     </symbol>
   </svg>
-  <nav v-show="screen !== 'lookbook'" class="previewbar" aria-label="Chuyển màn hình mẫu">
+  <nav v-show="screen !== 'lookbook'" class="previewbar" :class="{appendix:['shop','cart'].includes(screen)}" aria-label="Chuyển màn hình mẫu">
     <div class="wrap row between">
       <span class="lab">NORDIC ATELIER &nbsp; / &nbsp; BẢN MẪU</span>
       <div class="switch">

@@ -184,7 +184,7 @@ async function change() {
 }
 </script>
 <template>
-  <section class="wrap">
+  <section class="wrap" :class="{ 'my-orders': !admin }">
     <RouterLink :to="$route.query.id !== undefined ? $route.path : '/home'"
       >← {{ $route.query.id !== undefined ? 'Về danh sách' : 'Trang chủ' }}</RouterLink
     >
@@ -230,7 +230,7 @@ async function change() {
       <p v-if="!loading && !err">
         {{ data.pagination?.total }} đơn · Tổng tiền (trừ đơn hủy) {{ price(data.amount || 0) }}
       </p>
-      <div v-if="!loading && !err" class="table">
+      <div v-if="!loading && !err" class="table order-list">
         <table>
           <thead>
             <tr>
@@ -246,14 +246,14 @@ async function change() {
           </thead>
           <tbody>
             <tr v-for="o in data.items" :key="o.id">
-              <td>
+              <td data-label="Mã đơn">
                 <RouterLink :to="{ query: { id: o.id } }">{{ o.order_code }}</RouterLink>
               </td>
-              <td>{{ o.created.slice(0, 16) }}</td>
+              <td data-label="Ngày đặt">{{ o.created.slice(0, 16) }}</td>
               <td v-if="admin">{{ o.name }}<br />{{ o.email }}</td>
               <td v-if="admin">{{ o.receiver_name }}<br />{{ o.phone }}</td>
-              <td>{{ o.units }}</td>
-              <td>{{ price(o.total_amount) }}</td>
+              <td data-label="Số SP">{{ o.units }}</td>
+              <td data-label="Tổng tiền">{{ price(o.total_amount) }}</td>
               <td>
                 <span :class="'status s' + o.status">{{ labels[o.status] }}</span>
               </td>
