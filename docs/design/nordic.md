@@ -21,3 +21,15 @@ Georgia dành cho thương hiệu và tiêu đề, Segoe UI cho nội dung, giá
 **Tự thử** Chọn màu, dùng Tab chọn M rồi Enter để thử phản hồi. S hết hàng phải bị khóa. Thu cửa sổ về 390 px để xem nhãn và chữ.
 
 **Vấn đáp** Vì sao màu trạng thái còn cần chữ? Vì sao giá và cột số lượng nên dùng chữ số có chiều rộng bằng nhau?
+
+## DESIGN-02 · OPS-027 · No15
+
+Mở #shop. Mặc định ưu tiên sản phẩm mới theo mã giảm dần. Tìm theo tên hoặc mô tả khi gõ. Danh mục cuộn ngang, giá và nhiệt độ trong Bộ lọc. Lưới 3 cột trên máy tính và 1 cột ở 390 px. Nút lưới đổi mật độ. Dùng Times New Roman cho tiêu đề tiếng Việt của cửa hàng để dấu không bị lệch trên Windows.
+
+Mẫu catalog.json dựa trên seed 02. Cỡ và nhiệt độ là dữ liệu giả định cho QA. Chỉ nhúng 16 món thuộc nhóm công khai. Mười một món dùng cỡ, tổng từng cỡ bằng tồn mẫu. Chưa chọn cỡ thì chưa thêm. Sản phẩm một cỡ dùng số lượng chung. Dải nhiệt độ bao gồm hai đầu và không suy ra từ ảnh. Bỏ lọc để xem cả món chưa có dải.
+
+So sánh với bản No15 cũ khi chưa có cỡ trong Chrome, tính từ đầu trang đến đáy nút mua đầu tiên. Ở 390 × 844 từ 711 thành 788 px. Ở 1440 × 900 từ 814 thành 851 px sau khi sửa ảnh quá cao. Đều thấy trọn giá, cỡ và hành động chính.
+
+**Tự thử** Lọc 18 °C thấy 5 món gồm cả áo thun hết. Tìm Ivory, thử S rồi M. Nhập 3 và giảm về 1. Chọn từng cỡ để xem giới hạn khác nhau. Mở ảnh và nhấn Esc. Xóa lọc và sang trang 2 xem STT 11. Đăng xuất trong menu chữ A để xem chế độ khách. Phiên mẫu chỉ dùng bộ nhớ trình duyệt.
+
+**Vấn đáp** Vì sao cần cộng cả lượng cùng cỡ có sẵn trong giỏ? Khi chưa lọc nhiệt độ, tại sao hàng chưa có dải vẫn phải xuất hiện?

@@ -21,18 +21,30 @@ for (const name of "shopping-bag search arrow-up-right arrow-right arrow-left ar
   icons[name] = mod.__iconData.node;
 }
 const pictures = {};
-for (const id of [12, 13, 26]) {
+const categories = [
+  "Áo khoác",
+  "Đồ len",
+  "Quần",
+  "Túi xách",
+  "Phụ kiện",
+  "Áo thun",
+  "Giày",
+];
+const visible = JSON.parse(read("catalog.json")).filter(
+  (p) => categories[p.category_id - 1],
+);
+for (const id of visible.map((p) => p.photo)) {
   pictures[id] =
     "data:image/jpeg;base64," +
     readFileSync(
       resolve(root, "final-api/web/collection/" + id + ".jpg"),
     ).toString("base64");
 }
-const enabled = ["system"];
-const components = [];
+const enabled = ["system", "shop"];
+const components = [read("shop.html")];
 const templates = { system: read("studio.html") };
-const styles = [read("system.css")];
-const scripts = [read("studio.js")];
+const styles = [read("system.css"), read("shop.css")];
+const scripts = [read("studio.js"), read("shop.js")];
 const html = templates.system
   .replace("<!--SCREENS-->", components.join("\n"))
   .replace(/<ic ([^>]*?)\/>/g, "<ic $1></ic>");
@@ -44,6 +56,10 @@ const App = Vue.createApp({
  const studio=useStudio()
  const money=v=>new Intl.NumberFormat('vi-VN').format(v)+' đ'
  const context={...studio,money,pics:PICS,demoSize:Vue.ref('')}
+ const products=${json(visible)}.map(p=>({...p,img:PICS[p.photo],description:p.name+' · Bộ sưu tập mùa đông. Phom thoải mái, dễ phối đồ.'}))
+ const cart=Vue.reactive([]), member=Vue.ref(true)
+ Object.assign(context,{products,cart,member,categories:${json(categories)},cartCount:Vue.computed(()=>cart.reduce((s,l)=>s+l.qty,0)),expanded:Vue.ref(false),compact:Vue.ref(false),account:Vue.ref(false),pad:n=>String(n).padStart(2,'0')})
+ Object.assign(context,useShop(context))
  return context
  }
 })
