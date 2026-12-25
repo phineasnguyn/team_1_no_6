@@ -32,7 +32,7 @@
 .bare:hover,
 .link:hover,
 .cats button:hover {
-  color: var(--pine);
+  color: var(--navy);
   text-decoration: underline;
 }
 .avatar,
@@ -44,7 +44,7 @@
   display: grid;
   place-items: center;
   background: var(--mist);
-  color: var(--pine);
+  color: var(--navy);
 }
 .utility {
   gap: 24px;
@@ -64,7 +64,7 @@
   box-shadow: 0 10px 16px #221d1014;
 }
 .bag b {
-  background: var(--pine);
+  background: var(--navy);
   color: white;
   width: 24px;
   height: 24px;
@@ -78,7 +78,7 @@
   font-size: clamp(40px, 4.2vw, 62px);
 }
 .title em {
-  color: var(--pine);
+  color: var(--navy);
 }
 .searchbox {
   width: 320px;
@@ -109,9 +109,9 @@
   font-size: 16px;
 }
 .cats button[aria-pressed="true"] {
-  border-color: var(--pine);
+  border-color: var(--navy);
   font-weight: 600;
-  color: var(--pine);
+  color: var(--navy);
 }
 .tools {
   padding-block: 10px;
@@ -232,7 +232,7 @@
 }
 .product .sizes button[aria-pressed="true"],
 .product .sizes button:hover:not(:disabled) {
-  background: var(--pine);
+  background: var(--navy);
 }
 .buy {
   display: grid;
@@ -245,7 +245,7 @@
 .step {
   display: inline-grid;
   grid-template-columns: 42px 42px 42px;
-  border: 1px solid #a8afa7;
+  border: 1px solid #9daaba;
   align-items: center;
 }
 .step :is(input, button) {
@@ -474,9 +474,9 @@
 }
 .buy .btn:disabled {
   background: var(--mist);
-  color: var(--pine);
+  color: var(--navy);
   opacity: 1;
-  border-color: #b4c6ba;
+  border-color: #aec0d6;
 }
 .buy .btn:disabled svg {
   display: none;

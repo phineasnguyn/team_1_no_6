@@ -1,23 +1,32 @@
 function useStudio() {
   const en = ENABLED;
   const screens = [
-    ["system", "Thiết kế", "01"],
+    ["lookbook", "Bộ ảnh", ""],
     ["shop", "Cửa hàng", "15"],
     ["cart", "Giỏ hàng", "16"],
-    ["orders", "Quản lý đơn", "08"],
+    ["orders", "Đơn hàng", "08"],
+    ["system", "Thiết kế", ""],
   ]
     .filter((s) => en.includes(s[0]))
     .map(([k, l, n]) => ({ key: k, label: l, no: n }));
   const keys = screens.map((s) => s.key);
-  const home = keys.includes("system") ? "system" : keys[0] || "system";
+  const home = keys[0];
+  const css = getComputedStyle(document.documentElement);
   const colors = [
-    ["Giấy mộc", "#FAF8F5", "Nền trang chính"],
-    ["Mực than", "#1E2022", "Chữ và tiêu đề"],
-    ["Thông sẫm", "#2C4A3E", "Điểm nhấn chính"],
-    ["Sương mai", "#E7EEE8", "Nền thẻ phụ"],
-    ["Đất nung", "#873D28", "Nhãn nổi bật"],
-    ["Rêu trầm", "#59645C", "Chữ chú thích"],
-  ].map(([n, h, u]) => ({ name: n, hex: h, usage: u }));
+    ["Xanh đêm", "navy", "Điểm nhấn và nút"],
+    ["Băng lam", "mist", "Vùng tóm tắt"],
+    ["Trắng kem", "paper", "Nền trang"],
+    ["Mực than", "ink", "Chữ và tiêu đề"],
+    ["Đá phiến", "muted", "Chữ chú thích"],
+    ["Đất nung", "clay", "Cảnh báo"],
+  ].map(([name, key, usage]) => ({
+    name,
+    hex: css
+      .getPropertyValue("--" + key)
+      .trim()
+      .toUpperCase(),
+    usage,
+  }));
   const h0 = location.hash.replace(/^#\/?/, "");
   const screen = Vue.ref(keys.includes(h0) ? h0 : home);
   const notice = Vue.ref(""),

@@ -2,10 +2,10 @@
 :root {
   --paper: #faf8f5;
   --ink: #1e2022;
-  --pine: #2c4a3e;
-  --mist: #e7eee8;
+  --navy: #142e52;
+  --mist: #e6edf5;
   --line: #d6d8d0;
-  --muted: #59645c;
+  --muted: #505c6b;
   --clay: #873d28;
   --serif: "Times New Roman", serif;
   --sans: "Segoe UI", Arial, sans-serif;
@@ -72,12 +72,12 @@ a {
 }
 
 a:hover {
-  color: var(--pine);
+  color: var(--navy);
   text-decoration-color: currentColor;
 }
 
 :focus-visible {
-  outline: 2px solid var(--pine);
+  outline: 2px solid var(--navy);
   outline-offset: 2px;
 }
 
@@ -138,9 +138,9 @@ button {
   gap: 8px;
   min-height: 44px;
   padding: 10px 20px;
-  border: 1px solid var(--pine);
+  border: 1px solid var(--navy);
   border-radius: 2px;
-  background: var(--pine);
+  background: var(--navy);
   color: var(--paper);
   font: 500 14px/1.25 var(--sans);
   letter-spacing: 0.02em;
@@ -156,13 +156,13 @@ button {
 }
 
 .btn:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: #21382f;
-  border-color: #21382f;
+  background: #213f69;
+  border-color: #213f69;
   color: var(--paper);
 }
 
 .btn:active:not(:disabled):not([aria-disabled="true"]) {
-  background: #192b24;
+  background: #0c203d;
 }
 
 .btn.alt {
@@ -173,8 +173,8 @@ button {
 
 .btn.alt:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--mist);
-  border-color: var(--pine);
-  color: var(--pine);
+  border-color: var(--navy);
+  color: var(--navy);
 }
 
 .iconbtn {
@@ -190,8 +190,8 @@ button {
 
 .iconbtn:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--mist);
-  border-color: var(--pine);
-  color: var(--pine);
+  border-color: var(--navy);
+  color: var(--navy);
 }
 
 button:disabled,
@@ -243,8 +243,8 @@ button:disabled,
 }
 
 .field :is(input, select, textarea):focus-visible {
-  border-color: var(--pine);
-  outline: 2px solid var(--pine);
+  border-color: var(--navy);
+  outline: 2px solid var(--navy);
   outline-offset: 0;
 }
 
@@ -263,7 +263,7 @@ button:disabled,
   background: var(--mist);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-left: 2px dashed var(--pine);
+  border-left: 2px dashed var(--navy);
   font: 500 12px/1.35 var(--sans);
   letter-spacing: 0.04em;
   clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
@@ -285,8 +285,8 @@ button:disabled,
 
 .badge.good {
   background: var(--mist);
-  color: var(--pine);
-  border-color: #b7cbb9;
+  color: var(--navy);
+  border-color: #a9bfd7;
 }
 
 .badge.bad {
@@ -344,7 +344,7 @@ main:focus {
   outline: none;
 }
 .previewbar {
-  background: var(--pine);
+  background: var(--navy);
   color: var(--paper);
 }
 .lab,
@@ -385,7 +385,7 @@ main:focus {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  color: var(--pine);
+  color: var(--navy);
   font: normal clamp(22px, 2.25vw, 34px)/1 var(--serif);
   letter-spacing: -0.035em;
   text-decoration: none;
@@ -408,7 +408,7 @@ main:focus {
   font-size: clamp(72px, 8.4vw, 132px);
   line-height: 0.86;
   letter-spacing: -0.06em;
-  color: var(--pine);
+  color: var(--navy);
   margin: 32px 0;
 }
 .cover h1 em {
@@ -416,7 +416,7 @@ main:focus {
 }
 .cover p {
   max-width: 350px;
-  color: var(--pine);
+  color: var(--navy);
   margin-bottom: 28px;
 }
 .coverphoto {
@@ -445,7 +445,7 @@ main:focus {
   left: 61%;
   transform: translateX(-50%) rotate(-5deg);
   background: var(--paper);
-  color: var(--pine);
+  color: var(--navy);
   padding: 14px 22px;
   outline: 1px dashed #acab9b;
   outline-offset: -6px;
@@ -535,7 +535,7 @@ hr {
 }
 .sizes button:hover:not(:disabled),
 .sizes button[aria-pressed="true"] {
-  background: var(--pine);
+  background: var(--navy);
   color: var(--paper);
 }
 .sizes button:disabled {
@@ -550,7 +550,7 @@ hr {
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 24px;
-  background: var(--pine);
+  background: var(--navy);
   color: var(--paper);
   width: max-content;
   max-width: 94%;
@@ -658,8 +658,8 @@ footer.wrap {
 }
 .btn:disabled {
   opacity: 1;
-  background: #e1e5dd;
-  color: #47544d;
+  background: #e1e6ec;
+  color: #40516b;
   border-color: transparent;
 }
 #zoom img {

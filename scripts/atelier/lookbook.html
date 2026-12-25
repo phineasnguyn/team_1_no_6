@@ -1,0 +1,152 @@
+<section v-if="screen === 'lookbook'" class="campaign">
+  <header class="wrap row between fashionhead">
+    <div class="brand">
+      <svg><use href="#snow" /></svg>The Winter Prince
+    </div>
+    <div class="row">
+      <a class="bare" href="#shop">Cửa hàng <ic name="arrow-up-right" width="17" /></a>
+      <a class="bare" href="#cart" aria-label="Mở giỏ hàng"
+        ><ic name="shopping-bag" /><span v-if="member">{{ cartCount }}</span></a
+      >
+    </div>
+  </header>
+  <section class="story" aria-label="Ảnh trang phục">
+    <div class="storycopy">
+      <div class="eyebrow issue">Nordic Atelier &nbsp; / &nbsp; Đông 26</div>
+      <h1>Đêm<br /><em>phương Bắc</em></h1>
+      <div class="storypick" aria-live="polite">
+        <p>
+          {{ hero.name }}<span>{{ money(hero.price_vnd) }}</span>
+        </p>
+        <button class="btn light" @click="showProduct(hero)">
+          Xem sản phẩm <ic name="arrow-up-right" width="18" />
+        </button>
+      </div>
+      <div class="sequence row">
+        <button class="arrow" aria-label="Ảnh trước" @click="turn(-1)"><ic name="arrow-left" /></button
+        ><button class="arrow" aria-label="Ảnh sau" @click="turn(1)"><ic name="arrow-right" /></button>
+        <span class="count">{{ pad(slide + 1) }}</span><span class="track"
+          ><span :style="{ width: (100 * (slide + 1)) / looks.length + '%' }"></span></span
+        ><span>{{ pad(looks.length) }}</span>
+      </div>
+    </div>
+    <button
+      class="hero-image"
+      :aria-label="'Xem ' + hero.name"
+      :data-piece="hero.id"
+      @click="showProduct(hero)"
+    >
+      <img :src="hero.img" :alt="hero.name" :class="'photo-' + hero.id" fetchpriority="high" />
+      <span class="corner"><ic name="plus" width="24" /></span>
+    </button>
+    <button
+      class="paired"
+      :data-piece="looks[(slide + 1) % looks.length].id"
+      @click="showProduct(looks[(slide + 1) % looks.length])"
+    >
+      <img :src="looks[(slide + 1) % looks.length].img" :alt="looks[(slide + 1) % looks.length].name" />
+      <span>{{ looks[(slide + 1) % looks.length].name }}<ic name="arrow-up-right" width="16" /></span>
+    </button>
+  </section>
+  <div class="wrap look-list">
+    <div class="row between">
+      <h2>Tuyển chọn <em>mùa đông</em></h2>
+      <a class="bare" href="#shop">Xem tất cả <ic name="arrow-right" /></a>
+    </div>
+    <div class="strip">
+      <button v-for="p in looks" :key="p.id" class="look-card" :data-piece="p.id" @click="showProduct(p)">
+        <img :src="p.img" :alt="p.name" :class="'photo-' + p.id" loading="lazy" />
+        <span class="row between">{{ p.name }}<ic name="arrow-up-right" width="16" /></span>
+        <span class="minor">{{ money(p.price_vnd) }}</span>
+      </button>
+    </div>
+  </div>
+</section>
+<dialog id="piece" @close="!$event.target.open && (featured = null)" aria-labelledby="piece-title" @click.self="$event.target.close()">
+  <div v-if="featured" class="piece-grid">
+    <button
+      autofocus
+      class="iconbtn closepiece"
+      aria-label="Đóng chi tiết"
+      @click="$event.currentTarget.closest('dialog').close()"
+    >
+      <ic name="x" />
+    </button>
+    <button class="piece-photo" aria-label="Phóng to trang phục" @click="zoom(featured)">
+      <img :src="featured.img" :alt="featured.name" :class="'photo-' + featured.id" /><span class="lens"
+        ><ic name="zoom-in"
+      /></span>
+    </button>
+    <div class="piece-info">
+      <span class="eyebrow"
+        >The Winter Prince &nbsp; / &nbsp; {{ categories[featured.category_id - 1] }}</span
+      >
+      <h2 id="piece-title">{{ featured.name }}</h2>
+      <b class="amount">{{ money(featured.price_vnd) }}</b>
+      <p class="minor">{{ featured.description }}</p>
+      <div class="row between">
+        <b>{{ featured.sizes ? "Chọn cỡ" : "Một cỡ" }}</b
+        ><span class="minor" aria-live="polite">{{
+          !featured.total
+            ? "Hết hàng"
+            : chosen[featured.id]
+              ? "Cỡ " + chosen[featured.id] + " · Còn " + stock(featured)
+              : "Còn " + featured.total
+        }}</span>
+      </div>
+      <div class="sizes" v-if="featured.sizes">
+        <button
+          v-for="(n, k) in featured.sizes"
+          :disabled="!n"
+          :aria-pressed="chosen[featured.id] === k"
+          :aria-label="'Cỡ ' + k + ', còn ' + n"
+          @click="
+            chosen[featured.id] = k;
+            qty[featured.id] = 1;
+          "
+        >
+          {{ k }}
+        </button>
+      </div>
+      <div class="row between">
+        <span>Số lượng</span>
+        <div class="step">
+          <button
+            aria-label="Giảm"
+            :disabled="!left(featured) || qty[featured.id] <= 1"
+            @click="stepQty(featured, -1)"
+          >
+            <ic name="minus" width="16" />
+          </button>
+          <input
+            aria-label="Số lượng mua"
+            inputmode="numeric"
+            v-model="qty[featured.id]"
+            :disabled="!left(featured)"
+          />
+          <button
+            aria-label="Tăng"
+            :disabled="!left(featured) || qty[featured.id] >= left(featured)"
+            @click="stepQty(featured, 1)"
+          >
+            <ic name="plus" width="16" />
+          </button>
+        </div>
+      </div>
+      <p class="errorText" v-if="stock(featured) && !canAdd(featured)" role="alert">
+        {{
+          !left(featured)
+            ? "Đã thêm hết số lượng có sẵn."
+            : "Nhập số nguyên từ 1 đến " + left(featured) + "."
+        }}
+      </p>
+      <p class="minor" v-if="notice" role="status">{{ notice }}</p>
+      <button class="btn piece-add" :disabled="!canAdd(featured)" @click="buyLook">
+        <ic name="shopping-bag" />{{
+          !featured.total ? "Hết hàng" : member ? "Thêm và xem giỏ hàng" : "Đăng nhập mẫu"
+        }}
+      </button>
+      <small class="minor">Giá, cỡ và tồn kho dùng cho bản thử.</small>
+    </div>
+  </div>
+</dialog>

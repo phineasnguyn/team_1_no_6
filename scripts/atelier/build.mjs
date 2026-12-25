@@ -40,15 +40,88 @@ for (const id of visible.map((p) => p.photo)) {
       resolve(root, "final-api/web/collection/" + id + ".jpg"),
     ).toString("base64");
 }
-const enabled = ["system", "shop", "cart", "orders"];
-const components = [read("shop.html"), read("cart.html"), read("orders.html")];
+// The optional capsule is private and separate from the classroom catalog.
+// A clean checkout still opens the same lookbook using the seed photography.
+if (process.env.ATELIER_PHOTOS) {
+  const capsule = [
+    {
+      id: 19,
+      photo: 101,
+      file: "1.png",
+      name: "Blazer Graphite",
+      category_id: 1,
+      price_vnd: 1690000,
+      sizes: { S: 1, M: 3, L: 2, XL: 0 },
+      description:
+        "Blazer xám than với ve áo gọn. Phối cùng sơ mi trắng và cà vạt đen như trong ảnh.",
+    },
+    {
+      id: 18,
+      photo: 103,
+      file: "3.jpg",
+      name: "Blazer Nocturne",
+      category_id: 1,
+      price_vnd: 1850000,
+      sizes: { S: 0, M: 2, L: 3, XL: 1 },
+      description:
+        "Blazer đen dáng dài, ve mở. Một đường cắt rõ trên nền đen, phối với trang sức bạc.",
+    },
+    {
+      id: 20,
+      photo: 102,
+      file: "2.jpg",
+      name: "Sơ mi Lumière",
+      category_id: 9,
+      price_vnd: 590000,
+      sizes: { S: 2, M: 3, L: 2, XL: 1 },
+      description:
+        "Sơ mi sáng màu cổ rộng. Ánh đèn vàng trong ảnh tạo sắc ấm cho trang phục.",
+    },
+  ];
+  categories[8] = "Sơ mi";
+  for (const { file, ...item } of capsule) {
+    const data = readFileSync(resolve(process.env.ATELIER_PHOTOS, file));
+    const png = file.endsWith("png");
+    if (
+      data.length > 5000000 ||
+      !(png
+        ? data.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
+        : data.subarray(0, 3).toString("hex") === "ffd8ff")
+    )
+      throw new Error("Ảnh mẫu không đúng định dạng");
+    pictures[item.photo] =
+      "data:image/" +
+      (png ? "png" : "jpeg") +
+      ";base64," +
+      data.toString("base64");
+    visible.push({
+      ...item,
+      total: Object.values(item.sizes).reduce((n, v) => n + v, 0),
+      test_range_c: null,
+      editorial: true,
+    });
+  }
+}
+const enabled = ["lookbook", "system", "shop", "cart", "orders"];
+const components = [
+  read("shop.html"),
+  read("cart.html"),
+  read("orders.html"),
+  read("lookbook.html"),
+];
 const templates = { system: read("studio.html") };
-const styles = [read("system.css"), read("shop.css"), read("operations.css")];
+const styles = [
+  read("system.css"),
+  read("shop.css"),
+  read("operations.css"),
+  read("winter.css"),
+];
 const scripts = [
   read("studio.js"),
   read("shop.js"),
   read("cart.js"),
   read("orders.js"),
+  read("lookbook.js"),
 ];
 const html = templates.system
   .replace("<!--SCREENS-->", components.join("\n"))
@@ -61,13 +134,21 @@ const App = Vue.createApp({
  const studio=useStudio()
  const money=v=>new Intl.NumberFormat('vi-VN').format(v)+' đ'
  const context={...studio,money,pics:PICS,demoSize:Vue.ref('')}
- const products=${json(visible)}.map(p=>({...p,img:PICS[p.photo],description:p.name+' · Bộ sưu tập mùa đông. Phom thoải mái, dễ phối đồ.'}))
+ const products=${json(visible)}.map(p=>({...p,img:PICS[p.photo],description:p.description||p.name+' · Bộ sưu tập mùa đông. Phom thoải mái, dễ phối đồ.'}))
  const cart=Vue.reactive([{id:11,size:'L',qty:2},{id:2,size:'',qty:1}]), member=Vue.ref(true)
  Object.assign(context,{products,cart,member,categories:${json(categories)},cartCount:Vue.computed(()=>cart.reduce((s,l)=>s+l.qty,0)),expanded:Vue.ref(false),compact:Vue.ref(false),account:Vue.ref(false),pad:n=>String(n).padStart(2,'0')})
  Object.assign(context,useShop(context))
+ const book=useLookbook(context)
+ const slide=Vue.ref(0)
+ Object.assign(context,book,{slide,hero:Vue.computed(()=>book.looks[slide.value]),turn(delta){slide.value=(slide.value+delta+book.looks.length)%book.looks.length}})
  const orders=sampleOrders(products)
  Object.assign(context,{orders,statuses:{1:'Mới đặt',2:'Đang giao',3:'Hoàn tất',9:'Đã hủy'},pending:Vue.ref(null),detail:Vue.ref(null),openDialog(id){Vue.nextTick(()=>document.getElementById(id)?.showModal())}},useCart(context),useOrders({orders}))
- Vue.watch(studio.screen,()=>{context.account.value=false;context.shortage.value=false})
+ Vue.watch(studio.screen,(_,previous)=>{
+ context.account.value=false
+ context.shortage.value=false
+ // Only invalid, uncommitted quantities are kept in drafts.
+ if(previous==='cart')for(const key of Object.keys(context.drafts))delete context.drafts[key]
+ })
  return context
  }
 })

@@ -88,7 +88,7 @@
   margin-top: 10px;
 }
 input[type="checkbox"] {
-  accent-color: var(--pine);
+  accent-color: var(--navy);
   height: 18px;
   width: 18px;
   margin: 0;
@@ -96,7 +96,7 @@ input[type="checkbox"] {
 .summary {
   padding: clamp(24px, 2.4vw, 38px);
   background: var(--mist);
-  outline: 1px dashed #9fb4a6;
+  outline: 1px dashed #96abc6;
   outline-offset: -8px;
   display: grid;
   gap: 22px;
@@ -108,12 +108,12 @@ input[type="checkbox"] {
 }
 .summary .total {
   padding-top: 16px;
-  border-top: 1px solid #afc2b6;
+  border-top: 1px solid #afbed2;
 }
 .total .amount,
 .orderstats .amount {
   font-size: 22px;
-  color: var(--pine);
+  color: var(--navy);
 }
 .summary .minor {
   text-align: center;
@@ -164,7 +164,7 @@ dialog form {
 .ledger th {
   font-weight: 500;
   font-size: 14px;
-  background: var(--pine);
+  background: var(--navy);
   color: var(--paper);
 }
 .ledger td,
@@ -175,7 +175,7 @@ dialog form {
   border-bottom: 1px solid var(--line);
 }
 .ledger tr:hover {
-  background: #edf0e9;
+  background: #eaf0f6;
 }
 .ledger td > span:not(.badge) {
   display: block;
@@ -183,7 +183,7 @@ dialog form {
   font-size: 13px;
 }
 .ledger a {
-  color: var(--pine);
+  color: var(--navy);
   font-weight: 600;
   display: inline-block;
   padding: 5px 0;

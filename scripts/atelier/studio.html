@@ -21,7 +21,7 @@
           :href="'#' + s.key"
           :aria-current="screen === s.key ? 'page' : null"
           @click.prevent="go(s.key)"
-          ><small v-if="s.key !== 'system'">{{ s.no }}</small
+          ><small v-if="s.no">{{ s.no }}</small
           >{{ s.label }}</a
         >
       </div>
@@ -40,8 +40,7 @@
           <div class="eyebrow">Tuyển tập mùa đông &nbsp; · &nbsp; 01</div>
           <h1>Nordic<br /><em>Atelier</em></h1>
           <p>
-            Sắc xanh thông, nền trắng ngà và những nhãn vải nhỏ. Từ chiếc áo len đầu tiên đến phiếu đơn cuối
-            cùng.
+            Nền trắng kem giữ trọn sắc vải. Xanh đêm trên nhãn may, đường viền và những chi tiết nhỏ.
           </p>
           <button v-if="screens.length > 1" class="btn" @click="go('shop')">
             Xem cửa hàng <ic name="arrow-up-right" /></button
@@ -60,7 +59,7 @@
       </section>
       <div ref="palette" class="topic">
         <span class="eyebrow">01 / Màu sắc</span>
-        <h2>Bảng màu tự nhiên</h2>
+        <h2>Sắc độ mùa đông</h2>
         <p>Chọn một mẫu để sao chép mã màu.</p>
       </div>
       <div class="swatches">

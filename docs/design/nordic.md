@@ -1,5 +1,21 @@
 # Nordic Atelier · The Winter Prince
 
+## DESIGN-04 · OPS-029 · Đêm phương Bắc
+
+Mở HTML để xem Bộ ảnh, hoặc chọn Cửa hàng để vào thẳng danh sách. Nội dung giữ nền trắng kem `#FAF8F5`. Màu xanh dương trầm `#142E52` thay vai trò của xanh thông trên thanh điều hướng, chữ nhấn và nút. Lớp nền phụ dùng lam rất nhạt. Các màu lấy từ biến CSS để bảng màu luôn trùng với giao diện.
+
+Bố cục tham khảo mục bộ sưu tập của [Zara](https://www.zara.com/us/en/woman-outerwear-l1184.html) và cách [Uniqlo StyleHint](https://faq-us.uniqlo.com/articles/en_US/FAQ/What-is-StyleHint) nối trang phục với sản phẩm. Mỗi ảnh đại diện cho một món. Tên và giá chỉ áp dụng cho món đó. Giữ ảnh nhỏ thứ hai ở màn rộng và cho chuyển bằng hai nút khi màn hình hẹp. Không tự động chuyển ảnh.
+
+### Cách dựng và dữ liệu
+
+Bản mặc định dùng 16 sản phẩm cũ và hai ảnh có sẵn. Bản duyệt cá nhân thêm ba mẫu trang phục giả lập, nâng số lượng lên 19. Để dựng bản này, đặt biến môi trường `ATELIER_PHOTOS` trỏ đến thư mục riêng có ảnh blazer xám `1.png`, sơ mi sáng `2.jpg` và blazer đen `3.jpg` trước khi chạy build và kiểm thử. Ảnh và HTML không đưa vào Git. HTML chứa ảnh đầy đủ nên chỉ dùng nội bộ. Kiểm tra nguồn ảnh và sự đồng ý của người trong ảnh trước khi công khai.
+
+Vue tìm sản phẩm từ danh sách công khai theo mã. Chi tiết dùng chung cỡ, tồn và giỏ với No15. Dữ liệu thử nằm trong bộ nhớ. Khi tích hợp, PHP cần tra sản phẩm đang hiển thị và kiểm tra giá, tồn, cỡ và quyền bằng dữ liệu MySQL tại thời điểm ghi.
+
+**Tự thử** Bấm ảnh chính, chọn M và thêm vào giỏ. Quay về Cửa hàng, bấm tên áo và kiểm tra cỡ đã chọn. Thử phóng ảnh rồi bấm Esc để trở lại chi tiết. Xem hàng hết cỡ và thử nhập quá giới hạn. Kiểm tra thanh điều hướng và nền ở cả năm mục.
+
+**Vấn đáp** Vì sao liên kết ảnh bằng mã sản phẩm thay vì vị trí trong danh sách? Vì sao cần kiểm tra lại cỡ khi đặt hàng dù đã kiểm tra tại màn hình chi tiết?
+
 ## DESIGN-01 · OPS-026
 
 Mở bằng Chrome hoặc Edge. Từ gốc dự án, cài thư viện bằng `npm ci --prefix final-frontend` nếu thiếu, chạy `node scripts/atelier/build.mjs` rồi mở `output/atelier/Nordic-Atelier.html#system`. Kiểm tra bằng `node --test tests/atelier/*.test.mjs`. Tệp HTML gói Vue, nét vẽ Lucide, giấy phép và ảnh từ bộ mẫu tại chỗ. Giữ tệp để duyệt nội bộ. Tải lại trang sẽ đặt lại trạng thái.
@@ -14,7 +30,7 @@ Antigravity truy vấn Curated và 21st qua MCP. Phần này sử dụng mô t�
 
 ### Quy ước dùng chung
 
-Các biến CSS trong `scripts/atelier/system.css` là nguồn màu. Paper làm nền, Ink cho nội dung, Pine cho hành động, Mist cho nền nhấn, Muted cho mô tả và Clay cho lỗi. Line chỉ kẻ phân cách. Cặp chữ chính cần đạt 4,5 trên 1. Màu luôn đi cùng chữ khi báo trạng thái.
+Các biến CSS trong `scripts/atelier/system.css` là nguồn màu. Paper làm nền, Ink cho nội dung, Navy cho hành động, Mist cho nền nhấn, Muted cho mô tả và Clay cho lỗi. Line chỉ kẻ phân cách. Cặp chữ chính cần đạt 4,5 trên 1. Màu luôn đi cùng chữ khi báo trạng thái.
 
 Georgia dành cho thương hiệu và bìa, Times New Roman cho tiêu đề tiếng Việt, Segoe UI cho nội dung, giá dùng chữ số có chiều rộng bằng nhau. Đơn vị cơ sở 4 px, khoảng cách 8 đến 32 px, vùng chạm chính từ 44 px. Khung rộng tối đa 1540 px. Bìa xếp dọc dưới 761 px. Giảm chuyển động theo lựa chọn hệ thống. Giữ vòng focus khi dùng phím và nhãn hiển thị cho trường nhập.
 
@@ -26,7 +42,7 @@ Georgia dành cho thương hiệu và bìa, Times New Roman cho tiêu đề ti�
 
 Mở #shop. Mặc định ưu tiên sản phẩm mới theo mã giảm dần. Tìm theo tên hoặc mô tả khi gõ. Danh mục cuộn ngang, giá và nhiệt độ trong Bộ lọc. Lưới 3 cột trên máy tính và 1 cột ở 390 px. Nút lưới đổi mật độ. Dùng Times New Roman cho tiêu đề tiếng Việt của cửa hàng để dấu không bị lệch trên Windows.
 
-Mẫu catalog.json dựa trên seed 02. Cỡ và nhiệt độ là dữ liệu giả định cho QA. Chỉ nhúng 16 món thuộc nhóm công khai. Mười một món dùng cỡ, tổng từng cỡ bằng tồn mẫu. Chưa chọn cỡ thì chưa thêm. Sản phẩm một cỡ dùng số lượng chung. Dải nhiệt độ bao gồm hai đầu và không suy ra từ ảnh. Bỏ lọc để xem cả món chưa có dải.
+Mẫu catalog.json dựa trên seed 02. Cỡ và nhiệt độ là dữ liệu giả định cho QA. Bản mặc định chỉ nhúng 16 món thuộc nhóm công khai. Mười một món dùng cỡ, tổng từng cỡ bằng tồn mẫu. Chưa chọn cỡ thì chưa thêm. Sản phẩm một cỡ dùng số lượng chung. Dải nhiệt độ bao gồm hai đầu và không suy ra từ ảnh. Bỏ lọc để xem cả món chưa có dải.
 
 So sánh với bản No15 cũ khi chưa có cỡ trong Chrome, tính từ đầu trang đến đáy nút mua đầu tiên. Ở 390 × 844 từ 711 thành 788 px. Ở 1440 × 900 từ 814 thành 851 px sau khi sửa ảnh quá cao. Đều thấy trọn giá, cỡ và hành động chính.
 

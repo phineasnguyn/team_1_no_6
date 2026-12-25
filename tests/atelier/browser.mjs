@@ -71,9 +71,8 @@ try {
         .evaluate((e) => e.getBoundingClientRect().bottom <= 900),
       "desktop buy",
     );
-    await m.click();
+    await items.first().locator(".sizes button").nth(1).click();
     await shot("shop");
-    await p.locator(".sizes button").nth(1).click();
     await load("shop");
     await at(".pager button").last().click();
     check(
@@ -319,8 +318,150 @@ try {
     console.log("PASS mobile");
   }
   {
-    for (const hash of ["system", "shop", "cart", "orders"]) {
+    await load("lookbook");
+    const hasCapsule = !!process.env.ATELIER_PHOTOS;
+    const ids = hasCapsule ? [19, 18, 20, 11, 15] : [11, 15];
+    const hero = at(".hero-image"),
+      piece = at("#piece"),
+      next = at(".arrow").last(),
+      buy = at(".piece-add");
+    check((await at(".look-card").count()) === ids.length, "ảnh đúng bộ");
+    await page.evaluate(() =>
+      Promise.all(
+        [...document.querySelectorAll("img")].map((n) => {
+          n.loading = "eager";
+          return n.decode();
+        }),
+      ),
+    );
+    await shot("winter");
+    for (let i = 0; i < ids.length; i++) {
+      check(Number(await hero.getAttribute("data-piece")) === ids[i], "mã ảnh");
+      const name = await hero.locator("img").getAttribute("alt");
+      await hero.click();
+      check(
+        (await at("#piece-title").innerText()) === name,
+        "tên ảnh và chi tiết",
+      );
+      check(
+        (await hero.locator("img").getAttribute("src")) ===
+          (await at(".piece-photo img").getAttribute("src")),
+        "đúng ảnh",
+      );
+      check(await buy.isDisabled(), "chưa chọn cỡ");
+      await page.keyboard.press("Escape");
+      await next.click();
+    }
+    await at(".paired").click();
+    check(
+      (await at("#piece-title").innerText()) ===
+        (await at(".paired img").getAttribute("alt")),
+      "ảnh thứ hai",
+    );
+    await at(".closepiece").click();
+    await hero.press("Enter");
+    await at(".piece-photo").click();
+    check(await at("#zoom").isVisible(), "zoom chi tiết");
+    await page.keyboard.press("Escape");
+    check(await piece.isVisible(), "vẫn mở chi tiết");
+    const size = at("#piece .sizes button").nth(1);
+    await size.click();
+    await shot("piece");
+    await buy.click();
+    await at(".cartline").first().waitFor();
+    const target = hasCapsule ? "Blazer Graphite" : "Trench dáng dài Siena";
+    check(
+      (await at(".cartline").last().innerText()).includes(target),
+      "đúng dòng",
+    );
+    check(
+      (await at(".cartline").last().innerText()).includes("Cỡ M"),
+      "đúng cỡ M",
+    );
+    await at('.switch a[href="#shop"]').click();
+    const card = at('[data-id="' + ids[0] + '"]');
+    check(
+      (await card
+        .locator(".sizes button")
+        .nth(1)
+        .getAttribute("aria-pressed")) === "true",
+      "đồng bộ cỡ",
+    );
+    await card.locator(".piece-link").click();
+    check(
+      (await at("#piece-title").innerText()) === target,
+      "thẻ hàng và bộ ảnh dùng chung chi tiết",
+    );
+    await page.keyboard.press("Escape");
+    if (hasCapsule) {
+      await at(".cats button").filter({ hasText: "Sơ mi" }).click();
+      check((await at(".product").count()) === 1, "lọc sơ mi");
+    }
+    await load("lookbook", 390, 844);
+    await shot("winter-phone");
+    await at(".storypick button").click();
+    check(
+      await buy.evaluate((e) => e.getBoundingClientRect().bottom <= 844),
+      "nút trong màn hình",
+    );
+    await size.click();
+    await shot("piece-phone");
+    await at(".closepiece").click();
+    await at(".look-card").nth(1).click();
+    check(
+      (await at("#piece-title").innerText()) ===
+        (await at(".look-card img").nth(1).getAttribute("alt")),
+      "chi tiết thẻ",
+    );
+    await page.keyboard.press("Escape");
+    await at(".arrow").first().click();
+    check(
+      Number(await hero.getAttribute("data-piece")) === ids.at(-1),
+      "vòng ảnh",
+    );
+    await load("shop", 390, 844);
+    await at(".profile button").first().click();
+    await at(".popover button").last().click();
+    await at('.switch a[href="#lookbook"]').click();
+    await hero.click();
+    await size.click();
+    await buy.click();
+    check(
+      (await piece.isVisible()) &&
+        (await buy.innerText()) === "Thêm và xem giỏ hàng",
+      "khách xác nhận lại",
+    );
+    await buy.click();
+    check((await at(".cartline").count()) === 3, "khách chỉ thêm một lần");
+    assert.deepEqual(errors, []);
+    await load("cart");
+    await at(".cartline input").first().fill("6");
+    check(await at(".checkout").isDisabled(), "draft invalid");
+    await at(".switch a[href='#lookbook']").click();
+    await at('.look-card[data-piece="11"]').click();
+    await at("#piece .sizes button").nth(2).click();
+    await at(".piece-add").click();
+    check(
+      (await at(".cartline input").first().inputValue()) === "3" &&
+        (await at(".checkout").isEnabled()),
+      "clear draft before add",
+    );
+    assert.deepEqual(errors, []);
+    console.log("PASS lookbook");
+  }
+  {
+    for (const hash of ["lookbook", "system", "shop", "cart", "orders"]) {
       await load(hash);
+      check(
+        await page.evaluate(
+          () =>
+            getComputedStyle(document.body).backgroundColor ===
+              "rgb(250, 248, 245)" &&
+            getComputedStyle(document.querySelector(".previewbar"))
+              .backgroundColor === "rgb(20, 46, 82)",
+        ),
+        "cream and navy " + hash,
+      );
       if (hash === "shop") {
         await at(".filter").click();
         await at(".filterpanel input").last().fill("18");

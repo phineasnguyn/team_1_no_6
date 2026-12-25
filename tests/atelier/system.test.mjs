@@ -15,10 +15,10 @@ function luminance(name) {
 test("độ tương phản các cặp chữ chính", () => {
   for (const [fg, bg] of [
     ["ink", "paper"],
-    ["pine", "paper"],
-    ["paper", "pine"],
+    ["navy", "paper"],
+    ["paper", "navy"],
     ["muted", "paper"],
-    ["pine", "mist"],
+    ["navy", "mist"],
     ["clay", "paper"],
   ]) {
     const [a, b] = [luminance(fg), luminance(bg)].sort((x, y) => x - y);

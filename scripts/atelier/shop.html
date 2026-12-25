@@ -1,6 +1,6 @@
 <div v-if="screen === 'shop' || screen === 'cart'" class="wrap">
   <header class="brandrow storebar row between">
-    <a href="#shop" class="brand"
+    <a href="#lookbook" class="brand"
       ><svg><use href="#snow" /></svg>The Winter Prince</a
     >
     <div class="row utility">
@@ -65,7 +65,7 @@
     </div>
     <nav class="cats" aria-label="Danh mục">
       <button
-        v-for="(c, i) in ['Tất cả', ...categories]"
+        v-for="(c,i) in ['Tất cả', ...categories]" v-show="c"
         :aria-pressed="filters.category === (i || '')"
         @click="filters.category = i || ''"
       >
@@ -149,7 +149,7 @@
             ><span class="lens"><ic name="zoom-in" width="18" /></span>
           </button>
           <div class="row between productname">
-            <h2>{{ p.name }}</h2>
+            <h2><button class="piece-link" @click="showProduct(p)">{{ p.name }}</button></h2>
             <b class="amount">{{ money(p.price_vnd) }}</b>
           </div>
           <div class="row between minor">
