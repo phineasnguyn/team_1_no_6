@@ -27,3 +27,22 @@ if ($LASTEXITCODE -ne 0 -or $probe.status -ne 'SUCCESS' -or $probe.response.Trim
 Kiểm tra cả nội dung, mã thoát và thư mục sau lệnh. Plan là yêu cầu lập kế hoạch, không phải vùng cách ly. Trong CLI 1.6.4, tùy chọn tắt mở rộng slash command làm mất hiệu lực mode plan. Không ghép hai cờ đó.
 
 Tự giải thích vì sao cần kiểm tra giá trị sau khi nhận SUCCESS và vì sao hạn mức phải đọc lại ở mỗi thời điểm.
+
+## AI-02 · Giao một tệp mã qua CLI
+
+Tại gốc worktree, thay mã và đường dẫn dưới đây bằng tệp thực sự thuộc phạm vi đang làm. Ví dụ minh họa một bài tập trên dữ liệu giả.
+
+```powershell
+$brief = 'Write a pure JS function sumStock accepting an array of nonnegative integers. No external dependencies.'
+$brief | node scripts/agy-task.mjs OPS-023 scripts/agy-task.mjs
+# Sau khi đã kiểm tra phạm vi, nội dung và hạn mức
+$brief | node scripts/agy-task.mjs OPS-023 scripts/agy-task.mjs --send
+```
+
+Đọc kết quả như đề xuất chưa tin cậy. Đích trong ví dụ chỉ là minh họa kiểm tra phạm vi lúc OPS-023 còn mở. Không chép hàm minh họa vào công cụ. Không có task doing thì cả hai lệnh đều phải từ chối. Chạy `node --test tests/agents/agy-task.test.mjs` để kiểm tra quy tắc ngoại tuyến.
+
+Công cụ chỉ gửi tệp đích dạng tên và phần mô tả đã chọn kèm chỉ dẫn đầu ra. Không tự tải nội dung tệp. Chỉ nhập mô tả đã rà, dùng dữ liệu giả. Không nhập khóa, đường dẫn máy, email, tài liệu lớp, đoạn mã riêng hoặc dữ liệu thật. Bộ lọc chỉ bắt một số mẫu rõ ràng. Đối số của tiến trình có thể xuất hiện trong công cụ chẩn đoán máy.
+
+Thư mục làm việc tạm giúp giảm ngữ cảnh, không cô lập hệ điều hành. Phiên CLI thừa hưởng thiết lập, quyền và MCP đang có trên máy. Không bật bỏ qua quyền. Không sử dụng nếu có công cụ hoặc hook không tin cậy. Kiểm tra cả đề xuất, HEAD và diff trước khi tích hợp. Chạy lại test theo task. Chủ động xóa bản nháp cục bộ khi không cần.
+
+Tự giải thích vì sao cần tách bước tạo mã khỏi bước chạy mã và vì sao cần kiểm tra lại phạm vi sau khi AI trả lời.
