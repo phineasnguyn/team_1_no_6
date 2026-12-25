@@ -23,6 +23,7 @@ run(process.execPath, [
   "--test",
   "tests/agents/agy-task.test.mjs",
   "tests/agents/handoff.test.mjs",
+  "tests/agents/design-mcp.test.mjs",
 ]);
 php(
   "vendor/bin/phpcs",

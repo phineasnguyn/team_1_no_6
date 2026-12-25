@@ -44,3 +44,7 @@ node --test tests/agents/agy-task.test.mjs tests/agents/handoff.test.mjs
 ```
 
 Khi tiếp quản, hãy tự giải thích vì sao trợ lý chạy ở thư mục tạm cần mô tả đã duyệt và vì sao phải kiểm tra HEAD lẫn nội dung tệp chưa commit.
+
+## AI-04 · Tham khảo thiết kế
+
+Xem [cách thiết lập và xác minh MCP](design-mcp.md). Tách phiên tham khảo thiết kế dùng từ khóa công khai khỏi phiên tạo mã. Chỉ dùng lại phần mô tả đã được rà và không kèm tài liệu lớp học. Chạy `node --test tests/agents/design-mcp.test.mjs` để kiểm tra cấu hình mẫu ngoại tuyến.
