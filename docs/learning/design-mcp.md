@@ -31,16 +31,18 @@ try {
     Remove-Item Env:NO6_DESIGN_CONFIG -ErrorAction SilentlyContinue
 }
 Push-Location $design
-try { & $agy -i '/mcp' } finally { Pop-Location }
+try { & $agy } finally { Pop-Location }
 ```
 
-Lần đầu chạy có thể cần chọn giao diện và xác nhận thư mục. Trong CLI, mở `/mcp` nếu bảng máy chủ chưa hiện. Chỉ xác nhận thư mục đang dùng sau khi kiểm tra đúng đường dẫn. Với từng máy chủ, chọn tên, Enter, chọn Authenticate, Enter. Thực hiện OAuth bằng tài khoản của mình. Nếu cần mã, chỉ dán mã trong CLI. Không chép vào Git hoặc chat. Xem [hướng dẫn MCP của Google](https://antigravity.google/docs/mcp/).
+Lần đầu chạy có thể cần chọn giao diện và xác nhận thư mục. Khi CLI đã mở, gõ `/mcp` rồi nhấn Enter để xem bảng máy chủ. Trên phiên bản 1.6.4, truyền `-i` có thể gửi nội dung cho model như một câu hỏi. Chỉ xác nhận thư mục đang dùng sau khi kiểm tra đúng đường dẫn. Chỉ khi chưa thấy `[Authed]`, chọn tên máy chủ, Enter, chọn Authenticate, Enter. Thực hiện OAuth bằng tài khoản của mình. Nếu cần mã, chỉ dán mã trong CLI. Không chép vào Git hoặc chat. Xem [hướng dẫn MCP của Google](https://antigravity.google/docs/mcp/).
 
 ## Cách tự kiểm chứng
 
 - Chạy `node --test tests/agents/design-mcp.test.mjs`. Test từ chối URL sai, lệnh cục bộ và mọi thuộc tính ngoài cấu hình mẫu, kể cả header chứa khóa. Đây là phép kiểm tra ngoại tuyến.
 - Trong thư mục riêng kiểm tra trạng thái kết nối bằng `/mcp`. Lệnh `agy mcp list` đọc cấu hình toàn cục nên không đủ để xác minh kết nối theo thư mục.
-- Thử liệt kê công cụ hoặc tìm mẫu công khai với tài khoản được phép. Không dùng công cụ ghi, xuất bản hoặc mở khóa tài nguyên. HTTP 401 khi chưa đăng nhập chỉ xác nhận endpoint yêu cầu xác thực.
+- Trong bảng MCP, kiểm tra riêng `curated` và `twentyfirst`. Cả hai phải có dấu kết nối, `[Authed]` và danh sách công cụ.
+- Đóng bảng bằng Esc. Yêu cầu Antigravity chỉ gọi `curated.list_facets` một lần và `twentyfirst.find` một lần với từ khóa công khai `product card`. Yêu cầu trả tên một mục và tiêu đề một kết quả. Không dùng thao tác ghi, tài nguyên có phí hoặc công cụ khác.
+- Kiểm tra từng lượt gọi có dữ liệu trả về và không có lỗi xác thực. Với `--output-format stream-json`, xem sự kiện `step_update` của `call_mcp_tool` ở trạng thái `DONE`, đối chiếu `tool_info` tại máy. Không ghi log thô vào Git. Mã thoát 0 của CLI chưa đủ chứng minh cả hai máy chủ phản hồi.
 - Để dừng dùng, chọn Sign Out trong bảng MCP của dịch vụ rồi thu hồi quyền trong tài khoản nếu cần. Đóng phiên và đổi tên tệp cấu hình riêng nếu muốn ngừng nạp hai máy chủ. Không xóa cấu hình toàn cục.
 
 Câu hỏi tự kiểm tra
