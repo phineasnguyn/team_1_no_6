@@ -1,4 +1,32 @@
-function useLookbook({ products = [], member, canAdd, add, go, tell } = {}) {
+function useCampaign({ products, filters, reset, go, screen }) {
+  const term = Vue.ref("");
+  const menu = Vue.ref(false);
+  if (screen)
+    Vue.watch(screen, () => {
+      menu.value = false;
+    });
+  const list = Array.isArray(products) ? products : products?.value || [];
+  const looks = [21, 22, 23]
+    .map((id) =>
+      list.find((p) => p?.id === id && p.campaign === true && !p.privateOnly),
+    )
+    .filter(Boolean);
+  const openShop = (id) => {
+    reset();
+    filters.category = id || "";
+    term.value = "";
+    go("shop");
+  };
+  const searchShop = () => {
+    reset();
+    filters.q = (term.value || "").trim();
+    go("shop");
+  };
+  return { term, menu, looks, openShop, searchShop };
+}
+
+function useLookbook(context = {}) {
+  const { products = [], member, canAdd, add, go, tell } = context;
   const featured = Vue.ref(null);
   const find = (x) => {
     const id = x && typeof x === "object" ? x.id : x;
@@ -6,7 +34,7 @@ function useLookbook({ products = [], member, canAdd, add, go, tell } = {}) {
       ? null
       : (Vue.unref(products) || []).find((p) => p && p.id === id) || null;
   };
-  const looks = [19, 18, 20, 11, 15].map(find).filter(Boolean);
+
   const modal = () =>
     typeof document !== "undefined" && document.getElementById("piece");
 
@@ -40,5 +68,5 @@ function useLookbook({ products = [], member, canAdd, add, go, tell } = {}) {
     }
   }
 
-  return { looks, featured, showProduct, buyLook };
+  return { ...useCampaign(context), featured, showProduct, buyLook };
 }

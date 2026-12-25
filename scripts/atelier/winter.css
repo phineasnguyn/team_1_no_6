@@ -1,8 +1,3 @@
-/* Winter Blue, issue 02 */
-:root {
-  --night: #09172c;
-  --ice: #adcae8;
-}
 .previewbar {
   background: var(--navy);
 }
@@ -12,122 +7,8 @@
 .switch {
   gap: clamp(14px, 2vw, 32px);
 }
-.campaign {
-  background: var(--paper);
-  color: var(--ink);
-}
-.fashionhead {
-  height: clamp(68px, 6vw, 96px);
-}
-.fashionhead .brand,
-.campaign a:hover {
-  color: var(--navy);
-}
-.fashionhead > div.row {
-  gap: 32px;
-}
-.fashionhead a {
-  text-decoration: none;
-}
-.fashionhead a:hover {
-  text-decoration: underline;
-}
-.campaign :focus-visible,
-.cover :focus-visible {
-  outline-color: var(--navy);
-  outline-offset: 2px;
-}
-.campaign .hero-image:focus-visible,
-.campaign .sequence button:focus-visible {
-  outline-offset: -4px;
-}
-.story {
-  display: grid;
-  grid-template-columns: 46% 54%;
-  max-width: 1800px;
-  margin: auto;
-  background: var(--paper);
-  height: clamp(535px, calc(100svh - 172px), 850px);
-}
-.storycopy {
-  display: flex;
-  flex-direction: column;
-  padding: clamp(36px, 5vw, 86px) 0 clamp(28px, 3vw, 52px)
-    clamp(32px, 6.5vw, 128px);
-  align-items: flex-start;
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
-}
-.storycopy button {
-  pointer-events: auto;
-}
-.issue {
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  letter-spacing: 0.21em;
-}
-.issue:before {
-  content: "";
-  width: 32px;
-  height: 1px;
-  background: currentColor;
-}
-.story h1 {
-  color: var(--ink);
-  font-size: clamp(82px, 10.9vw, 188px);
-  letter-spacing: -0.059em;
-  line-height: 0.84;
-  margin: auto 0;
-  white-space: nowrap;
-  font-weight: 400;
-}
-.story h1 em {
-  font-size: 0.63em;
-  color: var(--navy);
-  letter-spacing: -0.052em;
-  line-height: 1.25;
-}
-.storypick p {
-  font-size: 19px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  letter-spacing: 0.01em;
-}
-.storypick p span {
-  font-size: 15px;
-  border-left: 1px solid #8193a9;
-  padding-left: 22px;
-  color: var(--muted);
-  line-height: 1.1;
-}
-.btn.light {
-  background: var(--navy);
-  color: white;
-  border-color: var(--navy);
-  margin-top: 24px;
-  min-height: 50px;
-  gap: 35px;
-  padding-inline: 24px;
-}
-.story .light:hover:not(:disabled) {
-  background: #213f69;
-  color: white;
-}
-.sequence {
-  margin-top: clamp(32px, 7vh, 86px);
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-}
-.arrow,
-.hero-image,
-.piece-photo,
-.look-card,
-.piece-link {
+.piece-link,
+.piece-photo {
   border: 0;
   background: none;
   padding: 0;
@@ -136,112 +17,19 @@
   font: inherit;
   text-align: left;
 }
-.arrow,
-.corner {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid #8ea3ba82;
-  color: var(--paper);
-}
-.arrow {
-  color: var(--navy);
-  border-color: #9daaba;
-}
-.arrow:hover {
-  background: var(--mist);
-  color: var(--night);
-}
-.count {
-  margin-left: 24px;
-  color: var(--navy);
-}
-.track {
-  width: clamp(62px, 9vw, 180px);
-  height: 1px;
-  background: #b8c4d5;
-}
-.track span {
-  display: block;
-  height: 1px;
-  background: var(--navy);
-}
-.hero-image,
-.piece-photo {
-  position: relative;
-  overflow: hidden;
-  background: #0f1f34;
-}
-.hero-image img,
-.look-card img,
-.piece-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  object-position: 50% 27%;
-}
-img.photo-18 {
-  object-position: 50% 10%;
-}
-img.photo-20 {
-  object-position: 67% 50%;
-}
-img.photo-19 {
-  object-position: 50% 40%;
-}
-.corner {
-  position: absolute;
-  right: 6%;
-  bottom: 6%;
-  background: #08182c99;
-  width: 54px;
-  height: 54px;
-  border-color: #ffffffaf;
-}
-.hero-image:hover .corner {
-  background: var(--paper);
-  color: var(--night);
-}
-.look-list {
-  padding-block: 56px 72px;
-}
-.look-list h2 {
-  font-size: clamp(28px, 3.3vw, 56px);
-  color: var(--ink);
-  letter-spacing: -0.03em;
-}
-.look-list em {
-  color: var(--navy);
-}
-.strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16%, 1fr));
-  gap: 20px;
-  margin-top: 32px;
-}
-.look-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.look-card img {
-  height: auto;
-  aspect-ratio: 4/5;
-  margin-bottom: 10px;
-}
-.look-card .row {
-  width: 100%;
-}
-.look-card:hover .row,
 .piece-link:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.look-card .minor {
-  color: var(--muted);
+.piece-photo {
+  position: relative;
+  overflow: hidden;
+}
+.piece-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 27%;
 }
 #piece {
   max-width: min(calc(100% - 32px), 990px);
@@ -304,148 +92,12 @@ body:has(dialog[open]) {
 .cover .eyebrow {
   color: var(--muted);
 }
-.product[data-id="18"] .photo img {
-  object-position: 50% 9%;
-}
-.product[data-id="19"] .photo img {
-  object-position: 50% 31%;
-}
-.product[data-id="20"] .photo img {
-  object-position: 75% 50%;
-}
-@media (max-width: 1000px) {
-  .storycopy {
-    padding-left: 4vw;
-  }
-  .storypick p {
-    gap: 12px;
-  }
-  .storypick p span {
-    padding-left: 12px;
-  }
-  .story {
-    height: 560px;
-  }
-  .strip {
-    gap: 14px;
-  }
-}
 @media (max-width: 760px) {
   .switch {
     gap: 4px;
   }
   .switch a {
     font-size: 12px;
-  }
-  .fashionhead {
-    height: 64px;
-  }
-  .fashionhead > div.row {
-    gap: 12px;
-  }
-  .fashionhead .bare {
-    font-size: 13px;
-    gap: 5px;
-  }
-  .fashionhead .bare:first-child svg {
-    display: none;
-  }
-  .story {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-  }
-  .hero-image {
-    order: -1;
-    height: clamp(295px, 46svh, 550px);
-    width: 100%;
-  }
-  .storycopy {
-    padding: 22px var(--gutter) 24px;
-  }
-  .issue {
-    font-size: 10px;
-    gap: 8px;
-    letter-spacing: 0.16em;
-  }
-  .issue:before {
-    width: 20px;
-  }
-  .story h1 {
-    font-size: clamp(35px, 10.6vw, 67px);
-    line-height: 1.15;
-    margin: 16px 0;
-  }
-  .story h1 br {
-    display: none;
-  }
-  .story h1 em {
-    font-size: 1em;
-    margin-left: 0.18em;
-  }
-  .storypick {
-    width: 100%;
-  }
-  .storypick p {
-    font-size: 16px;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .storypick p span {
-    border: none;
-    font-size: 14px;
-    padding: 0;
-  }
-  .storypick .light {
-    margin-top: 18px;
-    width: 100%;
-    min-height: 45px;
-  }
-  .sequence {
-    position: absolute;
-    right: var(--gutter);
-    bottom: calc(100% + 12px);
-    background: #faf8f5ee;
-    padding: 0 6px;
-    margin: 0;
-    gap: 4px;
-  }
-  .arrow {
-    border: none;
-    width: 44px;
-  }
-  .sequence .count {
-    margin: 0;
-    order: -1;
-  }
-  .track {
-    width: 28px;
-    order: -1;
-  }
-  .sequence > span:last-child {
-    order: -1;
-    margin-right: 6px;
-  }
-  .corner {
-    right: auto;
-    left: 16px;
-    bottom: 12px;
-    width: 44px;
-    height: 44px;
-  }
-  .look-list {
-    padding-block: 32px;
-  }
-  .strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 12px;
-    margin-top: 18px;
-  }
-  .look-card {
-    font-size: 14px;
-  }
-  .look-list > .row {
-    flex-wrap: wrap;
   }
   .piece-grid {
     grid-template-columns: 1fr;
@@ -478,86 +130,7 @@ body:has(dialog[open]) {
   .switch a {
     font-size: 11px;
   }
-  .fashionhead .brand {
-    font-size: 18px;
-    gap: 4px;
-  }
-  .fashionhead .brand svg {
-    width: 22px;
-  }
-  .fashionhead > div.row {
-    gap: 8px;
-  }
-  .fashionhead .bare {
-    font-size: 12px;
-  }
-  .story h1 {
-    font-size: 10.7vw;
-  }
   .piece-info {
     padding: 14px;
   }
-}
-
-.paired {
-  display: none;
-}
-@media (min-width: 1100px) {
-  .story {
-    grid-template-columns: 41% 35% 24%;
-    height: clamp(545px, 46vw, 800px);
-    background: var(--paper);
-  }
-  .story h1 {
-    font-size: clamp(92px, 9.7vw, 172px);
-    letter-spacing: -0.05em;
-  }
-  .storycopy {
-    padding-left: min(5.4vw, 96px);
-  }
-  .hero-image img.photo-19 {
-    object-position: 42% 50%;
-  }
-  .paired {
-    cursor: pointer;
-    display: grid;
-    align-self: center;
-    gap: 14px;
-    color: var(--ink);
-    background: transparent;
-    border: 0;
-    padding: 0 10%;
-    font-size: 14px;
-  }
-  .paired img {
-    width: 100%;
-    aspect-ratio: 2/3;
-    object-fit: cover;
-    object-position: center 12%;
-    max-height: 34vw;
-  }
-  .paired span {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-  }
-  .paired:hover span {
-    text-decoration: underline;
-  }
-}
-@media (max-width: 760px) {
-  .story h1 em {
-    margin-left: 0.24em;
-  }
-}
-
-.story {
-  border-block: 1px solid var(--line);
-}
-.look-list {
-  padding-top: 46px;
-}
-.story .issue {
-  color: var(--navy);
 }

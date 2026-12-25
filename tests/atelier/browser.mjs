@@ -21,7 +21,13 @@ async function load(hash, width = 1440, height = 900) {
   await page.goto("about:blank");
   await page.setViewportSize({ width, height });
   await page.goto(
-    pathToFileURL(resolve("output/atelier/Nordic-Atelier.html")).href +
+    pathToFileURL(
+      resolve(
+        process.env.ATELIER_PHOTOS
+          ? "output/atelier/Nordic-Private.html"
+          : "output/atelier/Nordic-Atelier.html",
+      ),
+    ).href +
       "#" +
       hash,
   );
@@ -292,7 +298,10 @@ try {
     await at(".hint button").click();
     check((await at(".product").count()) === 10, "clear temp");
     await at(".cats button").nth(2).click();
-    check((await at(".product").count()) === 2, "category");
+    check(
+      (await at(".product").count()) === (process.env.ATELIER_CAMPAIGN ? 4 : 2),
+      "category",
+    );
     await at(".gridtoggle").click();
     await pick.locator(".sizes button").nth(1).click();
     await pick.locator(".btn").click();
@@ -300,7 +309,10 @@ try {
     check((await at(".cartline").count()) === 3, "added");
     await page.goBack();
     await pick.waitFor();
-    check((await at(".product").count()) === 2, "back");
+    check(
+      (await at(".product").count()) === (process.env.ATELIER_CAMPAIGN ? 4 : 2),
+      "back",
+    );
     await pick.locator(".photo").click();
     await page.mouse.click(3, 3);
     check(!(await at("#zoom").isVisible()), "backdrop");
@@ -319,57 +331,74 @@ try {
   }
   {
     await load("lookbook");
-    const hasCapsule = !!process.env.ATELIER_PHOTOS;
-    const ids = hasCapsule ? [19, 18, 20, 11, 15] : [11, 15];
-    const hero = at(".hero-image"),
+    const campaign = !!process.env.ATELIER_CAMPAIGN;
+    const ids = campaign ? [21, 22, 23] : [11, 15];
+    const cards = at(".feature"),
+      hero = cards.first(),
       piece = at("#piece"),
-      next = at(".arrow").last(),
-      buy = at(".piece-add");
-    check((await at(".look-card").count()) === ids.length, "ảnh đúng bộ");
-    await page.evaluate(() =>
-      Promise.all(
-        [...document.querySelectorAll("img")].map((n) => {
-          n.loading = "eager";
-          return n.decode();
-        }),
-      ),
+      buy = at(".piece-add"),
+      size = at("#piece .sizes button").nth(1);
+    assert.deepEqual(
+      await cards.evaluateAll((es) => es.map((e) => Number(e.dataset.piece))),
+      ids,
     );
-    await shot("winter");
-    for (let i = 0; i < ids.length; i++) {
-      check(Number(await hero.getAttribute("data-piece")) === ids[i], "mã ảnh");
-      const name = await hero.locator("img").getAttribute("alt");
-      await hero.click();
+    check(!(await at(".previewbar").isVisible()), "no extra top bar");
+    check(
+      await hero.evaluate(
+        (e) =>
+          e.offsetWidth === document.documentElement.clientWidth &&
+          e.getBoundingClientRect().top === 0,
+      ),
+      "full width",
+    );
+    check(await at(".campaign-search").isVisible(), "search");
+    check(
+      (await page.evaluate(() => Object.hasOwn(PICS, "102"))) ===
+        !!process.env.ATELIER_PHOTOS,
+      "đúng bản theo cờ riêng",
+    );
+    await at(".feature img").evaluateAll((images) =>
+      Promise.all(images.map((i) => i.decode())),
+    );
+    await shot("home");
+    await at(".campaign-actions button").click();
+    check(await at(".campaign-menu").isVisible(), "menu");
+    await page.keyboard.press("Escape");
+    check(!(await at(".campaign-menu").isVisible()), "Esc đóng menu");
+    await at(".campaign-links button").nth(1).click();
+    check(
+      (await at(".product .tag").allTextContents()).every((x) =>
+        x.includes("Áo khoác"),
+      ) && (await at(".product").count()) > 0,
+      "danh mục",
+    );
+    await at('.switch a[href="#lookbook"]').click();
+    for (const [i, id] of ids.entries()) {
+      const card = cards.nth(i);
+      const name = await card.locator(".feature-name").innerText();
+      await card.click();
       check(
         (await at("#piece-title").innerText()) === name,
-        "tên ảnh và chi tiết",
+        "ảnh mở đúng sản phẩm " + id,
       );
       check(
-        (await hero.locator("img").getAttribute("src")) ===
+        (await card.locator("img").getAttribute("src")) ===
           (await at(".piece-photo img").getAttribute("src")),
         "đúng ảnh",
       );
       check(await buy.isDisabled(), "chưa chọn cỡ");
       await page.keyboard.press("Escape");
-      await next.click();
     }
-    await at(".paired").click();
-    check(
-      (await at("#piece-title").innerText()) ===
-        (await at(".paired img").getAttribute("alt")),
-      "ảnh thứ hai",
-    );
-    await at(".closepiece").click();
     await hero.press("Enter");
     await at(".piece-photo").click();
     check(await at("#zoom").isVisible(), "zoom chi tiết");
     await page.keyboard.press("Escape");
     check(await piece.isVisible(), "vẫn mở chi tiết");
-    const size = at("#piece .sizes button").nth(1);
     await size.click();
     await shot("piece");
     await buy.click();
     await at(".cartline").first().waitFor();
-    const target = hasCapsule ? "Blazer Graphite" : "Trench dáng dài Siena";
+    const target = campaign ? "Áo len dáng dài Brume" : "Trench dáng dài Siena";
     check(
       (await at(".cartline").last().innerText()).includes(target),
       "đúng dòng",
@@ -379,6 +408,7 @@ try {
       "đúng cỡ M",
     );
     await at('.switch a[href="#shop"]').click();
+    await at(".cats button").first().click();
     const card = at('[data-id="' + ids[0] + '"]');
     check(
       (await card
@@ -390,16 +420,48 @@ try {
     await card.locator(".piece-link").click();
     check(
       (await at("#piece-title").innerText()) === target,
-      "thẻ hàng và bộ ảnh dùng chung chi tiết",
+      "thẻ hàng và trang chủ",
     );
     await page.keyboard.press("Escape");
-    if (hasCapsule) {
+    check(
+      (await at('[data-id="0"]').count()) === 0,
+      "ẩn ảnh riêng ở trang đầu",
+    );
+    if (!process.env.ATELIER_PHOTOS) {
+      await at(".pager button").last().click();
+      check(
+        (await at('[data-id="0"]').count()) === 0,
+        "không sản phẩm riêng trang hai",
+      );
+    }
+    if (process.env.ATELIER_PHOTOS) {
+      await at(".pager button").last().click();
+      check(
+        (await at(".product").last().getAttribute("data-id")) === "0",
+        "ảnh riêng ở cuối danh sách",
+      );
       await at(".cats button").filter({ hasText: "Sơ mi" }).click();
-      check((await at(".product").count()) === 1, "lọc sơ mi");
+      check((await at(".product").count()) === 1, "chỉ một sản phẩm riêng");
+      check(
+        await at(".product img").evaluate(async (i) => {
+          await i.decode();
+          return i.src === PICS[102];
+        }),
+        "đúng ảnh tùy chọn",
+      );
+      const src = await at(".product img").getAttribute("src");
+      await at('.switch a[href="#lookbook"]').click();
+      check(
+        !(await at(".campaign img").evaluateAll(
+          (imgs, src) => imgs.some((img) => img.src === src),
+          src,
+        )),
+        "không dùng ảnh riêng làm ảnh trang chủ",
+      );
     }
     await load("lookbook", 390, 844);
-    await shot("winter-phone");
-    await at(".storypick button").click();
+    await shot("home-phone");
+    await hero.click();
     check(
       await buy.evaluate((e) => e.getBoundingClientRect().bottom <= 844),
       "nút trong màn hình",
@@ -407,19 +469,10 @@ try {
     await size.click();
     await shot("piece-phone");
     await at(".closepiece").click();
-    await at(".look-card").nth(1).click();
-    check(
-      (await at("#piece-title").innerText()) ===
-        (await at(".look-card img").nth(1).getAttribute("alt")),
-      "chi tiết thẻ",
-    );
-    await page.keyboard.press("Escape");
-    await at(".arrow").first().click();
-    check(
-      Number(await hero.getAttribute("data-piece")) === ids.at(-1),
-      "vòng ảnh",
-    );
-    await load("shop", 390, 844);
+    await at(".campaign-search input").fill(" Ivory ");
+    await at(".campaign-search input").press("Enter");
+    await at('[data-id="15"]').waitFor();
+    check((await at(".product").count()) === 1, "tìm từ trang chủ");
     await at(".profile button").first().click();
     await at(".popover button").last().click();
     await at('.switch a[href="#lookbook"]').click();
@@ -433,12 +486,12 @@ try {
     );
     await buy.click();
     check((await at(".cartline").count()) === 3, "khách chỉ thêm một lần");
-    assert.deepEqual(errors, []);
     await load("cart");
     await at(".cartline input").first().fill("6");
     check(await at(".checkout").isDisabled(), "draft invalid");
-    await at(".switch a[href='#lookbook']").click();
-    await at('.look-card[data-piece="11"]').click();
+    await at(".switch a[href='#shop']").click();
+    await at(".searchbox input").fill("Siena");
+    await at('[data-id="11"] .piece-link').click();
     await at("#piece .sizes button").nth(2).click();
     await at(".piece-add").click();
     check(

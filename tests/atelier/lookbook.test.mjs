@@ -18,9 +18,11 @@ test("chỉ đưa sản phẩm công khai vào bộ ảnh, đúng mã và đúng
     "document",
     read("lookbook.js") + ";return useLookbook",
   )(Vue, { getElementById: (id) => (id === "piece" ? modal : null) });
-  const products = [19, 11, 15].map((id) => ({
+  const products = [21, 22, 23, 0, 11, 15].map((id) => ({
     id,
     name: "Mẫu " + id,
+    campaign: id !== 11,
+    privateOnly: id === 22 || id === 0,
     total: 1,
   }));
   let added = [],
@@ -37,14 +39,14 @@ test("chỉ đưa sản phẩm công khai vào bộ ảnh, đúng mã và đúng
   });
   assert.deepEqual(
     Vue.unref(s.looks).map((p) => p.id),
-    [19, 11, 15],
+    [21, 23],
   );
   s.showProduct({ id: 17 });
   await Vue.nextTick();
   assert.equal(modal.open, false);
-  s.showProduct({ id: 19, name: "sai" });
+  s.showProduct({ id: 21, name: "sai" });
   await Vue.nextTick();
-  assert.equal(s.featured.value.name, "Mẫu 19");
+  assert.equal(s.featured.value.name, "Mẫu 21");
   assert.equal(modal.open, true);
   s.buyLook();
   assert.equal(added.length, 0);
@@ -53,16 +55,25 @@ test("chỉ đưa sản phẩm công khai vào bộ ảnh, đúng mã và đúng
   assert.equal(member.value, true);
   assert.equal(added.length, 0);
   s.buyLook();
-  assert.deepEqual(added, [19]);
+  assert.deepEqual(added, [21]);
   assert.equal(dest, "cart");
   assert.equal(modal.open, false);
   s.showProduct({ id: 17 });
   s.buyLook();
-  assert.deepEqual(added, [19]);
+  assert.deepEqual(added, [21]);
   assert.equal(s.featured.value, null);
 });
 test("không nhúng sản phẩm ẩn hay liên kết Drive trong bản duyệt", () => {
-  const html = readFileSync("output/atelier/Nordic-Atelier.html", "utf8");
+  const html = readFileSync(
+    process.env.ATELIER_PHOTOS
+      ? "output/atelier/Nordic-Private.html"
+      : "output/atelier/Nordic-Atelier.html",
+    "utf8",
+  );
   assert.ok(!/drive\.google\.com|drive\.usercontent|mẫu nội bộ/i.test(html));
-  assert.ok(html.includes('id="piece"') && html.includes('class="campaign"'));
+  assert.ok(
+    html.includes('id="piece"') &&
+      html.includes('class="campaign"') &&
+      html.includes('class="feature"'),
+  );
 });

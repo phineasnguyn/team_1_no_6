@@ -40,67 +40,74 @@ for (const id of visible.map((p) => p.photo)) {
       resolve(root, "final-api/web/collection/" + id + ".jpg"),
     ).toString("base64");
 }
-// The optional capsule is private and separate from the classroom catalog.
-// A clean checkout still opens the same lookbook using the seed photography.
+// Public fashion references and the optional personal listing have distinct sources.
+function addSample(folder, file, item) {
+  const data = readFileSync(resolve(folder, file));
+  const png = file.endsWith(".png");
+  if (
+    data.length > 6000000 ||
+    !(png
+      ? data.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
+      : data.subarray(0, 3).toString("hex") === "ffd8ff")
+  )
+    throw new Error("Tệp ảnh không đúng định dạng");
+  pictures[item.photo] =
+    "data:image/" +
+    (png ? "png" : "jpeg") +
+    ";base64," +
+    data.toString("base64");
+  visible.push({
+    ...item,
+    total: Object.values(item.sizes).reduce((n, v) => n + v, 0),
+    test_range_c: null,
+  });
+}
+const collection = process.env.ATELIER_CAMPAIGN;
+if (collection) {
+  addSample(collection, "grazia.png", {
+    id: 21,
+    photo: 121,
+    campaign: true,
+    name: "Áo len dáng dài Brume",
+    description: "Len gân màu xám sương, cổ cao và tay dài ôm nhẹ.",
+    category_id: 2,
+    price_vnd: 890000,
+    sizes: { S: 1, M: 3, L: 2, XL: 0 },
+  });
+  addSample(collection, "p2.jpg", {
+    id: 22,
+    photo: 122,
+    campaign: true,
+    name: "Áo khoác dạ Fjord",
+    description: "Dáng dài, ve áo rộng và hai hàng khuy trên nền dạ xám than.",
+    category_id: 1,
+    price_vnd: 1890000,
+    sizes: { S: 0, M: 3, L: 2, XL: 1 },
+  });
+  addSample(collection, "q1.jpg", {
+    id: 23,
+    photo: 123,
+    campaign: true,
+    name: "Áo len họa tiết Moss",
+    description: "Những ô màu rêu và kem đan xen trên dáng áo rộng.",
+    category_id: 2,
+    price_vnd: 790000,
+    sizes: { S: 1, M: 2, L: 4, XL: 1 },
+  });
+}
+// A local-only sample is older than every catalog item in the default sort.
 if (process.env.ATELIER_PHOTOS) {
-  const capsule = [
-    {
-      id: 19,
-      photo: 101,
-      file: "1.png",
-      name: "Blazer Graphite",
-      category_id: 1,
-      price_vnd: 1690000,
-      sizes: { S: 1, M: 3, L: 2, XL: 0 },
-      description:
-        "Blazer xám than với ve áo gọn. Phối cùng sơ mi trắng và cà vạt đen như trong ảnh.",
-    },
-    {
-      id: 18,
-      photo: 103,
-      file: "3.jpg",
-      name: "Blazer Nocturne",
-      category_id: 1,
-      price_vnd: 1850000,
-      sizes: { S: 0, M: 2, L: 3, XL: 1 },
-      description:
-        "Blazer đen dáng dài, ve mở. Một đường cắt rõ trên nền đen, phối với trang sức bạc.",
-    },
-    {
-      id: 20,
-      photo: 102,
-      file: "2.jpg",
-      name: "Sơ mi Lumière",
-      category_id: 9,
-      price_vnd: 590000,
-      sizes: { S: 2, M: 3, L: 2, XL: 1 },
-      description:
-        "Sơ mi sáng màu cổ rộng. Ánh đèn vàng trong ảnh tạo sắc ấm cho trang phục.",
-    },
-  ];
   categories[8] = "Sơ mi";
-  for (const { file, ...item } of capsule) {
-    const data = readFileSync(resolve(process.env.ATELIER_PHOTOS, file));
-    const png = file.endsWith("png");
-    if (
-      data.length > 5000000 ||
-      !(png
-        ? data.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
-        : data.subarray(0, 3).toString("hex") === "ffd8ff")
-    )
-      throw new Error("Ảnh mẫu không đúng định dạng");
-    pictures[item.photo] =
-      "data:image/" +
-      (png ? "png" : "jpeg") +
-      ";base64," +
-      data.toString("base64");
-    visible.push({
-      ...item,
-      total: Object.values(item.sizes).reduce((n, v) => n + v, 0),
-      test_range_c: null,
-      editorial: true,
-    });
-  }
+  addSample(process.env.ATELIER_PHOTOS, "2.jpg", {
+    id: 0,
+    photo: 102,
+    privateOnly: true,
+    name: "Sơ mi Lumière",
+    description: "Sơ mi sáng màu cổ rộng, phom thoải mái.",
+    category_id: 9,
+    price_vnd: 590000,
+    sizes: { S: 2, M: 3, L: 2, XL: 1 },
+  });
 }
 const enabled = ["lookbook", "system", "shop", "cart", "orders"];
 const components = [
@@ -115,6 +122,7 @@ const styles = [
   read("shop.css"),
   read("operations.css"),
   read("winter.css"),
+  read("campaign.css"),
 ];
 const scripts = [
   read("studio.js"),
@@ -139,8 +147,9 @@ const App = Vue.createApp({
  Object.assign(context,{products,cart,member,categories:${json(categories)},cartCount:Vue.computed(()=>cart.reduce((s,l)=>s+l.qty,0)),expanded:Vue.ref(false),compact:Vue.ref(false),account:Vue.ref(false),pad:n=>String(n).padStart(2,'0')})
  Object.assign(context,useShop(context))
  const book=useLookbook(context)
- const slide=Vue.ref(0)
- Object.assign(context,book,{slide,hero:Vue.computed(()=>book.looks[slide.value]),turn(delta){slide.value=(slide.value+delta+book.looks.length)%book.looks.length}})
+ Object.assign(context,book)
+ if(!book.looks.length)context.looks=[11,15].map(id=>products.find(p=>p.id===id&&!p.privateOnly)).filter(Boolean)
+ Vue.provide('store',context)
  const orders=sampleOrders(products)
  Object.assign(context,{orders,statuses:{1:'Mới đặt',2:'Đang giao',3:'Hoàn tất',9:'Đã hủy'},pending:Vue.ref(null),detail:Vue.ref(null),openDialog(id){Vue.nextTick(()=>document.getElementById(id)?.showModal())}},useCart(context),useOrders({orders}))
  Vue.watch(studio.screen,(_,previous)=>{
@@ -152,6 +161,7 @@ const App = Vue.createApp({
  return context
  }
 })
+App.component("campaign-home",Campaign)
 App.component("ic",{props:{name:String},setup(props){return ()=>Vue.h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'},ICONS[props.name].map(([el,opts])=>Vue.h(el,opts)))}})
 App.mount('#app')`;
 const out = resolve(root, "output/atelier");
@@ -168,9 +178,12 @@ const doc =
   "</script><script>" +
   boot.replace(/<\/script/gi, "<\\/script") +
   "</script></body></html>";
-writeFileSync(resolve(out, "Nordic-Atelier.html"), doc);
+const filename = process.env.ATELIER_PHOTOS
+  ? "Nordic-Private.html"
+  : "Nordic-Atelier.html";
+writeFileSync(resolve(out, filename), doc);
 console.log(
-  "output/atelier/Nordic-Atelier.html",
+  "output/atelier/" + filename,
   Math.round(Buffer.byteLength(doc) / 1024),
   "KiB",
 );

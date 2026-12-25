@@ -1,6 +1,28 @@
 # Nordic Atelier · The Winter Prince
 
-## DESIGN-04 · OPS-029 · Đêm phương Bắc
+## DESIGN-05 · OPS-030 · Trang chủ mùa đông
+
+Chọn Trang chủ để xem từng ảnh rộng theo chiều cuộn. Chọn ảnh để mở chi tiết, chọn cỡ và thêm vào giỏ. Ô tìm kiếm và liên kết danh mục chuyển sang No15. Danh mục trong mẫu bám dữ liệu hiện có. Nền kem và xanh dương giữ nguyên ở các trang mua sắm. Menu góc phải dẫn đến các màn hình mẫu.
+
+Dùng ảnh chụp [Uniqlo Việt Nam](https://www.uniqlo.com/vn/vi/) do chủ dự án gửi để đối chiếu vị trí chữ, giá và thanh tìm kiếm. [Zara Việt Nam](https://www.zara.com/vn/) là tham khảo cho cách chia nhóm sản phẩm. Trình duyệt kiểm thử nhận 403 trên cả hai trang, nên chỉ xác minh được nội dung công khai qua tìm kiếm và bố cục trong ảnh đã cung cấp.
+
+### Nguồn và phạm vi sử dụng
+
+Ảnh dùng để duyệt nội bộ, chưa xác minh quyền xuất bản. Tên, giá và tồn từng cỡ đều là dữ liệu thử, không đại diện cho giá bán hay chương trình khuyến mãi của hãng.
+
+| Mẫu thử | Ảnh tham khảo | Tệp cục bộ |
+|---|---|---|
+| Brume | [GRAZIA · Knit Dresses](https://uk.pinterest.com/pin/knit-dresses--679902874986194806/) | `grazia.png` |
+| Fjord | [Massimo Dutti · Fall Winter](https://www.pinterest.com/pin/massimo-dutti-on-instagram-fall-winter-season--179229260165378046/) | `p2.jpg` |
+| Moss | [GRAZIA · Knit](https://uk.pinterest.com/graziapinboard/knit/) | `q1.jpg` |
+
+Đặt `ATELIER_CAMPAIGN` trỏ tới thư mục chứa ba tệp trên trước khi build và chạy kiểm thử trình duyệt. Khi thiếu biến này, dùng hai món có sẵn trong seed. Chỉ bản riêng mới đặt thêm `ATELIER_PHOTOS`, trỏ tới thư mục chứa `2.jpg` cho một dòng sơ mi. Bản riêng ghi ra `Nordic-Private.html`, tách khỏi `Nordic-Atelier.html`. Không gửi bản này cho người khác vì HTML chứa cả ảnh. Ảnh riêng nằm cuối khi sắp xếp mặc định và có thể thấy khi tìm đúng sản phẩm. Không đưa ảnh hay HTML đầu ra vào Git.
+
+**Tự thử** Chọn ảnh đầu, chọn M, kiểm tra đúng cỡ trong giỏ. Quay lại, tìm Ivory và kiểm tra danh mục. Ở bản riêng, mở trang cuối khi sắp xếp mới nhất để kiểm tra dòng sơ mi.
+
+**Vấn đáp** Vì sao ảnh trang chủ cần được chọn riêng thay vì lấy ba món mới nhất? Tại sao cần bỏ hẳn tệp ảnh riêng khi đóng gói bản trình chiếu?
+
+## DESIGN-04 · OPS-029 · Phiên bản trước
 
 Mở HTML để xem Bộ ảnh, hoặc chọn Cửa hàng để vào thẳng danh sách. Nội dung giữ nền trắng kem `#FAF8F5`. Màu xanh dương trầm `#142E52` thay vai trò của xanh thông trên thanh điều hướng, chữ nhấn và nút. Lớp nền phụ dùng lam rất nhạt. Các màu lấy từ biến CSS để bảng màu luôn trùng với giao diện.
 
@@ -8,7 +30,7 @@ Bố cục tham khảo mục bộ sưu tập của [Zara](https://www.zara.com/u
 
 ### Cách dựng và dữ liệu
 
-Bản mặc định dùng 16 sản phẩm cũ và hai ảnh có sẵn. Bản duyệt cá nhân thêm ba mẫu trang phục giả lập, nâng số lượng lên 19. Để dựng bản này, đặt biến môi trường `ATELIER_PHOTOS` trỏ đến thư mục riêng có ảnh blazer xám `1.png`, sơ mi sáng `2.jpg` và blazer đen `3.jpg` trước khi chạy build và kiểm thử. Ảnh và HTML không đưa vào Git. HTML chứa ảnh đầy đủ nên chỉ dùng nội bộ. Kiểm tra nguồn ảnh và sự đồng ý của người trong ảnh trước khi công khai.
+Thông tin của bố cục cũ ở commit a13ea6a. Dùng hướng dẫn DESIGN-05 để dựng phiên bản hiện tại.
 
 Vue tìm sản phẩm từ danh sách công khai theo mã. Chi tiết dùng chung cỡ, tồn và giỏ với No15. Dữ liệu thử nằm trong bộ nhớ. Khi tích hợp, PHP cần tra sản phẩm đang hiển thị và kiểm tra giá, tồn, cỡ và quyền bằng dữ liệu MySQL tại thời điểm ghi.
 
