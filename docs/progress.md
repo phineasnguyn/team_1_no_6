@@ -1,22 +1,97 @@
-# Trạng thái
+# Tiếp quản Team 1 · No6
 
-20/12/2026 · [Ứng viên release/t4](testing/release-t4.md) kết hợp [T2.2](testing/t2-release.md) và [đợt sửa T4](testing/t4-retest.md). Chỉ chuẩn bị tại máy. Đợi yêu cầu trước khi xuất bản và tích hợp vào main. Email thật còn chờ, chỉ dùng Mailpit. [Kế hoạch T5](architecture/t5-integration.md).
+Cập nhật 21/12/2026. Phiên phụ trách A/B/C. Thư mục làm việc chính là team_1_no_6. Đọc AGENTS.md và [mốc](requirements/checkpoints.md) trước khi sửa.
 
-## Các bước trước
+| Mốc | Nhánh và bằng chứng | Trạng thái |
+| --- | --- | --- |
+| T2 | 359a7e4, [checkpoint-t2.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t2.2). [CI Linux](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49252309300), [biên bản](testing/OPS-007.md) | Đã phát hành lên GitHub, chưa nộp Classroom |
+| T4 | main, [checkpoint-t4.1](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t4.1) tại 33ecba0, [PR #1](https://github.com/phineasnguyn/team_1_no_6/pull/1) | Đã merge, [CI main đạt](https://github.com/phineasnguyn/team_1_no_6/actions/runs/50747413294). |
+| T5 | release/t5 đồng bộ T4.1. [Ma trận OPS-021](testing/OPS-021.md) | Đã kiểm lại sau sửa 01e và 18d. Đối chiếu Actions trên SHA mới của [PR #2](https://github.com/phineasnguyn/team_1_no_6/pull/2). Chờ duyệt riêng trước khi merge. |
 
-20/12/2026 · [Ba bước sửa T4 đầu tiên](testing/t4-retest-01-03.md) trên fix/t4-retest từ db99b37. Đã chuẩn bị gate, áp dụng các thay đổi T2 tương thích, sửa No09 và No17. Tiếp theo bước 4, kiểm No01 và No16. Chưa đẩy, chưa đổi mốc nộp. Docker Desktop đã dừng do ổ D gần đầy, kiểm tra cuối trên Windows với MySQL, Mailpit, hai PHP worker và Vite riêng.
+Xem [quyết định ghép nhánh](architecture/t5-integration.md) và [hồ sơ bàn giao](testing/t5-handover.md). [Ma trận gốc](testing/no6-matrix.md) và [OPS-018](testing/OPS-018.md) giữ lịch sử kiểm thử. Nếu main hoặc release/t5 tiến thêm, đối chiếu lại SHA, diff và CI trước khi phát hành. Không tự phát hành, bật cron hoặc gửi email thật.
 
-## Lịch sử
-13/12/2026 · T2-A01, B02, B03, C15 đã chạy trên máy. Xem [kết quả T2](testing/t2.md). Chỉ nộp main tại T2, kiểm tra CI và đường dẫn Git. [CI T2 đạt](https://github.com/phineasnguyn/team_1_no_6/actions/runs/49131509194) tại ff0b094, tag checkpoint-t2.1.
+Đã có mã cho 18 màn hình, phạm vi 34 BB và 3 NC. Không suy ra điểm chấm từ khối lượng. Đã kiểm chứng thư thật, xử lý đồng thời bằng hai trình duyệt và cron tự chạy trong Docker QA trên T5. Kiểm tra thêm quy định nộp trên Classroom khi đến hạn. Không đưa T4/T5 lên main để thử CI.
 
-13/12/2026 · development/t4 có 13 mục T4. Xem [kết quả](testing/t4.md). Nhánh riêng chưa nộp. Tiếp theo T5-A14, A10, C18 trên development/t5.
-- 20/12/2026 · [OPS-010](plans/completed/OPS-010.md) · PASS full
-- 20/12/2026 · [OPS-011](plans/completed/OPS-011.md) · PASS full
-- 20/12/2026 · [T4-C09-2](plans/completed/T4-C09-2.md) · PASS full
-- 20/12/2026 · [T4-C17-3](plans/completed/T4-C17-3.md) · PASS full
-- 20/12/2026 · [T4-C16-2](plans/completed/T4-C16-2.md) · PASS full
-- 20/12/2026 · [OPS-012](plans/completed/OPS-012.md) · PASS full
-- 20/12/2026 · [T4-C15-2](plans/completed/T4-C15-2.md) · PASS full
-- 20/12/2026 · [OPS-013](plans/completed/OPS-013.md) · PASS full
-- 20/12/2026 · [T4-C16-3](plans/completed/T4-C16-3.md) · PASS full
-- 20/12/2026 · [OPS-015](plans/completed/OPS-015.md) · PASS full
+## Bảng việc
+
+- 21/12/2026 · [OPS-021](testing/OPS-021.md) · Sau [hồi quy chung](testing/OPS-019.md) và [favicon](testing/OPS-020.md), full đạt 139/139 Chromium. Trước đẩy có 65 nhóm đạt, EM2 dùng bằng chứng riêng, QA3 chờ GitHub.
+
+- 21/12/2026 · [T5-C18-2](testing/T5-C18-2.md) · Lý do hủy trống bị chặn trên No09 và No18. Đạt 4/4 ca trên mỗi trình duyệt, full đạt 138/138 Chromium và các bộ API.
+
+- 21/12/2026 · [T4-C15-3](testing/T4-C15-3.md) · Đồng bộ phiên khi đổi tài khoản ở tab khác, giữ đúng bộ lọc và chặn ghi khi chưa xác minh. Đạt 10 ca trên cả Chromium và Firefox, full đạt 134/134 Chromium. Tiếp theo là 18d trên No09 và No18.
+
+- 21/12/2026 · [OPS-018](testing/OPS-018.md) · Trên ef42d40, full đạt nhưng hai phép thử bổ sung phát hiện cửa hàng giữ tên cũ khi đổi người mua giữa hai tab và API nhận lý do hủy chỉ chứa khoảng trắng Unicode. Ma trận 63 PASS, 2 FAIL, 1 bằng chứng Gmail có trước và 1 chưa chạy CI.
+
+- 21/12/2026 · [NC-A00-2 trên T5](testing/NC-A00-2.md) · Cron tự gọi PHP dưới quyền www-data hai lần cách nhau 60 giây. Xóa 1 rồi 0 tài khoản, đúng ảnh, không chạy lần ba sau khi dừng. Full đạt trên DB sạch khác. Chưa cài lịch trên host hoặc VPS.
+
+- 21/12/2026 · [T4-C09-3 trên T5](testing/T4-C09-3.md) · Chromium và Firefox cùng chờ khóa một đơn, hai admin riêng. Đạt cả hai kết quả cuối, gửi lại đều trả 409. Đã kiểm lịch sử, kho, doanh thu và Mailpit. Full đạt trên DB sạch khác.
+
+- 21/12/2026 · [T4-A12-1 trên release/t5](testing/T4-A12-1-smtp.md) · Đạt full, 9 thư Mailpit cho một người mua giả, xử lý SMTP lỗi và kết nối TLS tới máy chủ gửi thật. Đã nhận 9/9 thư thật và xác minh lại Mailpit sau khi tắt SMTP ngoài.
+
+Ngày 14/12/2026 đã [đối chiếu No6](testing/no6-audit.md) trên main ff0b094 và development/t5 c66fd97. [Kế hoạch hoàn thiện](plans/no6-completion.md) ưu tiên T2-A01-1 → T2-A01-2 → T2-B03-1 → T2-C15-1 trước OPS-002. Đã đóng [T2-A01-1](plans/completed/T2-A01-1.md) trên nhánh sửa riêng fix/t2-a01-1 tại ac4ab75 và đồng bộ vào development/t5. Xem [biên bản hai phiên bản](testing/T2-A01-1.md). Đã đóng [T2-A01-2](plans/completed/T2-A01-2.md) về lỗi tại từng ô đăng nhập trên fix/t2-a01-2 tại d19e978 và đồng bộ vào development/t5. Xem [kết quả kiểm thử và hướng dẫn tự thử](testing/T2-A01-2.md). main vẫn là bản nộp cũ.
+
+Đã đóng [T2-B03-1](plans/completed/T2-B03-1.md) trên fix/t2-b03-1 tại f574fad và đồng bộ vào development/t5. Xem [đối chiếu dữ liệu danh mục](testing/T2-B03-1.md).
+
+Đã đóng [T2-C15-1](plans/completed/T2-C15-1.md) trên fix/t2-c15-1 tại 92ccdbb. Cả hai bản đã kiểm tra tìm kiếm và phân trang. Xem [đối chiếu danh sách sản phẩm](testing/T2-C15-1.md). Đã đóng bốn việc sửa T2 sau audit. Đã chạy tổng duyệt kỹ thuật, chưa ghép main.
+
+Chạy `node scripts/task.mjs list` và xem [quy trình](learning/quality-gates.md). [OPS-002](plans/completed/OPS-002.md) đã hoàn thành. [Ba phần tự trình bày](learning/OPS-002.md) đều đạt. [T4-A12-1](plans/completed/T4-A12-1.md) đạt trên release/t5 tại 9764a24. Các mốc cũ giữ bằng chứng riêng.
+
+## Đã phát hành T2.2
+
+14/12/2026 · [Ứng viên OPS-006](testing/OPS-006.md) đã được duyệt. [OPS-007](testing/OPS-007.md) xác minh main, release/t2.2 và tag checkpoint-t2.2 cùng trỏ đến 359a7e4. Winter CI trên main đạt. Giữ nguyên checkpoint-t2.1 để đối chiếu.
+
+## Việc sẵn sàng tiếp theo
+Các việc còn mở trong OPS-002 đã được xử lý trên nhánh ứng viên. [Biên bản ngày 14/12](testing/OPS-002.md) xác nhận dòng Git nhóm 1 và đối chiếu main, tag checkpoint-t2.1 tại ff0b094 với bản thử fix/t2-c15-1 tại 92ccdbb. Chưa xác nhận hạn T2 cụ thể.
+
+1. Khi có SMTP và địa chỉ nhận thử được cho phép, kiểm tra thư thực theo [hướng dẫn demo](demo.md). Ghi bằng chứng đã che địa chỉ và token. Nếu không có, giữ Mailpit và ghi rõ giới hạn.
+2. Docker Engine đã chạy lại. Khi cần kiểm thử ghi dữ liệu, dùng stack riêng mới tạo. Không xóa volume và không sửa DB đang dùng để chạy test.
+3. Đọc [báo cáo](report.md), diễn tập ca đặt và hủy, ôn [vấn đáp](learning/viva-questions.md). Kiểm tra lại hạn và tài liệu nộp với lớp trước khi công bố. Cron và demo ngoài mạng chưa bật.
+
+Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node scripts/verify-checkpoint.mjs T5` và `./scripts/local.ps1 quick` trên máy đã cài bộ portable. Xem [quy trình agent](learning/agents.md).
+
+## Việc đã xác minh
+- 14/12/2026 · [OPS-001](plans/completed/OPS-001.md) · PASS full
+- 14/12/2026 · [T2-A01-1](plans/completed/T2-A01-1.md) · PASS full
+- 14/12/2026 · [T2-A01-2](plans/completed/T2-A01-2.md) · PASS full
+- 14/12/2026 · [T2-B03-1](plans/completed/T2-B03-1.md) · PASS full
+- 14/12/2026 · [T2-C15-1](plans/completed/T2-C15-1.md) · PASS full
+- 14/12/2026 · [OPS-002](plans/completed/OPS-002.md) · PASS quick
+- 14/12/2026 · [T2-C15-2](plans/completed/T2-C15-2.md) · PASS full
+- 14/12/2026 · [T2-C15-3](plans/completed/T2-C15-3.md) · PASS quick
+- 14/12/2026 · [T2-A01-3](plans/completed/T2-A01-3.md) · PASS full
+- 14/12/2026 · [T2-A01-4](plans/completed/T2-A01-4.md) · PASS full
+- 14/12/2026 · [T2-C15-4](plans/completed/T2-C15-4.md) · PASS quick
+- 14/12/2026 · [OPS-006](plans/completed/OPS-006.md) · PASS quick
+- 14/12/2026 · [OPS-007](plans/completed/OPS-007.md) · PASS quick
+- 18/12/2026 · [T4-C09-1](plans/completed/T4-C09-1.md) · PASS full
+- 18/12/2026 · [T4-A12-2](plans/completed/T4-A12-2.md) · PASS full
+- 18/12/2026 · [T4-A13-1](plans/completed/T4-A13-1.md) · PASS full
+- 19/12/2026 · [T4-B05-1](plans/completed/T4-B05-1.md) · PASS full
+- 19/12/2026 · [T4-B08-1](plans/completed/T4-B08-1.md) · PASS full
+- 19/12/2026 · [T5-C18-1](plans/completed/T5-C18-1.md) · PASS full
+- 19/12/2026 · [T4-A01-1](plans/completed/T4-A01-1.md) · PASS full
+- 19/12/2026 · [T4-C15-1](plans/completed/T4-C15-1.md) · PASS full
+- 19/12/2026 · [T4-B06-1](plans/completed/T4-B06-1.md) · PASS full
+- 19/12/2026 · [T4-A12-3](plans/completed/T4-A12-3.md) · PASS full
+- 19/12/2026 · [T4-A11-1](plans/completed/T4-A11-1.md) · PASS full
+- 19/12/2026 · [T4-C17-1](plans/completed/T4-C17-1.md) · PASS full
+- 19/12/2026 · [T4-C17-2](plans/completed/T4-C17-2.md) · PASS full
+- 19/12/2026 · [Mailpit T5](testing/mailpit-t5.md) · PASS nội bộ cho No09, 11–13, 17, 18. T4-A12-1 vẫn chờ hộp thư ngoài.
+- 19/12/2026 · [OPS-008](plans/completed/OPS-008.md) · PASS full
+- 19/12/2026 · [T4-C16-1](plans/completed/T4-C16-1.md) · PASS full
+- 19/12/2026 · [T5-A14-1](plans/completed/T5-A14-1.md) · PASS full
+- 19/12/2026 · [T5-A10-1](plans/completed/T5-A10-1.md) · PASS full
+- 20/12/2026 · [OPS-009](plans/completed/OPS-009.md) · PASS full
+- 20/12/2026 · [NC-A00-1](plans/completed/NC-A00-1.md) · PASS full
+- 20/12/2026 · [OPS-014](plans/completed/OPS-014.md) · PASS full
+- 20/12/2026 · [OPS-016](plans/completed/OPS-016.md) · PASS full
+- 21/12/2026 · [OPS-017](plans/completed/OPS-017.md) · PASS full
+- 21/12/2026 · [T4-A12-1](plans/completed/T4-A12-1.md) · PASS quick
+- 21/12/2026 · [T4-C09-3](plans/completed/T4-C09-3.md) · PASS full
+- 21/12/2026 · [NC-A00-2](plans/completed/NC-A00-2.md) · PASS full
+- 21/12/2026 · [OPS-018](plans/completed/OPS-018.md) · PASS full
+- 21/12/2026 · [T4-C15-3](plans/completed/T4-C15-3.md) · PASS full
+- 21/12/2026 · [T5-C18-2](plans/completed/T5-C18-2.md) · PASS full
+- 21/12/2026 · [OPS-019](plans/completed/OPS-019.md) · PASS quick
+- 21/12/2026 · [OPS-020](plans/completed/OPS-020.md) · PASS quick
+- 21/12/2026 · [OPS-021](plans/completed/OPS-021.md) · PASS quick

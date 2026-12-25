@@ -16,16 +16,37 @@ docker compose up -d --build
 ```
 Trên Windows chạy trực tiếp, dùng lệnh SOURCE database/03-orders.sql trong mysql client đã chọn đúng DB. Xác minh đăng nhập, giỏ rỗng và tra đơn. Nếu cần phục hồi, giữ nguyên DB hiện tại để điều tra, chạy lại mã T2 với DB riêng đã phục hồi và ảnh đã sao lưu.
 
-## T4 đã có bảng carts
+## T4 sang T5
+T5 dùng lại schema 03. Không cần nhập thêm dữ liệu cho DB đang dùng. 04-history.sql chỉ dành cho DB demo hoặc kiểm thử vừa tạo, còn đúng các ID mẫu. Không chạy script này lần hai hoặc vào DB có đơn thật. Để tái hiện T2, dùng tag checkpoint-t2.1 và một DB riêng với 01–02.
 
-Dừng ghi, sao lưu DB và ảnh theo hướng dẫn trên, giữ ngoài Git. Trên máy thử tách biệt, tạo hai DB rỗng. Nạp cùng bản sao vào winter_test_upgrade để thử nâng cấp và winter_test_restored để đối chiếu phục hồi. Kiểm tra đúng máy, DB và cột trước khi đổi.
+## OPS-008 · Giỏ hàng trên T4 hoặc T5 đã nhập 03 cũ
+
+Máy mới dùng 03 hiện tại, không cần nâng cấp riêng. Với volume cũ, khởi động lại MySQL sẽ giữ cấu trúc cũ. Đường dẫn `database/upgrades/` chỉ dùng thủ công. Không chạy lại 01–04.
+
+1. Dừng API, frontend và các tiến trình ghi. Xác nhận đúng dự án, volume và DB, sao lưu như trên với tên tệp riêng. Giữ bản sao trên máy ngoài Git. Thử phục hồi và nâng cấp trên bản sao trước. Thay tên DB trong lệnh sao lưu bằng đúng DB đã đối chiếu. Không đưa mật khẩu vào lịch sử lệnh.
+2. Trong mysql client đã chọn DB, kiểm tra trước và sau nâng cấp.
 
 ```sql
-SELECT @@port, DATABASE();
+SELECT @@hostname, DATABASE(), VERSION();
 SHOW CREATE TABLE carts;
-SELECT COUNT(*), SUM(quantity) FROM carts;
+SHOW COLUMNS FROM orders LIKE 'total_amount';
+SELECT COUNT(*), SUM(quantity), MIN(quantity) FROM carts;
+SELECT COUNT(*), SUM(total_amount) FROM orders;
 ```
 
-Chỉ khi quantity là INT NOT NULL chưa có mặc định và còn CHECK dương, UNIQUE cặp user_id, product_id và hai khóa ngoại, chạy một lần `SOURCE database/upgrades/ops-012-cart-default.sql` trong mysql client từ gốc repo trên bản nâng cấp. Cài mới đã có DEFAULT 1 trong 03. Không chạy lại 03. Đối chiếu toàn bộ dòng giỏ với bản phục hồi, kiểm tra lại ràng buộc và giá trị mặc định. Nếu lỗi, giữ nguyên DB lỗi và chuyển ứng dụng thử về bản khôi phục với ảnh tương ứng. DDL tự commit.
+3. Chỉ áp dụng cho cấu trúc 03 có `quantity INT NOT NULL` chưa có mặc định, dữ liệu dương, CHECK dương, UNIQUE cặp người dùng và sản phẩm, hai khóa ngoại còn đủ, tổng tiền BIGINT. Nếu DEFAULT đã là 1 thì bỏ qua. Nếu khác các điều kiện này, dừng và đối chiếu bản sao. MySQL tự commit DDL.
+4. Dùng **chính phiên mysql client đã kiểm tra** trên bản sao. Nếu mất kết nối, xác minh lại từ đầu. Với client trong container DB, chạy lệnh dưới đây. Với client chạy từ gốc repo trên Windows, dùng `SOURCE database/upgrades/ops-008-cart-default.sql`.
 
-Chỉ chạy `php ../tests/api/cart-schema.php` từ final-api trên DB QA dùng một lần. Cấu hình TEST_DB=isolated, DB_NAME=winter_test hoặc winter_test_upgrade, Mailpit không thông tin đăng nhập. Trên Windows đối chiếu thêm WINTER_QA_ID và DB_PORT của cả hai worker PHP và proxy Vue theo [hướng dẫn QA](../testing/windows.md). Compose cần X-Winter-Test bằng isolated ở API và proxy. Test tự rollback, bộ đếm tự tăng có thể thay đổi.
+```sql
+SOURCE /docker-entrypoint-initdb.d/upgrades/ops-008-cart-default.sql
+```
+
+5. Lặp lại bước 2. So lược đồ và toàn bộ dữ liệu trước và sau khi đã dừng ghi. Dùng cùng phiên bản mysqldump, cùng DB với `--single-transaction --no-tablespaces --set-gtid-purged=OFF --no-create-info --skip-comments --order-by-primary --compact` và so hai tệp xuất thành công bằng SHA-256. Giữ tệp riêng ngoài Git. Chỉ mặc định của quantity được phép khác trong lược đồ. Sau khi kiểm tra đạt mới lên lịch thao tác tương tự trên DB cần nâng cấp.
+
+Chạy thử trên **QA Docker riêng** đã xác minh như [hướng dẫn QA](../testing/windows.md), có tên DB `winter_test` và Mailpit. Lệnh PowerShell dưới đây kiểm tra bỏ trống số lượng, nhập 0, trùng cặp và sai từng khóa ngoại. Test rollback dữ liệu nhưng số tự tăng có thể nhảy.
+
+```powershell
+Get-Content -Raw tests/api/cart-schema.php | docker compose exec -T -e TEST_DB=isolated api php
+```
+
+Nếu cần hoàn tác trước khi mở ghi và đã xác minh mặc định cũ là trống, dùng `ALTER TABLE carts ALTER COLUMN quantity DROP DEFAULT;` rồi đối chiếu lại. Nếu có thay đổi ngoài dự kiến, giữ DB lỗi để kiểm tra và khôi phục bản sao sang DB riêng. Chỉ khởi động lại dịch vụ sau khi xác minh đúng dữ liệu và cấu hình kết nối.

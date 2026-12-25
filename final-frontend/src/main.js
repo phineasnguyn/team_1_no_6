@@ -5,7 +5,7 @@ import Shop from './views/Shop.vue';
 import Login from './views/Login.vue';
 import Categories from './views/Categories.vue';
 import Home from './views/Home.vue';
-import { state, api, notify } from './services/api';
+import { state, api, notify, sessionChanges } from './services/api';
 import './style.css';
 import './details.css';
 import Account from './views/Account.vue';
@@ -13,9 +13,13 @@ import Users from './views/Users.vue';
 import Products from './views/Products.vue';
 import Cart from './views/Cart.vue';
 import Orders from './views/Orders.vue';
+import Profile from './views/Profile.vue';
 const accountRoutes = ['register', 'activate', 'forgot'];
 const routes = [
-  ...accountRoutes.map((name) => ({ path: '/' + name, name, component: Account })),
+  { path: '/admin/report', component: () => import('./views/Report.vue'), meta: { role: 'admin' } },
+  { path: '/orders', component: Orders, meta: { role: 'user' } },
+  { path: '/profile', component: Profile, meta: { role: 'user' } },
+  ...accountRoutes.map((name) => ({ name, path: '/' + name, component: Account })),
   { path: '/cart', component: Cart, meta: { role: 'user' } },
   { path: '/admin/products', component: Products, meta: { role: 'admin' } },
   { path: '/admin/users', component: Users, meta: { role: 'admin' } },
@@ -29,23 +33,64 @@ const routes = [
 const router = createRouter({
   history: createWebHashHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to, from) => (to.fullPath === from.fullPath ? false : { top: 0 }),
 });
 let navigation = 0;
+// A session change can arrive before Shop mounts or while a filter URL is pending.
+let pending;
+router.afterEach((to) => {
+  if (pending !== to) return;
+  pending = undefined;
+  state.checkingShop = false;
+  state.changingSession = false;
+});
+function sessionChanged(event) {
+  const current = router.currentRoute.value;
+  const to = pending ?? current;
+  const shop = to.matched[0]?.path === '/';
+  const cart = to.matched[0]?.path === '/cart';
+  // A mounted Cart verifies its own buyer. During navigation it cannot hear the signal yet.
+  if (cart && !pending) return;
+  if (!shop && event.type !== 'message') return;
+  if (shop || cart) {
+    state.changingSession = !!current.meta.role;
+    state.checkingShop = true;
+    state.actor = null;
+    state.count = 0;
+    state.message = '';
+    // On focus alone keep the draft until PHP confirms whether the session changed.
+    if (event.type === 'message') state.csrf = '';
+    // Reuse the guard for the latest requested destination, including its filters.
+    return router.replace({ path: to.path, query: to.query, hash: to.hash, force: true });
+  }
+  if (!to.meta.role && !current.meta.role) return;
+  state.changingSession = true;
+  state.message = '';
+  return router.replace({ path: '/home', force: true });
+}
+if (sessionChanges) sessionChanges.addEventListener('message', sessionChanged);
+else window.addEventListener('focus', sessionChanged);
 router.beforeEach(async (to) => {
+  pending = to;
+  state.checkingShop = to.matched[0]?.path === '/' || router.currentRoute.value.path === '/';
   const turn = ++navigation;
   const current = () => turn === navigation;
+  // Normalize only the account path. The activation query must survive the redirect.
   if (accountRoutes.includes(to.name) && to.path !== '/' + to.name) {
     return { name: to.name, query: to.query, hash: to.hash, replace: true };
   }
   try {
     const signedIn = !!state.actor;
-    const data = await api('session.php', undefined, current);
+    const session = await api('session.php', undefined, current);
     if (!current()) return;
-    if (!data?.csrf) throw Error('Invalid session');
-    if ((signedIn || data.revoked) && !state.actor && to.name !== 'login')
-      return { name: 'login', replace: true };
-    if (to.name === 'register' && state.actor) return '/home';
+    if (!session?.csrf) throw Error('Invalid session');
+    if ((signedIn || session.revoked) && !state.actor) {
+      state.count = 0;
+      if (to.name !== 'login') return { name: 'login', replace: true };
+    }
+    if (to.name === 'register' && state.actor) {
+      return state.actor.role === 'user' ? '/profile' : '/home';
+    }
     if (state.actor?.role === 'admin' && (to.name === 'login' || to.meta.role === 'user')) {
       return '/home';
     }
@@ -67,11 +112,13 @@ router.beforeEach(async (to) => {
       (!state.actor || (to.meta.role !== 'member' && state.actor.role !== to.meta.role))
     )
       return '/login';
-  } catch {
+  } catch (error) {
     if (!current()) return;
     // Without a verified session, never mount a protected view.
     state.actor = null;
+    state.csrf = '';
     state.count = 0;
+    if (error.code === 401) return to.name === 'login' ? undefined : { name: 'login', replace: true };
     notify('Mất kết nối API. Kiểm tra dịch vụ PHP và MySQL.');
     if (to.meta.role || to.name === 'register') return '/login';
   }

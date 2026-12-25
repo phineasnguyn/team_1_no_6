@@ -1,18 +1,24 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ShoppingBag, UserRound, LogOut, ChevronDown, ArrowUpRight } from '@lucide/vue';
 import { api, state, photo, notify } from './services/api';
 const router = useRouter();
 const menu = ref(false);
+watch(
+  () => state.csrf,
+  () => (menu.value = false),
+);
 async function logout() {
+  const token = state.csrf;
+  const current = () => token === state.csrf;
   try {
-    await api('logout.php', {});
+    if (!(await api('logout.php', {}, current))) return;
     state.count = 0;
     menu.value = false;
     router.push('/login');
   } catch (e) {
-    notify(e.message);
+    if (current()) notify(e.message);
   }
 }
 </script>
@@ -30,6 +36,7 @@ async function logout() {
         <RouterLink v-if="state.actor?.role === 'user'" class="line" to="/cart" aria-label="Giỏ hàng"
           ><ShoppingBag :size="19" />{{ state.count }}</RouterLink
         >
+
         <RouterLink class="line" to="/login" v-if="!state.actor"
           ><UserRound :size="18" /> Đăng nhập</RouterLink
         >
@@ -42,6 +49,10 @@ async function logout() {
           </button>
           <div class="dropdown" v-if="menu">
             <small>Đăng nhập · {{ state.actor.login_at }}</small>
+            <template v-if="state.actor.role === 'user'"
+              ><RouterLink to="/profile">My Profile · Hồ sơ</RouterLink
+              ><RouterLink to="/orders">Đơn hàng của tôi</RouterLink></template
+            >
             <button class="plain" @click="logout"><LogOut :size="16" />Đăng xuất</button>
           </div>
         </div>
@@ -49,8 +60,13 @@ async function logout() {
     </header>
     <main>
       <RouterView
+        v-if="!state.changingSession"
         :key="
-          ['/admin/categories', '/admin/products'].includes($route.path) ? $route.fullPath : $route.path
+          ['/orders', '/profile'].includes($route.matched[0]?.path)
+            ? $route.path + ':' + state.actor?.role + ':' + state.actor?.id
+            : ['/admin/categories', '/admin/products'].includes($route.path)
+              ? $route.fullPath
+              : $route.path
         "
       />
     </main>

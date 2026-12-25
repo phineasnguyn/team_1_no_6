@@ -60,17 +60,18 @@ Hook Codex hỗ trợ lúc làm việc. Lệnh shell và công cụ khác có th
 
 ## Kiểm tra phạm vi nộp mà không gửi dữ liệu
 
+Trên release/t5 đã đóng việc và có cây sạch, chạy các lệnh sau.
+
 ```sh
-node scripts/gate.mjs range 0000000000000000000000000000000000000000 HEAD release/t4
+node scripts/gate.mjs range 0000000000000000000000000000000000000000 HEAD release/t5
+node scripts/gate.mjs range release/t4 HEAD main
 node scripts/gate.mjs range main HEAD main
 ```
 
-Chạy trên ứng viên đã đóng nhiệm vụ. Lệnh đầu mô phỏng push nhánh mới. Lệnh sau dùng main làm gốc và kiểm chính sách của nhánh đích, không ghi lên GitHub.
-
-- Mốc miễn kiểm hồ sơ cũ chỉ là ff0b094 (T2) và db99b37 (T4). Gate kiểm đường dẫn T5 trong cây và lịch sử trước khi loại phần T4 cũ khỏi bước kiểm hồ sơ.
-- development/t4 và fix/t4-retest giữ khai báo T2. release/t2.2 chỉ nhận T2. Khi đích là main, khai báo T2 vẫn chặn T4 và T5.
-- release/t4 và tag checkpoint-t4 có thể kèm số phiên bản yêu cầu khai báo T4. Khi main hoặc nhánh sửa mới fix/t4-* khai báo T4, cùng áp dụng điều kiện nguồn gốc là có cả 359a7e4 lẫn ee8f5be trong lịch sử. Hai SHA này không miễn kiểm các commit.
-- Nhánh phát hành, main và tag T4 phải hết doing. Gate kiểm các đường dẫn đã biết, cần review thủ công chức năng nằm trong tệp dùng chung. Không di chuyển các tag cũ. Xem [hồ sơ T4](../testing/release-t4.md).
+- Lệnh đầu mô phỏng nhánh mới. Gate kiểm từng commit sau mốc cũ ff0b094, db99b37 và 4afe3fc trên các dòng tương ứng. 1c79e93 và 1108af3 phải là tổ tiên của ứng viên, không được miễn kiểm bằng chứng.
+- Lệnh hai mô phỏng đích đã có đúng T4. Lệnh ba dùng main thực tại máy, phải bị chặn khi main còn T2.2. Sau khi T4 được duyệt và ghép, đồng bộ main mới vào ứng viên theo phân công trước khi chạy lại. Bảo toàn hai cha để giữ lịch sử kiểm chứng.
+- Khai báo T5 chỉ dùng cho release/t5, tag phiên bản T5 và main đủ điều kiện. Các đích T2, T4 vẫn kiểm mốc và ngăn lịch sử mốc sau. Nhánh phát hành và main không được còn doing. Tác vụ thư thật bị blocked cần công bố riêng.
+- Gate kiểm các đường dẫn đã biết. Reviewer vẫn cần rà thay đổi trong tệp dùng chung, quyền truy cập và các ca hồi quy. [Hồ sơ T4](../testing/release-t4.md) và [hồ sơ T5](../testing/release-t5.md).
 
 Git hook cục bộ có thể bị bỏ qua. Để bảo vệ nhánh trên máy chủ, sau khi được phép đưa workflow lên, cần xác nhận một lần chạy thật và cấu hình [required status checks của GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) cho job verify. Khi có người review độc lập, ưu tiên rà thay đổi workflow, quy tắc, lệnh test và mốc nộp trong PR. Không tự bật quy tắc yêu cầu người duyệt khác khi lớp chỉ có một người thực hiện.
 

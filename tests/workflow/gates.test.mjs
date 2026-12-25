@@ -73,7 +73,7 @@ test("Order changes require full verification and a review note", () => {
 });
 
 // Every Git operation below runs in a disposable fixture, never in the user's checkout.
-function fixture(t) {
+function fixture(t, initialStage = "T2") {
   const dir = mkdtempSync(join(tmpdir(), "winter gate "));
   t.after(() => rmSync(dir, { force: true, recursive: true }));
   const root = join(dir, "project");
@@ -124,13 +124,21 @@ function fixture(t) {
     chmodSync(join(root, ".githooks", name), 0o755);
   write(".gitattributes", "* text=auto eol=lf\n");
   write("docs/requirements/checkpoints.md", "| T4-C17 | User | Checkout |\n");
-  write("docs/requirements/submission.txt", "T2\n");
+  write("docs/requirements/submission.txt", initialStage + "\n");
   write("docs/progress.md", "# Log\n");
   write("scripts/check.mjs", "if(process.argv[2]==='full')process.exit(7);\n");
   write("final-api/shop/checkout.php", "<?php\n");
   git("init", "-q", "-b", "dev");
   git("config", "user.name", "QA");
   git("config", "user.email", "qa@example.test");
+  let earlierT2;
+  if (initialStage === "T4") {
+    write("docs/requirements/submission.txt", "T2\n");
+    git("add", "docs");
+    git("commit", "-qm", "earlier T2");
+    earlierT2 = git("rev-parse", "HEAD");
+    write("docs/requirements/submission.txt", "T4\n");
+  }
   git("add", ".");
   git("commit", "-qm", "initial fixture");
   const base = git("rev-parse", "HEAD");
@@ -146,6 +154,7 @@ function fixture(t) {
     task,
     reject,
     base,
+    earlierT2,
     root,
     remote: join(dir, "remote.git"),
   };
@@ -534,4 +543,69 @@ test("T4 promotion needs both approved histories, a closed task and the correct 
   f.git("rm", "-q", later);
   f.git("commit", "-qm", "revert: T5");
   reject("main", /Lịch sử/);
+});
+test("T5 release checks both ancestors, active tasks, target stage and replay", (t) => {
+  const f = fixture(t, "T4");
+  const policy = "scripts/workflow/gates.mjs",
+    original = f.read(policy);
+  const zero = "0".repeat(40),
+    stage = "docs/requirements/submission.txt";
+  const pin = (t4, t5) =>
+    f.write(
+      policy,
+      original
+        .replace("db99b37b017df3e239c3db37dee03a019a08c815", f.base)
+        .replace("4afe3fc38b41e609805cccdf60a9a48183572664", f.base)
+        .replace("1c79e93a28aa0f624a2b154546999b3b0d19db0d", t4)
+        .replace("1108af30e33f3e3404556c8aafae796e636f13fd", t5),
+    );
+  const reject = (target, fail, base = zero) =>
+    f.call(
+      process.execPath,
+      ["scripts/gate.mjs", "range", base, "HEAD", target],
+      { fail },
+    );
+  pin(f.base, f.base);
+  reject("release/t5", /phải là T5/);
+  f.task("new", "OPS-001", "T5 candidate", stage);
+  f.task("start", "OPS-001");
+  f.write(stage, "T5\n");
+  f.git("add", "docs");
+  f.git("commit", "-qm", "chore: prepare [OPS-001]");
+  reject("release/t5", /doing/);
+  f.write(
+    plan,
+    f.read(plan).replace("[ ]", "[x]") +
+      "\n## Kết quả\nVerified.\n## Review\nQA.\n",
+  );
+  f.write(policy, original);
+  f.task("finish", "OPS-001", "quick");
+  f.git("add", "docs");
+  f.git("commit", "-qm", "chore: ready [OPS-001]");
+  const unknown = "b".repeat(40);
+  pin(f.base, unknown);
+  reject("release/t5", /thiếu lịch sử/);
+  pin(unknown, f.base);
+  reject("release/t5", /thiếu lịch sử/);
+  pin(f.base, f.base);
+  assert.match(f.gate("range", zero, "HEAD", "release/t5"), /PASS · 2 commit/);
+  assert.match(f.gate("range", f.base, "HEAD", "main"), /PASS · 2 commit/);
+  reject("main", /main chưa/);
+  reject("main", /main chưa/, f.earlierT2);
+  for (const b of [
+    "release/t4",
+    "refs/tags/checkpoint-t4.1",
+    "release/t2.2",
+    "development/t4",
+  ])
+    reject(b, /phải là/);
+  // Invalid history belongs only to the disposable test repository.
+  f.gate("uninstall");
+  f.write("demo/bad.mjs", "export default 1;\n");
+  f.git("add", "demo");
+  f.git("commit", "-qm", "fix: no plan");
+  reject("release/t5", /stage.*doing/);
+  f.git("rm", "-q", stage);
+  f.git("commit", "-qm", "chore: missing stage");
+  reject("release/t5", /Thiếu.*submission/);
 });

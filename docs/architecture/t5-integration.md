@@ -1,8 +1,6 @@
-# Tích hợp T5 sau khi T4 được duyệt
+# Tích hợp T5 cục bộ · OPS-016
 
-## Điểm xuất phát
-
-Chưa tạo nhánh nộp T5. Không đưa mã T5 vào T4. Mô phỏng `git merge-tree --write-tree --name-only --no-messages 57fbc26 development/t5` với development/t5 tại 1108af3 cho 37 tệp xung đột. Sau khi đóng OPS-015, mô phỏng lại với d46d59e cho **38 tệp**. Tệp phát sinh là khai báo mốc nộp. Lệnh chỉ tính cây kết quả, mã thoát 1 báo có xung đột. Số lượng có thể đổi khi một trong hai nhánh tiến thêm.
+Commit 95f5874 có hai cha theo thứ tự release/t4 tại 1c79e93 và development/t5 tại 1108af3. Đã xử lý 38 tệp. Giữ nguyên API và mã Vue từ 1108af3, các file SQL 01–03 giống T4. Giữ cả hai đường dẫn script sửa mặc định giỏ cho hồ sơ cũ, chỉ chạy một lần khi default còn thiếu. SQL 04 chỉ dùng trên dữ liệu minh họa.
 
 | Nhóm | Tệp tại lần mô phỏng | Cách xử lý |
 | --- | --- | --- |
@@ -14,12 +12,26 @@ Chưa tạo nhánh nộp T5. Không đưa mã T5 vào T4. Mô phỏng `git merge
 | Playwright (8) | account-routes, admin-pages, catalog-url, order-search, order-target, registration, revocation, session-outage | Gộp các tình huống riêng của hai bản, chạy lại Chromium và Firefox. |
 | API (7) | accounts, category-edit, checkout-stock, order-search, receipt, risk, t2 | Dùng SQL 01–04, xác nhận thay đổi schema, rollback, đồng thời, gửi thử qua Mailpit. |
 
-## Thứ tự thực hiện khi được giao
+## Đối chiếu bảy hồ sơ T2
 
-1. Xác nhận SHA main đã phát hành T4 và Actions đạt. So với development/t5, chạy lại merge-tree. Chốt danh sách tệp, kế hoạch và phạm vi trước khi sửa. Nếu T4 còn đang được chấm, giữ main ở T4.
-2. Tạo worktree riêng cho release/t5 từ development/t5. Đưa main đã duyệt vào nhánh này bằng merge có hai cha. Dừng để rà các tệp Git tự ghép, đặc biệt submission.txt và SQL. Không sửa hai nhánh nguồn.
-3. Giữ mốc kiểm chứng theo từng dòng lịch sử. T2 dùng ff0b094, T4 dùng db99b37 và T5 dùng 4afe3fc. Không coi SHA phát hành mới là ngoại lệ. Chạy kiểm tra riêng từng cha với gate tương ứng trước khi kiểm cây hợp nhất. Kiểm lại mọi commit sau mốc cũ, kể cả commit merge, tránh dùng một ngoại lệ loại mất commit của nhánh khác.
-4. Viết ca âm cho khai báo T5 trên đích T2/T4, T5 thiếu cha T4, sai bằng chứng hoặc thiếu kế hoạch. Chỉ mở T5 cho ứng viên đủ nguồn gốc. Bảo toàn trạng thái chờ email thật T4-A12-1, không coi Mailpit là bằng chứng nhận ngoài.
+Bảng nhiệm vụ hiện tại giữ bản từ release/t4. Lịch sử nhánh thứ hai giữ nguyên bảy bằng chứng độc lập, đọc bằng `git show 1108af3:docs/plans/completed/T2-A01-1.md` và thay tên tương ứng.
+
+| ID | Bản trên T4 | Bản trên development/t5 |
+| --- | --- | --- |
+| T2-A01-1 | 2509296 | ac098f5 |
+| T2-A01-2 | b477b37 | cf87b62 |
+| T2-A01-3 | 943fe36 | 0d3d5cd |
+| T2-B03-1 | 81775b8 | 2d3b8c6 |
+| T2-C15-1 | d307a37 | 2536a94 |
+| T2-C15-2 | 1d10de9 | e767be1 |
+| T2-C15-4 | ff5e995 | b46ca0c |
+
+## Khi T4 được duyệt
+
+1. Xác nhận SHA main đã chứa bản T4 được duyệt và CI đạt. Kiểm tra lịch sử chưa bị squash. Nếu có thay đổi, lập task mới trước khi đồng bộ vào release/t5. Không nhập T5 vào main trong bước chuẩn bị.
+2. Mô phỏng lại bằng merge-tree với main mới. Kiểm lại từng tệp tự ghép, các đường dẫn riêng T5 và mốc nộp.
+3. Áp dụng [quy tắc gate](../learning/quality-gates.md). Không di chuyển các mốc hay sửa digest cũ.
+4. Chạy lại ca âm cho khai báo T5 trên đích T2/T4, T5 thiếu cha T4, sai bằng chứng hoặc thiếu kế hoạch. Chỉ mở T5 cho ứng viên đủ nguồn gốc. Bảo toàn trạng thái chờ email thật T4-A12-1, không coi Mailpit là bằng chứng nhận ngoài.
 5. Nghiệm thu lại checklist 18 màn hình, đặc biệt A14 hồ sơ, A10 báo cáo, C18 đơn cá nhân. Dùng hai DB độc lập cho cài mới và nâng cấp có sao lưu. Kiểm tra phân quyền, session, cạnh tranh khi hủy, lịch sử, số liệu báo cáo và đổi ảnh. Rà thêm biểu đồ, popup, cron trên dữ liệu bỏ được sau khi phần bắt buộc đạt.
 6. Lập ma trận trên SHA cuối, rà độc lập, kiểm quick/full, verify-checkpoint T5, mô phỏng push mới và PR. Hoàn thiện báo cáo, tài khoản mẫu, đóng góp, hướng dẫn cài và demo. Nếu lỗi, mở task sửa rồi chạy lại trên dữ liệu mới.
 7. Chỉ xuất bản khi được giao. Đợi Actions đúng SHA và phê duyệt riêng trước khi nhập T5 vào main. Nếu cần quay lui, dùng PR hoàn tác đến cây T4 đã lưu và quy trình phục hồi dữ liệu đã thử. Không di chuyển tag cũ.

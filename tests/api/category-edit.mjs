@@ -35,6 +35,9 @@ try {
 const original = await a(endpoint + "?id=2");
 const { name, sort_order, id, visible_flag } = original;
 assert.equal(visible_flag, 1);
+await a(endpoint, { id, name, sort_order, preview: true }, 422);
+await a(endpoint, { id, name, sort_order }, 422);
+assert.equal((await b(endpoint + "?id=2")).visible_flag, 1);
 const view = async () =>
   (await guest("shop/products.php?q=Ivory")).pagination.total;
 assert.equal(await view(), 1);

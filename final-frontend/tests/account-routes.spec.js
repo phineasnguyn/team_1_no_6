@@ -105,23 +105,24 @@ for (const role of ['user', 'admin']) {
   test(role + ' đã đăng nhập mở đăng ký trong tab và từ liên kết trực tiếp', async ({ page }) => {
     const calls = await observeActions(page);
     await login(page, role);
-
+    const user = role === 'user';
     for (const url of ['/#/register', '/?fresh=1#/ReGiStEr/', '/#/REGISTER', '/?fresh=2#/register/']) {
       await page.goto(url);
-      await expect(page).toHaveURL(/#\/home$/);
-      await expect(page.locator('h1')).toContainText('Xin chào');
+      await expect(page).toHaveURL(user ? /#\/profile$/ : /#\/home$/);
+      await expect(page.locator('h1')).toContainText(user ? 'Hồ sơ' : 'Xin chào');
+      if (user) await expect(page.getByLabel('Email')).toHaveValue('user1@example.test');
       await expect(page.getByLabel('Nhập lại mật khẩu', { exact: true })).toHaveCount(0);
     }
     expect(calls).toEqual([]);
   });
 }
 
-test('Giỏ lỗi vẫn về trang chủ, mất kết nối phiên không mở trang chủ hoặc đăng ký', async ({ page }) => {
+test('Giỏ lỗi vẫn về hồ sơ, mất kết nối phiên không mở hồ sơ hoặc đăng ký', async ({ page }) => {
   const calls = await observeActions(page);
   await login(page, 'user');
   await page.route('**/api/shop/cart.php', (route) => route.abort());
   await page.goto('/#/register/');
-  await expect(page.locator('h1')).toHaveText('Xin chào');
+  await expect(page.locator('h1')).toHaveText('Hồ sơ');
   await page.route('**/api/session.php', (route) => route.abort());
   await page.goto('/#/register');
   await expect(page).toHaveURL(/#\/login$/);

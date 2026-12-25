@@ -1,5 +1,5 @@
 import { peer } from "./qa-peer.mjs";
-// Use only a disposable T4 QA stack. Successful cases leave orders for receipt checks.
+// Use only a disposable T5 QA stack. Successful cases leave orders for receipt checks.
 import { client } from "./client.mjs";
 import assert from "node:assert/strict";
 assert.equal(process.env.TEST_DB, "isolated");
@@ -94,7 +94,7 @@ assert.notEqual(both[0].id, both[1].id);
 assert.equal((await product()).quantity, 6);
 for (const [i, buy] of buyers.entries()) {
   assert.equal((await buy("shop/cart.php")).count, 0);
-  const order = await admin("admin/order.php?id=" + both[i].id);
+  const order = await buy("shop/orders.php?id=" + both[i].id);
   assert.equal(order.items[0].quantity, 1);
   assert.equal(order.items[0].product_id, 2);
   assert.equal(order.status, 1);

@@ -218,6 +218,7 @@ async function submit() {
     <p v-if="err" class="error" role="alert">{{ err }}</p>
     <div v-if="step === 3" class="stack panel">
       <h2>{{ order.order_code }}</h2>
+      <RouterLink :to="'/orders?id=' + order.id">Xem đơn hàng ↗</RouterLink>
       <p>{{ price(order.total) }}</p>
       <p>
         {{

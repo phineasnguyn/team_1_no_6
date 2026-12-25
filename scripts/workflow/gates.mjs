@@ -28,6 +28,9 @@ const t4Base = "db99b37b017df3e239c3db37dee03a019a08c815";
 // These two ancestors establish provenance only. Both histories still need evidence.
 const releasedT2 = "359a7e414b70e70cfe1f0e1654492ede76c98108";
 const reviewedT4 = "ee8f5be3039cf584b9cf7bd21841754ecd77b5a1";
+const t5Base = "4afe3fc38b41e609805cccdf60a9a48183572664";
+const candidateT4 = "1c79e93a28aa0f624a2b154546999b3b0d19db0d";
+const reviewedT5 = "1108af30e33f3e3404556c8aafae796e636f13fd";
 const nullOid = /^0+$/;
 const has = (...args) =>
   spawnSync("git", args, { stdio: "ignore" }).status === 0;
@@ -328,17 +331,16 @@ export function range(base, tip, branch) {
     "--end-of-options",
     tip + "^{commit}",
   ).trim();
-  const exclusions = [];
-  if (base && !nullOid.test(base))
-    exclusions.push(
-      "^" +
-        git(
+  const prior =
+    base && !nullOid.test(base)
+      ? git(
           "rev-parse",
           "--verify",
           "--end-of-options",
           base + "^{commit}",
-        ).trim(),
-    );
+        ).trim()
+      : null;
+  const exclusions = prior ? ["^" + prior] : [];
   const final = snapshot(end);
   const onT4 = has("merge-base", "--is-ancestor", t4Base, end);
   // Keep the trusted T2 tag as the historical boundary for T2 release checks.
@@ -347,7 +349,11 @@ export function range(base, tip, branch) {
   const t4Release =
     branch === "release/t4" ||
     /^refs\/tags\/checkpoint-t4(?:\.\d+)*$/.test(branch);
-  const releasing = t4Release || ["release/t2.2", "main"].includes(branch);
+  const t5Release =
+    branch === "release/t5" ||
+    /^refs\/tags\/checkpoint-t5(?:\.\d+)*$/.test(branch);
+  const releasing =
+    t5Release || t4Release || ["release/t2.2", "main"].includes(branch);
   if (
     releasing ||
     onT4 ||
@@ -360,11 +366,35 @@ export function range(base, tip, branch) {
       (submission === "T4" &&
         (branch === "main" ||
           (branch.startsWith("fix/t4-") && branch !== "fix/t4-retest")));
-    const expected = promoteT4 ? "T4" : "T2";
+    const promoteT5 = t5Release || (branch === "main" && submission === "T5");
+    const expected = promoteT5 ? "T5" : promoteT4 ? "T4" : "T2";
     ensure(
       submission === expected,
       "Mốc nộp hiện tại phải là " + expected + ".",
     );
+    if (promoteT5) {
+      ensure(
+        onT4 &&
+          [candidateT4, reviewedT5, t5Base].every((ref) =>
+            has("merge-base", "--is-ancestor", ref, end),
+          ),
+        branch + " thiếu lịch sử ứng viên T4 hoặc bản T5 đã kiểm tra.",
+      );
+      if (branch === "main") {
+        // The incoming tree cannot authorize a jump from T2 directly to T5.
+        ensure(
+          prior &&
+            has("merge-base", "--is-ancestor", candidateT4, prior) &&
+            has("merge-base", "--is-ancestor", prior, end) &&
+            ["T4", "T5"].includes(
+              snapshot(prior).read("docs/requirements/submission.txt").trim(),
+            ),
+          "main chưa tích hợp T4 hoặc đã thay đổi. Kiểm tra lại nhánh đích.",
+        );
+      }
+      // Only this line predates its T5 task board. Do not exempt the reviewed tips.
+      exclusions.push("^" + t5Base);
+    }
     if (promoteT4) {
       ensure(
         onT4 &&

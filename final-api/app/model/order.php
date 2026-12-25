@@ -116,6 +116,25 @@ function detail(int $id, array $actor, bool $lock = false): array
     $order['history'] = query("SELECT h.from_status,h.to_status,h.note,h.created,$name FROM order_histories h LEFT JOIN admins a ON h.actor_type=2 AND h.actor_id=a.id LEFT JOIN users u ON h.actor_type=1 AND h.actor_id=u.id WHERE h.order_id=? ORDER BY h.created,h.id", [$id])->fetchAll();
     return $order;
 }
+
+function cancellationReason(array $input, string $key): string
+{
+    $value = $input[$key] ?? null;
+    if (!is_string($value)) {
+        invalid($key, 'Vui lòng nhập lý do hủy.');
+    }
+    // Keep everything from the first to the last non-blank character, including newlines.
+    $content = '[^\s\x{200B}\x{FEFF}\x00]';
+    if (!preg_match("/$content(?:.*$content)?/us", $value, $match)) {
+        invalid($key, 'Vui lòng nhập lý do hủy.');
+    }
+    $reason = $match[0];
+    if (mb_strlen($reason) > 255) {
+        invalid($key, 'Lý do hủy không được vượt quá 255 ký tự.');
+    }
+    return $reason;
+}
+
 function changeOrder(array $actor, array $a): array
 {
     $id = positive_integer($a['id'] ?? null, 'id');
@@ -126,11 +145,17 @@ function changeOrder(array $actor, array $a): array
     }
     $from = $admin ? numberField($a, 'status', 1, 2) : 1;
     $to = $cancel ? 9 : $from + 1;
-    $note = field($a, $cancel ? 'cancel_reason' : 'note', 255, $cancel);
-    if (!$admin && !in_array($note, ['Đặt nhầm','Muốn đổi sản phẩm','Muốn đổi địa chỉ','Tìm được giá tốt hơn'], true) && !preg_match('/^Khác: \S/u', $note)) {
+    $note = $cancel ? cancellationReason($a, 'cancel_reason') : field($a, 'note', 255, false);
+    if (!$admin && !in_array($note, ['Đặt nhầm','Muốn đổi sản phẩm','Muốn đổi địa chỉ','Tìm được giá tốt hơn'], true) && $note !== 'Khác') {
         invalid('cancel_reason', 'Vui lòng chọn lý do hợp lệ.');
     }
+    if (!$admin && $note === 'Khác') {
+        $note = cancellationReason($a, 'reason_detail');
+    }
     $order = transaction(function () use ($id, $actor, $admin, $cancel, $from, $to, $note) {
+        if (!$admin) {
+            lockUser($actor);
+        }
         $order = detail($id, $actor, true);
         $sql = 'UPDATE orders SET status=?,cancel_reason=?,cancelled_by=? WHERE id=? AND status=?';
         $args = [$to,$cancel ? $note : null,$cancel ? ($admin ? 2 : 1) : null,$id,$from];
@@ -139,7 +164,10 @@ function changeOrder(array $actor, array $a): array
             $args[] = $actor['id'];
         }
         if (query($sql, $args)->rowCount() !== 1) {
-            throw new ApiException(409, 'Trạng thái đã thay đổi. Hãy tải lại đơn.');
+            throw new ApiException(
+                409,
+                $admin ? 'Trạng thái đã thay đổi. Hãy tải lại đơn.' : 'Đơn hàng đã được cửa hàng xử lý, không thể hủy.'
+            );
         }
         if ($cancel) {
             foreach ($order['items'] as $it) {

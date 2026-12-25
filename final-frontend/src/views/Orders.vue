@@ -4,31 +4,40 @@ import { useRoute, useRouter } from 'vue-router';
 import { pagedList } from '../services/pagination';
 import Pager from '../components/Pager.vue';
 import { api, notify, price, params } from '../services/api';
-const url = 'admin/order.php',
+const admin = useRoute().meta.role === 'admin';
+const url = admin ? 'admin/order.php' : 'shop/orders.php',
   route = useRoute(),
   router = useRouter();
 const read = pagedList(url);
-let listPage = 1;
-const dateErrors = ref({});
 const labels = { 1: 'Mới đặt', 2: 'Đang giao', 3: 'Hoàn tất', 9: 'Đã hủy' };
 const f = reactive({ per_page: 10 }),
-  statuses = ref(['1', '2']);
+  statuses = ref(admin ? ['1', '2'] : []);
+const chosen = ref(''),
+  reason = ref(''),
+  reasons = ['Đặt nhầm', 'Muốn đổi sản phẩm', 'Muốn đổi địa chỉ', 'Tìm được giá tốt hơn', 'Khác'];
 const data = ref({}),
   order = ref(null),
   err = ref(''),
-  busy = ref(false),
-  loading = ref(false);
+  dateErrors = ref({}),
+  loading = ref(false),
+  busy = ref(false);
 const dialog = ref(null),
   confirmation = ref(null),
+  reasonError = ref(''),
   note = ref('');
 let version = 0;
+let listPage = 1;
+let pendingCancel;
 let waitingForRoute = false;
 const atRoute = () => window.location.hash.slice(1) === route.fullPath;
 const current = (request) => request === version && atRoute();
+
 function closeDialog() {
   dialog.value?.close();
   confirmation.value = null;
   note.value = '';
+  reason.value = '';
+  reasonError.value = '';
 }
 function resetView() {
   version++;
@@ -38,13 +47,16 @@ function resetView() {
   order.value = null;
   data.value = {};
   err.value = '';
+  dateErrors.value = {};
 }
-// The URL can change while the navigation guard is still checking the session.
+// A pasted hash or Back can precede the router's asynchronous session check.
 function onHashChange() {
   if (!atRoute()) {
     waitingForRoute = true;
+    pendingCancel = null;
     resetView();
   } else if (waitingForRoute) {
+    // Back can cancel a pending navigation without changing route.fullPath.
     load();
   }
 }
@@ -53,26 +65,35 @@ onBeforeUnmount(() => {
   version++;
   window.removeEventListener('hashchange', onHashChange);
 });
+function startCancel(id) {
+  pendingCancel = id;
+  router.push({ query: { id } });
+}
 async function load(page = listPage) {
   waitingForRoute = false;
   resetView();
   const request = version;
   const id = route.query.id;
+  const autoCancel = pendingCancel;
+  pendingCancel = null;
   try {
-    dateErrors.value = {};
     if (id !== undefined && (typeof id !== 'string' || !/^[1-9]\d*$/.test(id))) {
       throw Error('Mã đơn hàng không hợp lệ.');
     }
     const result = id
       ? await api(url + '?' + params({ id }))
-      : await read({ ...f, status: statuses.value.join(',') || 'all' }, page, () => current(request));
+      : await read(
+          { ...f, status: (admin ? statuses.value.join(',') : chosen.value) || 'all' },
+          page,
+          () => current(request),
+        );
     if (!current(request)) return;
     if (id) {
       if (String(result.id) !== id) throw Error('Chi tiết không khớp mã đơn hàng.');
       order.value = result;
     } else {
+      listPage = result.pagination?.page ?? 1;
       data.value = result;
-      listPage = result.pagination.page;
     }
   } catch (e) {
     if (!current(request)) return;
@@ -86,24 +107,31 @@ async function load(page = listPage) {
   } finally {
     if (current(request)) loading.value = false;
   }
+  if (order.value && autoCancel === order.value.id) {
+    if (order.value.status !== 1) {
+      notify('Đơn hàng đã được cửa hàng xử lý, không thể hủy.');
+      return router.replace(route.path);
+    }
+    await nextTick();
+    if (current(request)) open('cancel', true);
+  }
 }
 watch(
   () => route.fullPath,
   () => load(),
   { immediate: true },
 );
-async function open(action) {
-  if (busy.value || loading.value || !atRoute() || !order.value) return;
+async function open(action, fromList = false) {
+  if (loading.value || busy.value || !atRoute() || !order.value) return;
   const { id, status } = order.value;
   const request = version;
-  confirmation.value = { id, status, action, request };
-  note.value = '';
+  confirmation.value = { id, status, action, request, fromList };
   await nextTick();
   if (current(request) && confirmation.value) dialog.value.showModal();
 }
 async function change() {
   if (busy.value || loading.value || !dialog.value?.open || !confirmation.value) return;
-  const { id, status, action, request } = confirmation.value;
+  const { id, status, action, request, fromList } = confirmation.value;
   if (
     !current(request) ||
     id !== order.value?.id ||
@@ -113,14 +141,44 @@ async function change() {
     closeDialog();
     return;
   }
+  const customReason = action === 'cancel' && (admin || reason.value === 'Khác');
+  if (customReason) {
+    // JavaScript whitespace includes BOM but excludes NEL and zero-width space.
+    note.value = note.value.replace(/^[\s\u0085\u200b]+|[\s\u0085\u200b]+$/gu, '');
+    if (!note.value) {
+      reasonError.value = 'Vui lòng nhập lý do hủy.';
+      return;
+    }
+  }
   busy.value = true;
+  let refreshList = fromList;
   try {
-    const result = await api(url, { id, status, action, note: note.value, cancel_reason: note.value });
+    const result = await api(admin ? url : 'shop/order_cancel.php', {
+      id,
+      status,
+      action,
+      note: note.value,
+      cancel_reason: admin ? note.value : reason.value,
+      reason_detail: note.value,
+    });
     if (!current(request)) return;
     notify(result.mail_sent ? 'Đã cập nhật đơn và gửi email.' : 'Đã cập nhật đơn. Chưa gửi được email.');
   } catch (e) {
     if (!current(request)) return;
+    const message = e.errors?.[admin ? 'cancel_reason' : 'reason_detail'];
+    if (customReason && e.code === 422 && message) {
+      if (dialog.value?.open) reasonError.value = message;
+      busy.value = false;
+      return;
+    }
     notify(e.message);
+    refreshList = fromList && (e.code === 409 || e.code === 404);
+  }
+  if (refreshList) {
+    closeDialog();
+    await router.replace(route.path);
+    // The route watcher refreshes the retained page unless navigation was cancelled.
+    if (!current(request)) return;
   }
   await load();
 }
@@ -132,9 +190,15 @@ async function change() {
     >
     <p v-if="loading">Đang tải đơn hàng…</p>
     <p v-if="err" id="order-error" class="error" role="alert">{{ err }}</p>
-    <template v-if="!loading && $route.query.id === undefined"
-      ><h1>Đơn hàng</h1>
-      <form class="stack" @submit.prevent="load(1)">
+    <template v-if="$route.query.id === undefined"
+      ><h1>{{ admin ? 'Đơn hàng' : 'Đơn hàng của tôi' }}</h1>
+      <label v-if="!admin"
+        >Trạng thái<select v-model="chosen" @change="load(1)">
+          <option value="">Tất cả</option>
+          <option v-for="(label, k) in labels" :key="k" :value="k">{{ label }}</option>
+        </select></label
+      >
+      <form v-if="admin" class="stack" @submit.prevent="load(1)">
         <div class="filters">
           <input
             type="search"
@@ -163,17 +227,17 @@ async function change() {
           >
         </div>
       </form>
-      <p v-if="data.pagination">
+      <p v-if="!loading && !err">
         {{ data.pagination?.total }} đơn · Tổng tiền (trừ đơn hủy) {{ price(data.amount || 0) }}
       </p>
-      <div class="table">
+      <div v-if="!loading && !err" class="table">
         <table>
           <thead>
             <tr>
               <th>Mã đơn</th>
               <th>Ngày đặt</th>
-              <th>Khách hàng</th>
-              <th>Người nhận</th>
+              <th v-if="admin">Khách hàng</th>
+              <th v-if="admin">Người nhận</th>
               <th>Số SP</th>
               <th>Tổng tiền</th>
               <th>Trạng thái</th>
@@ -186,14 +250,19 @@ async function change() {
                 <RouterLink :to="{ query: { id: o.id } }">{{ o.order_code }}</RouterLink>
               </td>
               <td>{{ o.created.slice(0, 16) }}</td>
-              <td>{{ o.name }}<br />{{ o.email }}</td>
-              <td>{{ o.receiver_name }}<br />{{ o.phone }}</td>
+              <td v-if="admin">{{ o.name }}<br />{{ o.email }}</td>
+              <td v-if="admin">{{ o.receiver_name }}<br />{{ o.phone }}</td>
               <td>{{ o.units }}</td>
               <td>{{ price(o.total_amount) }}</td>
               <td>
                 <span :class="'status s' + o.status">{{ labels[o.status] }}</span>
               </td>
-              <td><RouterLink :to="{ query: { id: o.id } }">Chi tiết ↗</RouterLink></td>
+              <td>
+                <RouterLink :to="{ query: { id: o.id } }">Chi tiết ↗</RouterLink
+                ><button v-if="!admin && o.status === 1" class="plain" @click="startCancel(o.id)">
+                  Hủy đơn
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -227,7 +296,7 @@ async function change() {
               <th>Đơn giá</th>
               <th>Số lượng</th>
               <th>Thành tiền</th>
-              <th>Tồn kho</th>
+              <th v-if="admin">Tồn kho</th>
             </tr>
           </thead>
           <tbody>
@@ -236,17 +305,18 @@ async function change() {
               <td>{{ price(p.price) }}</td>
               <td>{{ p.quantity }}</td>
               <td>{{ price(p.price * p.quantity) }}</td>
-              <td>{{ p.stock }}</td>
+              <td v-if="admin">{{ p.stock }}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="heading">
         <h2>{{ price(order.total_amount) }}</h2>
-        <div class="line" v-if="order.status <= 2">
-          <button @click="open('next')">
+        <div class="line" v-if="order.status === 1 || (admin && order.status === 2)">
+          <button v-if="admin" :disabled="busy" @click="open('next')">
             {{ order.status === 1 ? 'Xác nhận giao hàng' : 'Hoàn tất' }}</button><button
             class="outline"
+            :disabled="busy"
             @click="open('cancel')"
           >
             Hủy đơn
@@ -259,23 +329,35 @@ async function change() {
         <b>{{ labels[event.to_status] }}</b> {{ event.note }}
       </p>
       <dialog ref="dialog" @cancel="closeDialog">
-        <form @submit.prevent="change" class="stack">
+        <form v-if="confirmation" @submit.prevent="change" class="stack">
           <h2>
-            {{ confirmation?.action === 'cancel' ? 'Hủy đơn' : labels[order.status + 1] }} ·
+            {{ confirmation.action === 'cancel' ? 'Hủy đơn' : labels[confirmation.status + 1] }} ·
             {{ order.order_code }}
           </h2>
-          <label
-            >{{ confirmation?.action === 'cancel' ? 'Lý do hủy' : 'Ghi chú'
+          <label v-if="!admin"
+            >Lý do hủy<select required v-model="reason" :disabled="busy" @change="reasonError = ''">
+              <option disabled value="">Chọn lý do</option>
+              <option v-for="r in reasons" :key="r">{{ r }}</option>
+            </select></label
+          >
+          <label v-if="admin || reason === 'Khác'"
+            >{{ confirmation.action === 'cancel' ? 'Lý do hủy' : 'Ghi chú'
             }}<textarea
               v-model.trim="note"
+              :disabled="busy"
               maxlength="255"
-              :required="confirmation?.action === 'cancel'"
+              :required="confirmation.action === 'cancel'"
+              :aria-invalid="!!reasonError"
+              :aria-describedby="reasonError ? 'reason-error' : undefined"
+              @input="reasonError = ''"
+              @invalid="reasonError = 'Vui lòng nhập lý do hủy.'"
             ></textarea>
           </label>
+          <p v-if="reasonError" id="reason-error" role="alert" class="error">{{ reasonError }}</p>
           <div class="line">
             <button class="outline" type="button" @click="closeDialog">Quay lại</button
             ><button :disabled="busy">
-              {{ confirmation?.action === 'cancel' ? 'Xác nhận hủy' : 'Xác nhận' }}
+              {{ confirmation.action === 'cancel' ? 'Xác nhận hủy' : 'Xác nhận' }}
             </button>
           </div>
         </form>

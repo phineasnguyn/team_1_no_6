@@ -15,24 +15,16 @@ for (const [screen, label, search] of [
 ]) {
   test(screen + ' đổi điều kiện, STT, 10/20 và rỗng', async ({ page: p }) => {
     await login(p);
-    if (screen === 'users' || screen === 'orders')
-      await p.route(screen === 'orders' ? '**/admin/order.php*' : '**/admin/users.php*', (route) => {
+    if (screen === 'users')
+      await p.route('**/admin/users.php*', (route) => {
         const q = new URL(route.request().url()).searchParams;
         const page = Number(q.get('page')),
           per_page = Number(q.get('per_page'));
-        const total =
-          q.get('q') === (screen === 'orders' ? 'OD-QA-11' : 'user1@example.test')
-            ? 1
-            : q.get('q')
-              ? 0
-              : screen === 'orders'
-                ? 32
-                : 18;
+        const total = q.get('q') === 'user1@example.test' ? 1 : q.get('q') ? 0 : 18;
         const items = Array.from(
           { length: Math.max(0, Math.min(per_page, total - (page - 1) * per_page)) },
           (_, i) => ({
             id: i + 1,
-            order_code: q.get('q') || 'OD-QA-' + ((page - 1) * per_page + i + 1),
             name: 'QA',
             email: 'user' + (i + 1) + '@example.test',
             created: '2026-12-01',

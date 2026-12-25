@@ -29,3 +29,11 @@ Phiên thực hiện A, B, C. T2, T4, T5 là mốc cộng dồn. 34 BB và 3 NC 
 | NC-C18 | User | Hộp thoại chọn lý do hủy |
 
 T2 nộp mã, SQL, phân công, demo và link nhánh chính. T4 bổ sung checklist và lỗi. T5 bổ sung hướng dẫn chạy, tài khoản mẫu, kết quả test, báo cáo, đóng góp. NC sau khi BB đạt.
+
+## Đối chiếu ứng viên ngày 21/12/2026
+
+Theo phân công cá nhân, cùng một người phụ trách nhóm A (01, 10–14, 11 BB và 2 NC), B (02–08, 11 BB), C (09, 15–18, 12 BB và 1 NC). Tổng 34 BB, 3 NC là khối lượng, không phải điểm đã chấm.
+
+- main đã nhận T4 qua PR #1 và gắn tag checkpoint-t4.1 tại 33ecba0. Bản T2.2 vẫn có tag checkpoint-t2.2.
+- release/t5 đã đồng bộ với main. Khai báo T5 dùng cho nhánh ứng viên. Việc nhập T5 vào main cần được phê duyệt riêng.
+- Xem [bảng nghiệm thu T5](../testing/release-t5.md) và [thử Mailpit](../testing/mailpit-t5.md). Ngày 21/12 đã xác nhận [9 thư đến hộp thư ngoài](../testing/T4-A12-1-smtp.md) và [cron tự chạy trong Docker QA](../testing/NC-A00-2.md). Chưa cài lịch trên máy chủ. Xem [ma trận kiểm lại trên T5](../testing/OPS-018.md).

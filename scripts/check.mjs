@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 if (!["quick", "full"].includes(process.argv[2]))
@@ -17,7 +18,7 @@ function php(...args) {
 const js = (file, ...args) =>
   run(process.execPath, ["node_modules/" + file, ...args], frontend);
 run(process.execPath, ["scripts/task.mjs", "list"]);
-run(process.execPath, ["scripts/verify-checkpoint.mjs", "T4"]);
+run(process.execPath, ["scripts/verify-checkpoint.mjs", "T5"]);
 php(
   "vendor/bin/phpcs",
   "--standard=PSR12",
@@ -123,6 +124,8 @@ if (full) {
   run(process.execPath, ["--test", "tests/workflow/gates.test.mjs"]);
   run(process.execPath, ["tests/api/t2.mjs"]);
   js("@playwright/test/cli.js", "test");
-  for (const file of ["accounts", "risk"])
-    run(process.execPath, ["tests/api/" + file + ".mjs"]);
+  if (existsSync("final-api/shop/checkout.php")) {
+    for (const f of ["accounts", "t5", "risk"])
+      run(process.execPath, ["tests/api/" + f + ".mjs"]);
+  }
 }

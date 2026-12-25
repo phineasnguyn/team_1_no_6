@@ -11,7 +11,7 @@ services:
       - data:/var/lib/mysql
       - ./database:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uwinter -p\"$$MYSQL_PASSWORD\" ${DB_NAME:-final_course} -e 'SELECT 1 FROM products LIMIT 1'"]
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uwinter -p\"$$MYSQL_PASSWORD\" $$MYSQL_DATABASE -e 'SELECT 1 FROM products LIMIT 1'"]
       interval: 4s
       timeout: 4s
       retries: 40
@@ -33,7 +33,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       APP_URL: ${APP_URL:-http://127.0.0.1:5173}
     ports: ["127.0.0.1:${API_PORT:-8000}:80"]
-    volumes: ["avatars:/var/www/html/web/avatar"]
+    volumes: ["avatars:/var/www/html/web/avatar","batchlog:/var/www/html/batch/log"]
     depends_on:
       db:
         condition: service_healthy
@@ -51,4 +51,5 @@ services:
 volumes:
   data:
   avatars:
+  batchlog:
   packages:

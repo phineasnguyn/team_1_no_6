@@ -1,5 +1,12 @@
 import { reactive } from 'vue';
-export const state = reactive({ actor: null, csrf: '', message: '', count: 0 });
+export const state = reactive({
+  actor: null,
+  csrf: '',
+  message: '',
+  count: 0,
+  changingSession: false,
+  checkingShop: false,
+});
 let timer;
 export function notify(message) {
   state.message = message;
@@ -44,6 +51,12 @@ export async function api(path, body, accept = () => true) {
   }
   if (!result.success) {
     throw Object.assign(Error(result.message), { errors: result.errors, code: res.status });
+  }
+  if (
+    path === 'user/profile.php' &&
+    (sessionToken !== state.csrf || result.data?.actor?.id !== state.actor?.id)
+  ) {
+    throw Error('Phiên đã thay đổi. Vui lòng tải lại hồ sơ.');
   }
   if (result.data?.csrf) {
     state.actor = result.data.actor;
