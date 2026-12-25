@@ -119,6 +119,7 @@ function useShop({
   function left(p) {
     const total = stock(p);
     if (total <= 0) return 0;
+    if (!member.value) return total;
     const size = p.sizes ? chosen[p.id] || "" : "";
     const used = cart.reduce(
       (n, it) =>
@@ -137,6 +138,12 @@ function useShop({
     return typeof raw === "string" && /^[1-9]\d*$/.test(raw.trim())
       ? Number(raw.trim())
       : 0;
+  }
+
+  function stepQty(p, delta) {
+    if (!left(p)) return;
+    const value = getQty(p.id);
+    qty[p.id] = value ? Math.min(left(p), Math.max(1, value + delta)) : 1;
   }
 
   function canAdd(p) {
@@ -173,6 +180,7 @@ function useShop({
     qty,
     stock,
     left,
+    stepQty,
     canAdd,
     add,
   };

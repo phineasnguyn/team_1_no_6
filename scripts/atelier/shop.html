@@ -1,52 +1,258 @@
-<div v-if="screen==='shop'||screen==='cart'" class="wrap">
-<header class="brandrow storebar row between">
-<a href="#shop" class="brand"><svg><use href="#snow"/></svg>The Winter Prince</a>
-<div class="row utility">
-<div v-if="member" class="profile" @keydown.esc="account=false">
-<button class="bare" @click="account=!account" :aria-expanded="account" aria-label="Tài khoản"><span class="avatar">A</span><span class="wide">Xin chào An</span><ic class="wide" name="chevron-down" width="14"/></button>
-<div v-if="account" class="popover"><b>An · Tài khoản mẫu</b>
-<button class="bare" @click="tell('Lịch sử mua hàng nằm ngoài ba màn hình mẫu.');account=false">Đơn hàng của tôi</button>
-<button class="bare" @click="member=false;account=false;go('shop')"><ic name="log-out"/>Đăng xuất</button></div></div>
-<template v-else><button class="bare" @click="member=true;tell('Đã vào tài khoản mẫu của An')">Đăng nhập</button><button class="bare" @click="tell('Đăng ký nằm ngoài bản mẫu. Chọn Đăng nhập để thử.')">Đăng ký</button></template>
-<button v-if="member" class="bag bare" aria-label="Mở giỏ hàng" @click="screens.length>2?go('cart'):tell('Trong giỏ có '+cartCount+' sản phẩm')"><ic name="shopping-bag"/><span class="wide">Giỏ hàng</span><b>{{cartCount}}</b></button></div></header>
-<section v-if="screen==='shop'">
-<div class="shophead row between"><div><h1 class="title">Tủ đồ <em>mùa đông</em></h1></div>
-<label class="searchbox"><ic name="search"/><input v-model="filters.q" aria-label="Tìm sản phẩm" type="search" placeholder="Tìm theo tên hoặc mô tả"></label></div>
-<nav class="cats" aria-label="Danh mục">
-<button v-for="(c,i) in ['Tất cả',...categories]" :aria-pressed="filters.category===(i||'')" @click="filters.category=i||''">{{c}}</button>
-</nav>
-<div class="row between tools">
-<div class="row"><span class="minor" role="status">{{filterError?'—':results.length}} sản phẩm</span>
-<button class="bare filter" @click="expanded=!expanded" :aria-expanded="expanded"><ic name="sliders-horizontal"/>Bộ lọc<span v-if="filters.min||filters.max||filters.temp"> •</span></button>
-<button v-if="filters.q||filters.category||filters.min||filters.max||filters.temp" class="link wide" @click="reset">Xóa lọc</button>
+<div v-if="screen === 'shop' || screen === 'cart'" class="wrap">
+  <header class="brandrow storebar row between">
+    <a href="#shop" class="brand"
+      ><svg><use href="#snow" /></svg>The Winter Prince</a
+    >
+    <div class="row utility">
+      <div v-if="member" class="profile" @keydown.esc="account = false">
+        <button class="bare" @click="account = !account" :aria-expanded="account" aria-label="Tài khoản">
+          <span class="avatar">A</span><span class="wide">Xin chào An</span
+          ><ic class="wide" name="chevron-down" width="14" />
+        </button>
+        <div v-if="account" class="popover">
+          <b>An · Tài khoản mẫu</b>
+          <button
+            class="bare"
+            @click="
+              tell('Lịch sử mua hàng nằm ngoài ba màn hình mẫu.');
+              account = false;
+            "
+          >
+            Đơn hàng của tôi
+          </button>
+          <button
+            class="bare"
+            @click="
+              member = false;
+              account = false;
+              go('shop');
+            "
+          >
+            <ic name="log-out" />Đăng xuất
+          </button>
+        </div>
+      </div>
+      <template v-else
+        ><button
+          class="bare"
+          @click="
+            member = true;
+            tell('Đã vào tài khoản mẫu của An');
+          "
+        >
+          Đăng nhập</button
+        ><button class="bare" @click="tell('Đăng ký nằm ngoài bản mẫu. Chọn Đăng nhập để thử.')">
+          Đăng ký
+        </button></template
+      >
+      <button v-if="member" class="bag bare" aria-label="Mở giỏ hàng" @click="go('cart')">
+        <ic name="shopping-bag" /><span class="wide">Giỏ hàng</span><b>{{ cartCount }}</b>
+      </button>
+    </div>
+  </header>
+  <section v-if="screen === 'shop'">
+    <div class="shophead row between">
+      <div>
+        <h1 class="title">Tủ đồ <em>mùa đông</em></h1>
+      </div>
+      <label class="searchbox"
+        ><ic name="search" /><input
+          v-model="filters.q"
+          aria-label="Tìm sản phẩm"
+          type="search"
+          placeholder="Tìm theo tên hoặc mô tả"
+      /></label>
+    </div>
+    <nav class="cats" aria-label="Danh mục">
+      <button
+        v-for="(c, i) in ['Tất cả', ...categories]"
+        :aria-pressed="filters.category === (i || '')"
+        @click="filters.category = i || ''"
+      >
+        {{ c }}
+      </button>
+    </nav>
+    <div class="row between tools">
+      <div class="row">
+        <span class="minor" role="status">{{ filterError ? "—" : results.length }} sản phẩm</span>
+        <button class="bare filter" @click="expanded = !expanded" :aria-expanded="expanded">
+          <ic name="sliders-horizontal" />Bộ lọc<span v-if="filters.min || filters.max || filters.temp">
+            •</span
+          >
+        </button>
+        <button
+          v-if="filters.q || filters.category || filters.min || filters.max || filters.temp"
+          class="link wide"
+          @click="reset"
+        >
+          Xóa lọc
+        </button>
+      </div>
+      <div class="row">
+        <select class="sort" v-model="filters.sort" aria-label="Sắp xếp">
+          <option value="new">Mới nhất</option>
+          <option value="low">Giá tăng dần</option>
+          <option value="high">Giá giảm dần</option>
+          <option value="name">Tên A–Z</option>
+        </select>
+        <button
+          class="bare gridtoggle"
+          aria-label="Đổi mật độ lưới"
+          :aria-pressed="compact"
+          @click="compact = !compact"
+        >
+          <ic name="grid-2x2" />
+        </button>
+      </div>
+    </div>
+    <div v-show="expanded" class="filterpanel">
+      <label class="field"
+        >Giá từ (đ)<input v-model="filters.min" inputmode="numeric" placeholder="0"
+      /></label>
+      <label class="field"
+        >Giá đến (đ)<input v-model="filters.max" inputmode="numeric" placeholder="Không giới hạn"
+      /></label>
+      <label class="field">Nhiệt độ (°C)<input v-model="filters.temp" placeholder="Ví dụ 18" /></label>
+      <button class="btn alt" @click="reset">Xóa bộ lọc</button>
+      <p class="minor">
+        Cỡ và nhiệt độ dùng dữ liệu giả lập. Khi lọc theo °C, chỉ hiện món có khoảng nhiệt độ phù hợp.
+      </p>
+    </div>
+    <div v-if="filters.temp || filters.min || filters.max" class="row hint">
+      <button
+        v-for="key in ['min', 'max', 'temp'].filter((k) => filters[k])"
+        class="bare"
+        @click="filters[key] = ''"
+      >
+        {{
+          key === "temp"
+            ? filters.temp + " °C · mẫu"
+            : (key === "min" ? "Từ " : "Đến ") + money(filters[key])
+        }}<ic name="x" width="16" />
+      </button>
+    </div>
+    <div v-if="filterError" class="error" role="alert">
+      {{ filterError }} <button class="link" @click="reset">Đặt lại</button>
+    </div>
+    <div v-else-if="!results.length" class="blank">
+      <h2>Không có sản phẩm phù hợp.</h2>
+      <button class="btn alt" @click="reset">Xem tất cả</button>
+    </div>
+    <template v-else>
+      <div class="catalog" :class="{ compact }">
+        <article class="product" v-for="(p, i) in items" :key="p.id" :data-id="p.id">
+          <button class="photo" @click="zoom(p)" :aria-label="'Phóng to ' + p.name">
+            <img :src="p.img" :alt="p.name" />
+            <span class="tag"
+              >{{ pad((page - 1) * filters.limit + i + 1) }} &nbsp; / &nbsp;
+              {{ categories[p.category_id - 1] }}</span
+            ><span class="lens"><ic name="zoom-in" width="18" /></span>
+          </button>
+          <div class="row between productname">
+            <h2>{{ p.name }}</h2>
+            <b class="amount">{{ money(p.price_vnd) }}</b>
+          </div>
+          <div class="row between minor">
+            <span :class="{ errorText: !p.total }">{{
+              p.total
+                ? "Còn " +
+                  (chosen[p.id] ? stock(p) : p.total) +
+                  (chosen[p.id] ? " · Cỡ " + chosen[p.id] : "")
+                : "Hết hàng"
+            }}</span
+            ><span v-if="p.test_range_c" class="row climate"
+              ><ic name="thermometer-snowflake" width="16" />{{ p.test_range_c.join("–") }} °C</span
+            >
+          </div>
+          <div class="sizes">
+            <button
+              v-for="(n, size) in p.sizes"
+              :disabled="!n"
+              :aria-pressed="chosen[p.id] === size"
+              :aria-label="'Cỡ ' + size + ', còn ' + n"
+              @click="
+                chosen[p.id] = size;
+                qty[p.id] = 1;
+              "
+            >
+              {{ size }}</button
+            ><span class="minor" v-if="!p.sizes">Một cỡ</span>
+          </div>
+          <div class="buy">
+            <div class="step">
+              <button :disabled="!left(p) || qty[p.id] <= 1" aria-label="Giảm" @click="stepQty(p,-1)">
+                <ic name="minus" width="16" />
+              </button>
+              <input
+                inputmode="numeric"
+                :aria-label="'Số lượng ' + p.name"
+                v-model="qty[p.id]"
+                :disabled="!left(p)"
+              />
+              <button :disabled="!left(p) || qty[p.id] >= left(p)" aria-label="Tăng" @click="stepQty(p,1)">
+                <ic name="plus" width="16" />
+              </button>
+            </div>
+            <button
+              class="btn"
+              :disabled="!canAdd(p)"
+              @click="
+                member ? add(p) : ((member = true), tell('Đã đăng nhập mẫu. Bấm thêm vào giỏ để xác nhận.'))
+              "
+            >
+              <ic name="shopping-bag" width="18" />{{
+                !p.total
+                  ? "Hết hàng"
+                  : !stock(p)
+                    ? "Chọn cỡ"
+                    : !left(p)
+                      ? "Đã đủ"
+                      : member
+                        ? "Thêm vào giỏ"
+                        : "Đăng nhập"
+              }}
+            </button>
+          </div>
+          <small v-if="stock(p) && !canAdd(p)" class="errorText" role="alert">{{
+            !left(p) || Number(qty[p.id]) > left(p)
+              ? "Chỉ còn " + stock(p) + " sản phẩm, trong giỏ đã có " + (stock(p) - left(p)) + "."
+              : "Số lượng phải là số nguyên lớn hơn 0."
+          }}</small>
+        </article>
+      </div>
+      <div class="pager row between">
+        <label
+          >Hiển thị
+          <select class="sort" v-model.number="filters.limit">
+            <option>10</option>
+            <option>20</option>
+          </select>
+          / trang</label
+        >
+        <div class="row">
+          <button
+            class="iconbtn"
+            :disabled="page <= 1"
+            aria-label="Trang trước"
+            @click="
+              page--;
+              go('shop');
+            "
+          >
+            <ic name="chevron-left" /></button
+          >{{ page }} / {{ pages
+          }}<button
+            class="iconbtn"
+            :disabled="page >= pages"
+            aria-label="Trang sau"
+            @click="
+              page++;
+              go('shop');
+            "
+          >
+            <ic name="chevron-right" />
+          </button>
+        </div></div
+    ></template>
+  </section>
 </div>
-<div class="row"><select class="sort" v-model="filters.sort" aria-label="Sắp xếp"><option value="new">Mới nhất</option><option value="low">Giá tăng dần</option><option value="high">Giá giảm dần</option><option value="name">Tên A–Z</option></select>
-<button class="bare gridtoggle" aria-label="Đổi mật độ lưới" :aria-pressed="compact" @click="compact=!compact"><ic name="grid-2x2"/></button></div></div>
-<div v-show="expanded" class="filterpanel">
-<label class="field">Giá từ (đ)<input v-model="filters.min" inputmode="numeric" placeholder="0"></label>
-<label class="field">Giá đến (đ)<input v-model="filters.max" inputmode="numeric" placeholder="Không giới hạn"></label>
-<label class="field">Nhiệt độ (°C)<input v-model="filters.temp" placeholder="Ví dụ 18"></label>
-<button class="btn alt" @click="reset">Xóa bộ lọc</button>
-<p class="minor">Cỡ và nhiệt độ dùng dữ liệu giả lập. Khi lọc theo °C, chỉ hiện món có khoảng nhiệt độ phù hợp.</p></div>
-<div v-if="filters.temp||filters.min||filters.max" class="row hint"><button v-for="key in ['min','max','temp'].filter(k=>filters[k])" class="bare" @click="filters[key]=''">{{key==='temp'?filters.temp+' °C · mẫu':(key==='min'?'Từ ':'Đến ')+money(filters[key])}}<ic name="x" width="16"/></button></div>
-<div v-if="filterError" class="error" role="alert">{{filterError}} <button class="link" @click="reset">Đặt lại</button></div>
-<div v-else-if="!results.length" class="blank"><h2>Không có sản phẩm phù hợp.</h2><button class="btn alt" @click="reset">Xem tất cả</button></div>
-<template v-else>
-<div class="catalog" :class="{compact}">
-<article class="product" v-for="(p,i) in items" :key="p.id" :data-id="p.id">
-<button class="photo" @click="zoom(p)" :aria-label="'Phóng to '+p.name"><img :src="p.img" :alt="p.name">
-<span class="tag">{{pad((page-1)*filters.limit+i+1)}} &nbsp; / &nbsp; {{categories[p.category_id-1]}}</span><span class="lens"><ic name="zoom-in" width="18"/></span></button>
-<div class="row between productname"><h2>{{p.name}}</h2><b class="amount">{{money(p.price_vnd)}}</b></div>
-<div class="row between minor"><span :class="{errorText:!p.total}">{{p.total?'Còn '+(chosen[p.id]?stock(p):p.total)+(chosen[p.id]?' · Cỡ '+chosen[p.id]:''):'Hết hàng'}}</span><span v-if="p.test_range_c" class="row climate"><ic name="thermometer-snowflake" width="16"/>{{p.test_range_c.join('–')}} °C</span></div>
-<div class="sizes"><button v-for="(n,size) in p.sizes" :disabled="!n" :aria-pressed="chosen[p.id]===size" :aria-label="'Cỡ '+size+', còn '+n" @click="chosen[p.id]=size;qty[p.id]=1">{{size}}</button><span class="minor" v-if="!p.sizes">Một cỡ</span></div>
-<div class="buy">
-<div class="step"><button :disabled="!left(p)||qty[p.id]<=1" aria-label="Giảm" @click="qty[p.id]--"><ic name="minus" width="16"/></button>
-<input inputmode="numeric" :aria-label="'Số lượng '+p.name" v-model="qty[p.id]" :disabled="!left(p)">
-<button :disabled="!left(p)||qty[p.id]>=left(p)" aria-label="Tăng" @click="qty[p.id]++"><ic name="plus" width="16"/></button></div>
-<button class="btn" :disabled="!canAdd(p)" @click="member?add(p):(member=true,tell('Đã đăng nhập mẫu. Bấm thêm vào giỏ để xác nhận.'))"><ic name="shopping-bag" width="18"/>{{!p.total?'Hết hàng':!stock(p)?'Chọn cỡ':!left(p)?'Đã đủ':member?'Thêm vào giỏ':'Đăng nhập'}}</button>
-</div>
-<small v-if="stock(p)&&!canAdd(p)" class="errorText" role="alert">{{!left(p)||Number(qty[p.id])>left(p)?'Chỉ còn '+stock(p)+' sản phẩm, trong giỏ đã có '+(stock(p)-left(p))+'.':'Số lượng phải là số nguyên lớn hơn 0.'}}</small>
-</article></div>
-<div class="pager row between"><label>Hiển thị <select class="sort" v-model.number="filters.limit"><option>10</option><option>20</option></select> / trang</label>
-<div class="row"><button class="iconbtn" :disabled="page<=1" aria-label="Trang trước" @click="page--;go('shop')"><ic name="chevron-left"/></button>{{page}} / {{pages}}<button class="iconbtn" :disabled="page>=pages" aria-label="Trang sau" @click="page++;go('shop')"><ic name="chevron-right"/></button></div></div></template>
-</section></div>

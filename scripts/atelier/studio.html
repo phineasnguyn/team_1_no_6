@@ -1,28 +1,168 @@
 <div id="app" v-cloak>
-<svg style="display:none" aria-hidden="true"><symbol id="snow" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="square"><path id="arm" d="M20 20V1m-4 4 4 4 4-4m-10 5 6 6 6-6"/><use href="#arm" transform="rotate(60 20 20)"/><use href="#arm" transform="rotate(120 20 20)"/><use href="#arm" transform="rotate(180 20 20)"/><use href="#arm" transform="rotate(240 20 20)"/><use href="#arm" transform="rotate(300 20 20)"/></g></symbol></svg>
-<nav class="previewbar" aria-label="Chuyển màn hình mẫu"><div class="wrap row between"><span class="lab">NORDIC ATELIER &nbsp; / &nbsp; BẢN MẪU</span>
-<div class="switch"><a v-for="s in screens" :key="s.key" :href="'#'+s.key" :aria-current="screen===s.key?'page':null" @click.prevent="go(s.key)"><small v-if="s.key!=='system'">{{s.no}}</small>{{s.label}}</a></div></div></nav>
-<main id="main" tabindex="-1">
-<section v-if="screen==='system'" class="wrap guide">
-<div class="brandrow row between"><div class="brand"><svg><use href="#snow"/></svg>The Winter Prince</div><span class="eyebrow">Hệ thống thiết kế &nbsp; / &nbsp; 01</span></div>
-<section class="cover"><div class="covertext"><div class="eyebrow">Tuyển tập mùa đông &nbsp; · &nbsp; 01</div><h1>Nordic<br><em>Atelier</em></h1><p>Sắc xanh thông, nền trắng ngà và những nhãn vải nhỏ. Từ chiếc áo len đầu tiên đến phiếu đơn cuối cùng.</p>
-<button v-if="screens.length>1" class="btn" @click="go('shop')">Xem cửa hàng <ic name="arrow-up-right"/></button><a v-else class="btn" href="#palette" @click.prevent="$refs.palette.scrollIntoView()">Khám phá bảng màu <ic name="arrow-right"/></a></div>
-<div class="coverphoto"><img :src="pics[13]" alt="Chi tiết thắt lưng trên áo khoác dạ màu camel"><img :src="pics[12]" alt="Mắt đan áo len ngà"><span class="swatchlabel"><svg><use href="#snow"/></svg>THE WINTER PRINCE</span></div></section>
-<div ref="palette" class="topic"><span class="eyebrow">01 / Màu sắc</span><h2>Bảng màu tự nhiên</h2><p>Chọn một mẫu để sao chép mã màu.</p></div>
-<div class="swatches"><button v-for="c in colors" :key="c.hex" @click="copyColor(c.hex)"><span class="pigment" :style="{background:c.hex}"></span><b>{{c.name}}</b><span class="row between"><code>{{c.hex}}</code><ic name="copy" width="16"/></span><span class="minor">{{c.usage}}</span></button></div>
-<div class="exhibits"><section><div class="topic"><span class="eyebrow">02 / Kiểu chữ</span><h2>Chữ và con số</h2></div>
-<div class="typeboard"><span class="eyebrow">Georgia · 36 – 64 px</span><div class="title">Chạm mùa <em>đông</em></div><hr><span class="eyebrow">Segoe UI · 14 – 16 px</span><p>Áo dạ dáng dài, sắc nâu ấm và những đường cắt gọn gàng.</p><b class="amount">1.450.000 đ</b></div></section>
-<section><div class="topic"><span class="eyebrow">03 / Tương tác</span><h2>Chọn một cỡ áo</h2></div><div class="typeboard">
-<span class="tag">01 &nbsp; / &nbsp; Đồ len</span><h3>Áo len Ivory</h3><div class="row between"><b>{{money(690000)}}</b><span class="minor" aria-live="polite">{{demoSize?('Cỡ '+demoSize+' · Còn '+(demoSize==='XL'?1:2)):'Còn 5'}}</span></div>
-<div class="sizes"><button v-for="s in ['S','M','L','XL']" :disabled="s==='S'" :aria-pressed="demoSize===s" @click="demoSize=s">{{s}}</button></div>
-<button class="btn" :disabled="!demoSize" @click="tell('Đã chọn cỡ '+demoSize+' trong bản thử')"><ic name="check"/>Thử phản hồi</button></div></section></div>
-<div class="topic"><span class="eyebrow">04 / Trạng thái</span><h2>Vòng đời đơn hàng</h2><p>Mỗi trạng thái có tên riêng để người xem không phải dựa vào màu.</p></div>
-<div class="statusline"><span v-for="(s,i) in ['Mới đặt','Đang giao','Hoàn tất','Đã hủy']" class="badge" :class="['wait','','good','bad'][i]">{{s}}</span></div>
-<div class="topic"><span class="eyebrow">05 / Bố cục</span><h2>Nhịp 4, 8, 16, 24, 32</h2><p>Vùng chạm chính từ 44 px. Màn hình hẹp ưu tiên một cột. Ảnh sản phẩm có thể phóng to. Thử dùng Tab, Enter và Esc để kiểm tra thao tác bàn phím.</p></div>
-</section>
-<!--SCREENS-->
-</main>
-<footer class="wrap row between"><span>The Winter Prince</span><span>Bản tương tác dùng dữ liệu mẫu · Không tạo đơn thật</span></footer>
-<div v-if="notice" class="notice" role="status">{{notice}}</div>
-<dialog id="zoom" aria-label="Ảnh phóng to" @click.self="$event.target.close()"><div v-if="preview"><div class="row between"><b>{{preview.name}}</b><button class="iconbtn" aria-label="Đóng ảnh" @click="$event.currentTarget.closest('dialog').close()"><ic name="x"/></button></div><img :src="preview.img" :alt="preview.name"/></div></dialog>
+  <svg style="display: none" aria-hidden="true">
+    <symbol id="snow" viewBox="0 0 40 40">
+      <g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="square">
+        <path id="arm" d="M20 20V1m-4 4 4 4 4-4m-10 5 6 6 6-6" />
+        <use href="#arm" transform="rotate(60 20 20)" />
+        <use href="#arm" transform="rotate(120 20 20)" />
+        <use href="#arm" transform="rotate(180 20 20)" />
+        <use href="#arm" transform="rotate(240 20 20)" />
+        <use href="#arm" transform="rotate(300 20 20)" />
+      </g>
+    </symbol>
+  </svg>
+  <nav class="previewbar" aria-label="Chuyển màn hình mẫu">
+    <div class="wrap row between">
+      <span class="lab">NORDIC ATELIER &nbsp; / &nbsp; BẢN MẪU</span>
+      <div class="switch">
+        <a
+          v-for="s in screens"
+          :key="s.key"
+          :href="'#' + s.key"
+          :aria-current="screen === s.key ? 'page' : null"
+          @click.prevent="go(s.key)"
+          ><small v-if="s.key !== 'system'">{{ s.no }}</small
+          >{{ s.label }}</a
+        >
+      </div>
+    </div>
+  </nav>
+  <main id="main" tabindex="-1">
+    <section v-if="screen === 'system'" class="wrap guide">
+      <div class="brandrow row between">
+        <div class="brand">
+          <svg><use href="#snow" /></svg>The Winter Prince
+        </div>
+        <span class="eyebrow">Hệ thống thiết kế &nbsp; / &nbsp; 01</span>
+      </div>
+      <section class="cover">
+        <div class="covertext">
+          <div class="eyebrow">Tuyển tập mùa đông &nbsp; · &nbsp; 01</div>
+          <h1>Nordic<br /><em>Atelier</em></h1>
+          <p>
+            Sắc xanh thông, nền trắng ngà và những nhãn vải nhỏ. Từ chiếc áo len đầu tiên đến phiếu đơn cuối
+            cùng.
+          </p>
+          <button v-if="screens.length > 1" class="btn" @click="go('shop')">
+            Xem cửa hàng <ic name="arrow-up-right" /></button
+          ><a v-else class="btn" href="#palette" @click.prevent="$refs.palette.scrollIntoView()"
+            >Khám phá bảng màu <ic name="arrow-right"
+          /></a>
+        </div>
+        <div class="coverphoto">
+          <img :src="pics[13]" alt="Chi tiết thắt lưng trên áo khoác dạ màu camel" /><img
+            :src="pics[12]"
+            alt="Mắt đan áo len ngà"
+          /><span class="swatchlabel"
+            ><svg><use href="#snow" /></svg>THE WINTER PRINCE</span
+          >
+        </div>
+      </section>
+      <div ref="palette" class="topic">
+        <span class="eyebrow">01 / Màu sắc</span>
+        <h2>Bảng màu tự nhiên</h2>
+        <p>Chọn một mẫu để sao chép mã màu.</p>
+      </div>
+      <div class="swatches">
+        <button v-for="c in colors" :key="c.hex" @click="copyColor(c.hex)">
+          <span class="pigment" :style="{ background: c.hex }"></span><b>{{ c.name }}</b
+          ><span class="row between"
+            ><code>{{ c.hex }}</code
+            ><ic name="copy" width="16" /></span
+          ><span class="minor">{{ c.usage }}</span>
+        </button>
+      </div>
+      <div class="exhibits">
+        <section>
+          <div class="topic">
+            <span class="eyebrow">02 / Kiểu chữ</span>
+            <h2>Chữ và con số</h2>
+          </div>
+          <div class="typeboard">
+            <span class="eyebrow">Times New Roman · 36 – 64 px</span>
+            <div class="title">Chạm mùa <em>đông</em></div>
+            <hr />
+            <span class="eyebrow">Segoe UI · 14 – 16 px</span>
+            <p>Áo dạ dáng dài, sắc nâu ấm và những đường cắt gọn gàng.</p>
+            <b class="amount">1.450.000 đ</b>
+          </div>
+        </section>
+        <section>
+          <div class="topic">
+            <span class="eyebrow">03 / Tương tác</span>
+            <h2>Chọn một cỡ áo</h2>
+          </div>
+          <div class="typeboard">
+            <span class="tag">01 &nbsp; / &nbsp; Đồ len</span>
+            <h3>Áo len Ivory</h3>
+            <div class="row between">
+              <b>{{ money(690000) }}</b
+              ><span class="minor" aria-live="polite">{{
+                demoSize ? "Cỡ " + demoSize + " · Còn " + (demoSize === "XL" ? 1 : 2) : "Còn 5"
+              }}</span>
+            </div>
+            <div class="sizes">
+              <button
+                v-for="s in ['S', 'M', 'L', 'XL']"
+                :disabled="s === 'S'"
+                :aria-pressed="demoSize === s"
+                @click="demoSize = s"
+              >
+                {{ s }}
+              </button>
+            </div>
+            <button
+              class="btn"
+              :disabled="!demoSize"
+              @click="tell('Đã chọn cỡ ' + demoSize + ' trong bản thử')"
+            >
+              <ic name="check" />Thử phản hồi
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="topic">
+        <span class="eyebrow">04 / Trạng thái</span>
+        <h2>Vòng đời đơn hàng</h2>
+        <p>Mỗi trạng thái có tên riêng để người xem không phải dựa vào màu.</p>
+      </div>
+      <div class="statusline">
+        <span
+          v-for="(s, i) in ['Mới đặt', 'Đang giao', 'Hoàn tất', 'Đã hủy']"
+          class="badge"
+          :class="['wait', '', 'good', 'bad'][i]"
+          >{{ s }}</span
+        >
+      </div>
+      <div class="topic">
+        <span class="eyebrow">05 / Bố cục</span>
+        <h2>Nhịp 4, 8, 16, 24, 32</h2>
+        <p>
+          Vùng chạm chính từ 44 px. Màn hình hẹp ưu tiên một cột. Ảnh sản phẩm có thể phóng to. Thử dùng
+          Tab, Enter và Esc để kiểm tra thao tác bàn phím.
+        </p>
+      </div>
+    </section>
+    <!--SCREENS-->
+  </main>
+  <footer class="wrap row between">
+    <span>The Winter Prince</span><span>Bản tương tác dùng dữ liệu mẫu · Không tạo đơn thật</span>
+  </footer>
+  <div v-if="notice" class="notice" role="status">{{ notice }}</div>
+  <dialog id="zoom" aria-label="Ảnh phóng to" @click.self="$event.target.close()">
+    <div v-if="preview">
+      <div class="row between">
+        <b>{{ preview.name }}</b
+        ><button
+          class="iconbtn"
+          aria-label="Đóng ảnh"
+          @click="$event.currentTarget.closest('dialog').close()"
+        >
+          <ic name="x" />
+        </button>
+      </div>
+      <img :src="preview.img" :alt="preview.name" />
+      <form method="dialog"><button class="btn alt">Đóng</button></form>
+    </div>
+  </dialog>
 </div>

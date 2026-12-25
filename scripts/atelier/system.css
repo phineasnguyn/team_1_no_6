@@ -7,7 +7,7 @@
   --line: #d6d8d0;
   --muted: #59645c;
   --clay: #873d28;
-  --serif: Georgia, "Times New Roman", serif;
+  --serif: "Times New Roman", serif;
   --sans: "Segoe UI", Arial, sans-serif;
   --gutter: clamp(16px, 4vw, 68px);
 }
@@ -649,5 +649,54 @@ footer.wrap {
   .brand {
     gap: 6px;
     font-size: 20px;
+  }
+}
+
+.cover h1,
+.brand {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.btn:disabled {
+  opacity: 1;
+  background: #e1e5dd;
+  color: #47544d;
+  border-color: transparent;
+}
+#zoom img {
+  max-height: 60vh;
+}
+@media (max-width: 380px) {
+  .cover h1 {
+    font-size: 38px;
+  }
+  .covertext {
+    padding: 18px;
+  }
+}
+
+.swatchlabel svg {
+  flex: none;
+}
+.previewbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+html {
+  scroll-padding-top: 54px;
+}
+@media (max-width: 760px) {
+  .swatchlabel {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .swatchlabel svg {
+    width: 26px;
+    height: 26px;
+  }
+  .cover h1 em {
+    padding-left: 0.28em;
   }
 }

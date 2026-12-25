@@ -16,7 +16,7 @@ Antigravity truy vấn Curated và 21st qua MCP. Phần này sử dụng mô t�
 
 Các biến CSS trong `scripts/atelier/system.css` là nguồn màu. Paper làm nền, Ink cho nội dung, Pine cho hành động, Mist cho nền nhấn, Muted cho mô tả và Clay cho lỗi. Line chỉ kẻ phân cách. Cặp chữ chính cần đạt 4,5 trên 1. Màu luôn đi cùng chữ khi báo trạng thái.
 
-Georgia dành cho thương hiệu và tiêu đề, Segoe UI cho nội dung, giá dùng chữ số có chiều rộng bằng nhau. Đơn vị cơ sở 4 px, khoảng cách 8 đến 32 px, vùng chạm chính từ 44 px. Khung rộng tối đa 1540 px. Bìa xếp dọc dưới 761 px. Giảm chuyển động theo lựa chọn hệ thống. Giữ vòng focus khi dùng phím và nhãn hiển thị cho trường nhập.
+Georgia dành cho thương hiệu và bìa, Times New Roman cho tiêu đề tiếng Việt, Segoe UI cho nội dung, giá dùng chữ số có chiều rộng bằng nhau. Đơn vị cơ sở 4 px, khoảng cách 8 đến 32 px, vùng chạm chính từ 44 px. Khung rộng tối đa 1540 px. Bìa xếp dọc dưới 761 px. Giảm chuyển động theo lựa chọn hệ thống. Giữ vòng focus khi dùng phím và nhãn hiển thị cho trường nhập.
 
 **Tự thử** Chọn màu, dùng Tab chọn M rồi Enter để thử phản hồi. S hết hàng phải bị khóa. Thu cửa sổ về 390 px để xem nhãn và chữ.
 
@@ -33,3 +33,25 @@ So sánh với bản No15 cũ khi chưa có cỡ trong Chrome, tính từ đầu
 **Tự thử** Lọc 18 °C thấy 5 món gồm cả áo thun hết. Tìm Ivory, thử S rồi M. Nhập 3 và giảm về 1. Chọn từng cỡ để xem giới hạn khác nhau. Mở ảnh và nhấn Esc. Xóa lọc và sang trang 2 xem STT 11. Đăng xuất trong menu chữ A để xem chế độ khách. Phiên mẫu chỉ dùng bộ nhớ trình duyệt.
 
 **Vấn đáp** Vì sao cần cộng cả lượng cùng cỡ có sẵn trong giỏ? Khi chưa lọc nhiệt độ, tại sao hàng chưa có dải vẫn phải xuất hiện?
+
+## DESIGN-03 · OPS-028 · No16 và No08
+
+Sau khi build, chạy `node tests/atelier/browser.mjs` với Chrome đã cài. Có thể đặt `ATELIER_BROWSER=msedge` để thử Edge. Kiểm tra tự động mở HTML cục bộ, chặn yêu cầu HTTP, chụp ảnh vào `output/atelier` và thử 7 độ rộng từ 320 đến 1440 px. Các ca riêng cho giỏ và đơn nằm trong `tests/atelier/operations.test.mjs`.
+
+### Giỏ hàng
+
+Mở #cart. Giỏ khởi tạo với hai áo Siena cỡ L và một Balo City Navy, tổng 3.690.000 đ. Mỗi dòng trong giao diện biểu diễn một cỡ hoặc sản phẩm không chia cỡ. Trong mô hình dữ liệu dự kiến, các cỡ vẫn thuộc cùng một dòng sản phẩm của giỏ. Chỉ thay đổi số lượng hợp lệ. Khi đang nhập sai, giữ phép tính gần nhất và khóa bước tiếp theo.
+
+**Tự thử** Bật tình huống giảm tồn ở dòng đầu, xem cảnh báo rồi giảm số lượng. Bấm ảnh để phóng to. Chọn xóa, hủy thử rồi xác nhận. Xóa hết sẽ thấy liên kết về cửa hàng. Mua Ivory cỡ M và L, xóa M để kiểm tra L vẫn còn.
+
+### Quản lý đơn
+
+Mở #orders. Tham khảo nhóm điều khiển lọc của [Supabase](https://21st.dev/community/sites?site=supabase.com&section=05-section) và thẻ thu gọn của [Datadog](https://21st.dev/community/sites?site=www.datadoghq.com&section=05-section) qua Antigravity và 21st. Chọn checkbox để kết hợp nhiều trạng thái, giữ bảng trên màn rộng và đổi thành khối thông tin từng đơn trên điện thoại.
+
+**Tự thử** Mặc định có 12 đơn cần xử lý. So sánh tổng giữa hai trang. Bỏ chọn mọi trạng thái để thấy cả 18 đơn. Chỉ chọn Đã hủy thì có 3 đơn, tổng 0 đ. Thử khoảng ngày ngược, tra theo người nhận rồi mở mã đơn. Mọi tên, liên hệ và mã đơn đều là ví dụ hư cấu.
+
+**Vấn đáp** Vì sao giỏ phải kiểm tra lại tồn khi đi tiếp? Vì sao không được cộng các dòng của trang hiện tại để lấy tổng tiền kết quả?
+
+### Ranh giới duyệt
+
+Thanh xanh đóng vai trò chuyển màn hình giữa các vai mẫu. Đăng nhập và đăng xuất chỉ mô phỏng một khách và một tài khoản. Đăng ký, lịch sử riêng, xử lý đơn No09 và gửi đơn No17 nằm ngoài lượt duyệt. Giỏ chỉ hiện bước kiểm tra, đơn quản trị chỉ mở xem nhanh. Cần duyệt thiết kế trước khi triển khai 18 màn hình, lưu cỡ, xử lý giao dịch hay xác thực qua máy chủ. Không thay đổi dữ liệu thật.
