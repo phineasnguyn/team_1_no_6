@@ -113,3 +113,5 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [OPS-034](plans/completed/OPS-034.md) · PASS quick
   - [Bộ ảnh tại 5187](design/nordic.md) · 11 sản phẩm mới trong Docker nội bộ, ba ảnh lớn. PASS xem và chọn M cả 11, xác nhận giỏ tạm và 14/14 ca hồi quy trên Docker khác. Ảnh, SQL cục bộ và cấu hình không thuộc Git. Chưa chạy QA-01.
 - 26/12/2026 · [OPS-036](plans/completed/OPS-036.md) · PASS full
+- 26/12/2026 · [OPS-037](plans/completed/OPS-037.md) · PASS quick
+  - [QA-01 và 7 nhánh local](testing/QA-01.md) · 65/67 nhóm đạt lần này gồm 53 nhóm chức năng của 18 màn hình. Gmail có biên bản cũ, Actions chưa chạy. Đã sửa tổng tồn No07 sau hoàn kho tại 8f5eae1. Chưa đẩy nhánh, mở PR, đổi main hoặc tag.
