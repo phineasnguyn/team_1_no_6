@@ -184,9 +184,10 @@ async function change() {
 }
 </script>
 <template>
-  <section class="wrap" :class="{ 'my-orders': !admin }">
+  <section class="wrap orders" :class="{ 'my-orders': !admin }">
     <RouterLink :to="$route.query.id !== undefined ? $route.path : '/home'"
-      >← {{ $route.query.id !== undefined ? 'Về danh sách' : 'Trang chủ' }}</RouterLink
+      >←
+      {{ $route.query.id !== undefined ? 'Về danh sách' : admin ? 'Quản trị' : 'Trang chủ' }}</RouterLink
     >
     <p v-if="loading">Đang tải đơn hàng…</p>
     <p v-if="err" id="order-error" class="error" role="alert">{{ err }}</p>
@@ -228,7 +229,8 @@ async function change() {
         </div>
       </form>
       <p v-if="!loading && !err">
-        {{ data.pagination?.total }} đơn · Tổng tiền (trừ đơn hủy) {{ price(data.amount || 0) }}
+        {{ data.pagination?.total }} đơn · Tổng tiền (trừ đơn hủy)
+        <strong class="order-amount">{{ price(data.amount || 0) }}</strong>
       </p>
       <div v-if="!loading && !err" class="table order-list">
         <table>
@@ -288,7 +290,7 @@ async function change() {
       <p v-if="order.cancel_reason">
         {{ order.cancelled_by === 2 ? 'Cửa hàng' : 'Khách hàng' }} đã hủy · {{ order.cancel_reason }}
       </p>
-      <div class="table">
+      <div class="table item-lines">
         <table>
           <thead>
             <tr>
@@ -302,12 +304,13 @@ async function change() {
           <tbody>
             <tr v-for="p in order.items" :key="p.id">
               <td>
-                {{ p.product_name }}<span v-if="p.size_code"> · Cỡ {{ p.size_code }}</span>
+                {{ p.product_name }}
+                <span v-if="p.size_code" class="size-tag">Cỡ {{ p.size_code }}</span>
               </td>
-              <td>{{ price(p.price) }}</td>
-              <td>{{ p.quantity }}</td>
-              <td>{{ price(p.price * p.quantity) }}</td>
-              <td v-if="admin">{{ p.stock }}</td>
+              <td data-label="Đơn giá">{{ price(p.price) }}</td>
+              <td data-label="Số lượng">{{ p.quantity }}</td>
+              <td data-label="Thành tiền">{{ price(p.price * p.quantity) }}</td>
+              <td v-if="admin" data-label="Tồn kho">{{ p.stock }}</td>
             </tr>
           </tbody>
         </table>

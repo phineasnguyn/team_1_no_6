@@ -483,6 +483,8 @@ dialog::backdrop {
   font-size: 0.875rem;
 }
 .toast {
+  overflow-wrap: anywhere;
+  pointer-events: none;
   position: fixed;
   width: max-content;
   bottom: 24px;
@@ -647,6 +649,8 @@ footer .logo {
   outline-offset: -4px;
 }
 dialog.piece {
+  overflow: hidden;
+  max-height: 90dvh;
   padding: 0;
   border: 0;
   width: min(94vw, 920px);
@@ -654,6 +658,10 @@ dialog.piece {
   background: var(--cream);
 }
 .piece-body {
+  max-height: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 64px;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
 }
@@ -678,6 +686,8 @@ dialog.piece {
 }
 .piece button.dismiss {
   position: absolute;
+  z-index: 1;
+  box-shadow: 0 1px 5px #142e5230;
   top: 12px;
   right: 12px;
   width: 44px;
@@ -761,19 +771,6 @@ dialog.piece {
 @media (max-width: 540px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  #shop .filters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  #shop .filters > * {
-    min-width: 0;
-    width: 100%;
-    max-width: none;
-  }
-  #shop .filters select {
-    padding-inline: 7px;
   }
   .pager {
     justify-content: center;

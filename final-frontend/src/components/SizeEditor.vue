@@ -79,6 +79,9 @@ const alertText = computed(() => {
     <legend class="se-legend">Tồn kho theo cỡ</legend>
     <p v-if="alertText" role="alert" class="se-alert">{{ alertText }}</p>
     <p v-if="!rows.length" class="se-note">Chưa chia theo cỡ — vẫn dùng ô tồn kho chung hiện có.</p>
+    <div v-if="rows.length" class="se-row se-head" aria-hidden="true">
+      <span>Mã cỡ</span><span>Tồn kho</span>
+    </div>
     <div v-for="(row, i) in rows" :key="i" class="se-item" role="group" :aria-label="`Dòng cỡ ${i + 1}`">
       <div class="se-row">
         <input
@@ -121,7 +124,7 @@ const alertText = computed(() => {
         <button type="button" class="se-btn se-pri" @click="addRow">+ Thêm cỡ</button>
         <button v-if="!rows.length" type="button" class="se-btn" @click="addPreset">Thêm S–XL</button>
       </div>
-      <span v-if="rows.length" class="se-total"
+      <span v-if="rows.length" class="se-total" aria-live="polite"
         >Tổng tồn <strong>{{ total }}</strong></span
       >
     </div>
@@ -129,13 +132,27 @@ const alertText = computed(() => {
 </template>
 
 <style scoped>
+.se-head {
+  margin-block: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.se-row.se-head {
+  grid-template-columns: minmax(0, 5.2rem) 1fr;
+}
+.se .se-row button.se-del {
+  min-width: 44px;
+  padding-inline: 6px;
+}
+
 .se {
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
   margin: 0;
   padding: 0.75rem;
-  border: 1px solid #d8cfc0;
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--cream);
   color: var(--ink);
@@ -158,7 +175,7 @@ const alertText = computed(() => {
 .se-note {
   margin: 0 0 0.55rem;
   font-size: 0.83rem;
-  color: #4e5d78;
+  color: var(--muted);
 }
 .se-item {
   min-width: 0;
@@ -176,9 +193,9 @@ const alertText = computed(() => {
   width: 100%;
   box-sizing: border-box;
   padding: 0.38rem 0.45rem;
-  border: 1px solid #c9bfae;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fffdf9;
+  background: var(--paper);
   color: var(--ink);
   font-size: 0.88rem;
 }
@@ -224,9 +241,9 @@ const alertText = computed(() => {
   color: var(--cream);
 }
 .se-del {
-  border-color: #c9bfae;
+  border-color: var(--line);
   background: transparent;
-  color: #4e5d78;
+  color: var(--muted);
   padding: 0.36rem 0.5rem;
 }
 .se-total {

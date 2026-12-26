@@ -28,7 +28,7 @@ function padIndex(n) {
         type="button"
         class="feature"
         :aria-label="'Xem sản phẩm ' + p.name"
-        @click="emit('detail', p)"
+        @click="emit('detail', p, $event.currentTarget)"
       >
         <img
           class="feature-photo"
