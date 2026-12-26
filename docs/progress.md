@@ -129,3 +129,5 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [T5-C18-3](plans/completed/T5-C18-3.md) · PASS quick
 - 26/12/2026 · [T4-B07-2](plans/completed/T4-B07-2.md) · PASS full
 - 26/12/2026 · [Hồi quy OPS-040](testing/OPS-040-retest.md) · Đã xử lý F03, No07, F06 và lỗi quay về No06/07. T5 full 214/214 Chromium. Firefox và WebKit mỗi bên 51/51 ca chọn lọc. 63 nhóm đạt trọn vẹn, 12b và 14a còn D01, EM2 và QA3 chưa chạy. Chỉ local.
+- 27/12/2026 · [T4-A12-5](plans/completed/T4-A12-5.md) · PASS full
+- 27/12/2026 · [Ứng viên T5.3](testing/T5.3.md) · D01 và EM2 đạt. 214/214 Chromium, các bộ API và 9/9 thư thật vào hộp đến. 66/67 nhóm có bằng chứng trước CI, kiểm tra QA3 trên đúng SHA của PR và main. Xem [yêu cầu Argon2id](decisions/003-password-unicode.md) khi triển khai hoặc hoàn tác.

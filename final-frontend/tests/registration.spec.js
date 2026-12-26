@@ -53,7 +53,7 @@ test('T5 · register with photo, activate, maintain account in admin list', asyn
   test.setTimeout(60000);
   const mail = (process.env.MAIL_URL || 'http://127.0.0.1:8025') + '/api/v1/';
   const email = 'ui-' + randomUUID() + '@example.test';
-  const password = 'ế'.repeat(7) + '9';
+  const password = 'ế'.repeat(24) + '9';
   const button = (name) => p.getByRole('button', { name, exact: true });
   expect(process.env.TEST_DB).toBe('isolated');
   const session = await request.get('/api/session.php');
@@ -211,6 +211,17 @@ async function exerciseProfile(p, email, password) {
   await expect(security.getByRole('status')).toHaveText('Đã đổi mật khẩu.');
   await expect(current).toHaveValue('');
   expect((await read()).csrf !== after.csrf).toBe(true);
+  const long = '🧣'.repeat(30) + 'đ1';
+  await current.fill(vietnamese);
+  await next.fill(long + 'a');
+  await confirm.fill(long + 'a');
+  await change();
+  await expect(next).toHaveAccessibleDescription('Mật khẩu từ 8 đến 32 ký tự.');
+  await next.fill(long);
+  await confirm.fill(long);
+  await change();
+  await expect(security.getByRole('status')).toHaveText('Đã đổi mật khẩu.');
+  await expect(current).toHaveValue('');
 }
 test('No14 · không dùng phản hồi hồ sơ của phiên trước', async ({ page: p }) => {
   const session = (id) => ({

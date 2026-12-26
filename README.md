@@ -1,5 +1,5 @@
 # The Winter Prince · Team 1 · No6
-Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. T4 đã phát hành qua PR #1 tại tag [checkpoint-t4.1](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t4.1). Nhánh release/t5 đã đồng bộ với T4 và đang chờ xét duyệt. Xem [ma trận nghiệm thu T5](docs/testing/release-t5.md), [báo cáo và demo](docs/testing/t5-handover.md) và [kết quả ghép hai nhánh](docs/architecture/t5-integration.md).
+Cửa hàng thời trang COD viết bằng PHP 8.6.0, Node 26.14.0, Vue 3.5.47 và MySQL 8.4. Mã nguồn T5 bao gồm các mốc trước. T4 đã phát hành qua PR #1 tại tag [checkpoint-t4.1](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t4.1). T5.2 đã phát hành tại [checkpoint-t5.2](https://github.com/phineasnguyn/team_1_no_6/tree/checkpoint-t5.2). Xem [ma trận nghiệm thu T5](docs/testing/release-t5.md), [báo cáo và demo](docs/testing/t5-handover.md) và [kết quả ghép hai nhánh](docs/architecture/t5-integration.md).
 
 [Phân công A/B/C và checklist](docs/requirements/checkpoints.md) · [Bằng chứng email nội bộ](docs/testing/mailpit-t5.md) · [Kỳ báo cáo](docs/decisions/002-report-period.md)
 
@@ -14,6 +14,10 @@ node scripts/task.mjs list
 ```
 
 Cài Git hook một lần cho mỗi bản clone. Để dùng thêm hook Codex, mở đúng thư mục repo rồi xem xét các lệnh trong Settings → Hooks hoặc `/hooks`. Các nhánh nộp cũ chưa chứa bộ công cụ này.
+
+## Hỗ trợ mật khẩu Unicode từ T5.3
+
+PHP phải có Argon2id khi đăng ký, đổi hoặc cấp lại mật khẩu. Kiểm tra `php -r 'print_r(password_algos());'` trên Windows hoặc `docker compose exec -T api php -r 'print_r(password_algos());'` trong Docker. Cần có `argon2id` trong danh sách. Tài khoản bcrypt hiện có dùng được ngay, không cần chạy SQL. Khi quay về mã cũ phải giữ bộ xác minh tương thích với mật khẩu mới dài hơn 72 byte. Xem [quyết định và cách kiểm tra](docs/decisions/003-password-unicode.md).
 
 ## Chạy bằng Docker Compose
 Dùng Docker Desktop với Linux containers hoặc Docker Engine và Compose v2. Tại gốc repo sao chép .env.example thành .env nếu chưa có. Thay DB_ROOT_PASSWORD và DB_PASSWORD. Không commit .env. Khi chạy song song, đặt API_PORT, WEB_PORT và MAIL_PORT riêng. Đặt APP_URL theo cổng Vue, dùng tên project Compose mới và volume riêng.

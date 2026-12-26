@@ -7,9 +7,24 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/../controller/common.php';
 require_once __DIR__ . '/../model/store.php';
 
-function matchesPassword(string $password, string $hash): bool
+function hashPassword(#[SensitiveParameter] string $password): string
 {
-    return strlen($password) <= 72 && !str_contains($password, chr(0)) && password_verify($password, $hash);
+    if (str_contains($password, "\0")) {
+        throw new ValueError('Password must not contain NUL bytes.');
+    }
+    return password_hash($password, PASSWORD_ARGON2ID);
+}
+
+function matchesPassword(#[SensitiveParameter] string $password, string $hash): bool
+{
+    if (str_contains($password, "\0") || str_contains($hash, "\0")) {
+        return false;
+    }
+    // Legacy bcrypt only checks the first 72 bytes. Never accept an extra suffix.
+    if (strlen($password) > 72 && password_get_info($hash)['algo'] !== PASSWORD_ARGON2ID) {
+        return false;
+    }
+    return password_verify($password, $hash);
 }
 
 function invalid(string $key, string $message): never

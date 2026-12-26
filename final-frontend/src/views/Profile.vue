@@ -125,7 +125,7 @@ async function save(change) {
             :disabled="busy"
           />
         </FormField>
-        <small>Dùng 8–32 ký tự, có chữ và số. Chấp nhận chữ tiếng Việt, tối đa 72 byte UTF-8.</small>
+        <small>Dùng 8–32 ký tự, có chữ và số. Có thể dùng chữ tiếng Việt.</small>
         <p v-if="security.error" role="alert" class="error">{{ security.error }}</p>
         <p v-if="security.success" role="status">{{ security.success }}</p>
         <button :disabled="busy">Đổi mật khẩu</button>

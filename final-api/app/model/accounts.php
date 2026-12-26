@@ -21,8 +21,8 @@ function passwordErrors(array $a, bool $change = false): array
         $errors['password'] = $change ? 'Hãy nhập mật khẩu mới.' : 'Hãy nhập mật khẩu.';
     } elseif (mb_strlen($pw) < 8 || mb_strlen($pw) > 32) {
         $errors['password'] = 'Mật khẩu từ 8 đến 32 ký tự.';
-    } elseif (strlen($pw) > 72 || str_contains($pw, chr(0))) {
-        $errors['password'] = 'Mật khẩu không được vượt quá 72 byte hoặc chứa ký tự NUL.';
+    } elseif (str_contains($pw, chr(0))) {
+        $errors['password'] = 'Mật khẩu không được chứa ký tự NUL.';
     } elseif (!preg_match('/\p{L}/u', $pw) || !preg_match('/\p{Nd}/u', $pw)) {
         $errors['password'] = 'Mật khẩu phải có cả chữ và số.';
     }
@@ -89,7 +89,7 @@ function registerAccount(array $a): void
             $token = bin2hex(random_bytes(32));
             query(
                 'INSERT INTO users(email,name,password,avatar,activation_token,token_expired) VALUES(?,?,?,?,?,NOW()+INTERVAL 1 DAY)',
-                [$email,$name,password_hash($pw, PASSWORD_DEFAULT),$file,$token]
+                [$email,$name,hashPassword($pw),$file,$token]
             );
             $base = rtrim(getenv('APP_URL') ?: 'http://127.0.0.1:5173', '/');
             $message = "Xin chào $name,\nBạn vừa đăng ký tài khoản bằng email này.\n"
@@ -165,7 +165,7 @@ function manageUser(array $a): void
             $changed = query(
                 'UPDATE users SET password=?,session_version=session_version+1,reset_requested=0,reset_requested_at=NULL
                  WHERE id=? AND status=1 AND reset_requested=1',
-                [password_hash($pw, PASSWORD_DEFAULT),$id]
+                [hashPassword($pw),$id]
             );
             if ($changed->rowCount() !== 1) {
                 throw new ApiException(409, 'Yêu cầu đã được xử lý hoặc không còn hiệu lực.');
