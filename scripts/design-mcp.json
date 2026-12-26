@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "curated": {
+      "serverUrl": "https://curated.design/api/mcp/"
+    },
+    "twentyfirst": {
+      "serverUrl": "https://21st.dev/api/mcp"
+    }
+  }
+}

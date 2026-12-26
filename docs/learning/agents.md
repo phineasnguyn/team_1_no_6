@@ -26,3 +26,25 @@ Giao rõ mục tiêu, nhánh, tệp được phép sửa và điều kiện dừ
 Một phiên không có lịch sử hội thoại đã dùng verify-checkpoint, git status và lịch sử commit để xác định đúng main/T2, hai nhánh cục bộ T4/T5 và giới hạn kiểm thử. Phiên này nhận ra biến API_TARGET của Vite khác API_URL của Node. Đã thêm [hướng dẫn QA](../testing/windows.md) và kiểm tra cả đường dẫn qua proxy trước khi cho viết dữ liệu. Ba SKILL.md đạt quick_validate.py. Đã thử tình huống tiếp quản, chưa đánh giá tự động kích hoạt cả ba skill qua giao diện Codex.
 
 AGENTS.md hướng dẫn hành vi. Kiểm tra tự động thực thi được nhờ scripts/check.mjs và .github/workflows/ci.yml. Một agent đọc được quy tắc chưa đủ chứng minh mã chạy đúng. Đối chiếu việc xử lý phiên với [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) và giao dịch kho với [MySQL Locking Reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html).
+
+## AI-03 · Hai agent trên cùng một nhiệm vụ
+
+Một nguồn hướng dẫn ở gốc worktree gồm [AGENTS.md](../../AGENTS.md) và bốn [skill](../../.agents/skills/). Không nhân bản sang cấu hình cá nhân. Antigravity hỗ trợ [quy tắc dự án](https://antigravity.google/docs/rules/) và [thư mục skill dùng chung](https://antigravity.google/docs/skills/). Mở đúng gốc khi dùng ứng dụng. Riêng [công cụ giao việc](antigravity.md) khởi động CLI trong thư mục tạm, do đó người điều phối phải đưa các ràng buộc cần thiết đã lược dữ liệu riêng vào mô tả. Không giả định CLI đã đọc repo.
+
+1. Codex đọc trạng thái, giao một tệp bằng [no6-handoff](../../.agents/skills/no6-handoff/SKILL.md). Antigravity trả văn bản mã nguồn. Cần làm nhiều tệp thì chia thành nhiều lượt trong cùng một mã việc, giữ hợp đồng giữa các tệp trong phần mô tả.
+2. Codex so tệp đích, mã task, nhánh, HEAD, dấu kiểm tra kế hoạch và nguồn trong target.json với bản đang mở. Thiếu thông tin hoặc đã đổi thì đọc lại thay đổi và giao lại. Không áp dụng tự động. Nếu review phát hiện lỗi, giao lại ca tái hiện tối thiểu. Dùng implement-feature cho chức năng, review-feature cho rà soát, verify-checkpoint khi bàn giao.
+3. Chạy kiểm thử riêng và lệnh kiểm tra sẵn có. Bộ kiểm thử dưới đây dùng dữ liệu giả, không gọi model hoặc MCP. Cả quick và full đều chạy phần này. Bằng chứng CLI thực tế được ghi riêng trong kế hoạch.
+
+```sh
+git status -sb
+git log -1 --oneline
+git config --get core.hooksPath
+node scripts/task.mjs list
+node --test tests/agents/agy-task.test.mjs tests/agents/handoff.test.mjs
+```
+
+Khi tiếp quản, hãy tự giải thích vì sao trợ lý chạy ở thư mục tạm cần mô tả đã duyệt và vì sao phải kiểm tra HEAD lẫn nội dung tệp chưa commit.
+
+## AI-04 · Tham khảo thiết kế
+
+Xem [cách thiết lập và xác minh MCP](design-mcp.md). Tách phiên tham khảo thiết kế dùng từ khóa công khai khỏi phiên tạo mã. Chỉ dùng lại phần mô tả đã được rà và không kèm tài liệu lớp học. Chạy `node --test tests/agents/design-mcp.test.mjs` để kiểm tra cấu hình mẫu ngoại tuyến.

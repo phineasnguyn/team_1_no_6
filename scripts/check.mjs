@@ -19,6 +19,12 @@ const js = (file, ...args) =>
   run(process.execPath, ["node_modules/" + file, ...args], frontend);
 run(process.execPath, ["scripts/task.mjs", "list"]);
 run(process.execPath, ["scripts/verify-checkpoint.mjs", "T5"]);
+run(process.execPath, [
+  "--test",
+  "tests/agents/agy-task.test.mjs",
+  "tests/agents/handoff.test.mjs",
+  "tests/agents/design-mcp.test.mjs",
+]);
 php(
   "vendor/bin/phpcs",
   "--standard=PSR12",
