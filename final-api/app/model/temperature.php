@@ -47,3 +47,27 @@ function filterTemperature(array $filters, string &$where, array &$args): void
     $where .= ' AND ? BETWEEN p.temp_min AND p.temp_max';
     $args[] = $temp;
 }
+
+// Count each public temperature without loading product rows or querying once per degree.
+function temperatureCounts(string $where, array $args): array
+{
+    $groups = query(
+        "SELECT p.temp_min, p.temp_max, COUNT(*) AS matches $where
+         AND p.temp_min IS NOT NULL AND p.temp_max IS NOT NULL
+         GROUP BY p.temp_min, p.temp_max",
+        $args
+    );
+    $changes = array_fill(-50, 112, 0);
+    foreach ($groups as $group) {
+        $changes[(int)$group['temp_min']] += (int)$group['matches'];
+        $changes[(int)$group['temp_max'] + 1] -= (int)$group['matches'];
+    }
+    // Both endpoints are inclusive, just like BETWEEN in filterTemperature().
+    $counts = [];
+    $running = 0;
+    for ($degree = -50; $degree <= 60; $degree++) {
+        $running += $changes[$degree];
+        $counts[$degree] = $running;
+    }
+    return $counts;
+}
