@@ -46,6 +46,7 @@ router.afterEach((to) => {
   pending = undefined;
   state.checkingShop = false;
   state.changingSession = false;
+  state.verifyingSession = false;
 });
 function sessionChanged(event) {
   const current = router.currentRoute.value;
@@ -53,8 +54,13 @@ function sessionChanged(event) {
   const shop = to.matched[0]?.path === '/';
   const cart = to.matched[0]?.path === '/cart';
   // A mounted Cart verifies its own buyer. During navigation it cannot hear the signal yet.
-  if (cart && !pending) return;
-  if (!shop && event.type !== 'message') return;
+  if (cart && !pending && event.type !== 'pageshow') return;
+  if (!shop && event.type !== 'message') {
+    if (!to.meta.role && !current.meta.role) return;
+    // Hide the shell until the last guard settles. Keep the current form mounted.
+    state.verifyingSession = true;
+    return router.replace({ path: to.path, query: to.query, hash: to.hash, force: true });
+  }
   if (shop || cart) {
     state.changingSession = !!current.meta.role;
     state.checkingShop = true;
@@ -73,6 +79,9 @@ function sessionChanged(event) {
 }
 if (sessionChanges) sessionChanges.addEventListener('message', sessionChanged);
 else window.addEventListener('focus', sessionChanged);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) sessionChanged(event);
+});
 router.beforeEach(async (to) => {
   pending = to;
   state.checkingShop = to.matched[0]?.path === '/' || router.currentRoute.value.path === '/';
@@ -83,10 +92,18 @@ router.beforeEach(async (to) => {
     return { name: to.name, query: to.query, hash: to.hash, replace: true };
   }
   try {
-    const signedIn = !!state.actor;
+    const prev = state.actor;
+    const signedIn = !!prev;
     const session = await api('session.php', undefined, current);
     if (!current()) return;
     if (!session?.csrf) throw Error('Invalid session');
+    const same = prev?.id === state.actor?.id && prev?.role === state.actor?.role;
+    if (state.verifyingSession && !same) {
+      state.changingSession = true;
+      state.message = '';
+      state.count = 0;
+      return state.actor ? '/home' : '/login';
+    }
     if ((signedIn || session.revoked) && !state.actor) {
       state.count = 0;
       if (to.name !== 'login') return { name: 'login', replace: true };

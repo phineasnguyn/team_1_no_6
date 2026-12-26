@@ -4,6 +4,7 @@ export const state = reactive({
   csrf: '',
   message: '',
   count: 0,
+  verifyingSession: false,
   changingSession: false,
   checkingShop: false,
 });

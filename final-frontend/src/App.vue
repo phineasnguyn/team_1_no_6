@@ -18,7 +18,7 @@ async function logout() {
 }
 </script>
 <template>
-  <div class="shell">
+  <div v-show="!state.verifyingSession" class="shell">
     <SiteHeader @logout="logout" />
     <main :class="{ 'admin-space': $route.meta.role === 'admin' }">
       <RouterView

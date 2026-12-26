@@ -1,7 +1,15 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { state } from '../services/api';
 defineProps({ src: String, alt: String });
 const modal = ref(null);
+// The dialog is teleported outside the shell hidden during a session check.
+watch(
+  () => state.verifyingSession,
+  (checking) => {
+    if (checking && modal.value?.open) modal.value.close();
+  },
+);
 </script>
 <template>
   <button type="button" class="photo" :aria-label="'Xem ảnh ' + alt" @click="modal.showModal()">
