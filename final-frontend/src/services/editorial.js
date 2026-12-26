@@ -1,18 +1,65 @@
-// Uploaded files require explicit selection on a private development server.
-// Match the exact filename, never a product ID that may later carry a different photo.
+// Match the approved filenames, never an ID whose photo can change.
+// Development config accepts avatar or avatar:landscape:focusY (0–100%).
+const AVATAR_PATTERN = /^[0-9a-f]{32}\.(?:jpg|jpeg|png)$/;
+const LANDSCAPE_PATTERN = /^[0-9a-f]{32}\.jpg$/;
+const FOCUS_Y_PATTERN = /^(?:100|[1-9]?\d)$/;
+const FALLBACK_AVATARS = ['13.jpg', '0.jpg'];
+const MAX_EDITORIAL_ITEMS = 3;
+
+function parseApprovedEntry(rawEntry) {
+  const entry = rawEntry.trim();
+  if (!entry) return null;
+
+  if (!entry.includes(':')) {
+    return AVATAR_PATTERN.test(entry) ? { avatar: entry } : null;
+  }
+
+  const parts = entry.split(':');
+  if (parts.length !== 3) return null;
+
+  const [avatar, landscape, focusYText] = parts;
+  if (
+    !AVATAR_PATTERN.test(avatar) ||
+    !LANDSCAPE_PATTERN.test(landscape) ||
+    !FOCUS_Y_PATTERN.test(focusYText)
+  ) {
+    return null;
+  }
+
+  return {
+    avatar,
+    landscape,
+    focusY: Number(focusYText),
+  };
+}
+
+function parseApprovedList(approved) {
+  if (typeof approved !== 'string' || !approved) return [];
+
+  const selected = [];
+  const seenAvatars = new Set();
+
+  for (const rawEntry of approved.split(',')) {
+    const parsed = parseApprovedEntry(rawEntry);
+    if (!parsed || seenAvatars.has(parsed.avatar)) continue;
+
+    seenAvatars.add(parsed.avatar);
+    selected.push(parsed);
+    if (selected.length === MAX_EDITORIAL_ITEMS) break;
+  }
+
+  return selected;
+}
+
 export function editorialItems(items, approved = '') {
-  const names = [
-    ...new Set(
-      approved
-        .split(',')
-        .map((name) => name.trim())
-        .filter((name) => /^[a-f0-9]{32}\.(?:jpe?g|png)$/.test(name)),
-    ),
-  ].slice(0, 3);
-  const select = (avatars) =>
-    avatars
-      .map((avatar) => items.find((item) => item.avatar === avatar && item.quantity > 0))
+  const select = (entries) =>
+    entries
+      .map(({ avatar, landscape, focusY }) => {
+        const item = items.find((p) => p.avatar === avatar && p.quantity > 0);
+        // Only the local allowlist can supply landscape fields.
+        return item && { ...item, landscape, focusY };
+      })
       .filter(Boolean);
-  const campaign = select(names);
-  return campaign.length ? campaign : select(['13.jpg', '0.jpg']);
+  const campaign = select(parseApprovedList(approved));
+  return campaign.length ? campaign : select(FALLBACK_AVATARS.map((avatar) => ({ avatar })));
 }
