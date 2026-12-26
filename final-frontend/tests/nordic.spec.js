@@ -1,3 +1,4 @@
+import { previewTargets } from '../../tests/editorial-preview.mjs';
 import { env } from 'node:process';
 import { test, expect } from '@playwright/test';
 
@@ -10,16 +11,17 @@ for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const fits = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const listing = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/shop/products.php');
     await page.goto('/#/');
+    const { data } = await (await listing).json();
     const first = page.locator('.feature').first();
     await expect(first).toBeVisible();
     await fits();
     const product = await first.locator('img').getAttribute('alt');
     const image = first.locator('img');
     const portrait = await image.getAttribute('src');
-    const wide = approved.find(([file]) => portrait === '/api/web/avatar/' + file)?.[1];
-    const landscape = wide
-      ? '/api/web/collection/' + wide
+    const landscape = env.VITE_LOCAL_EDITORIAL
+      ? previewTargets(approved, data.items).find((t) => t.portrait === portrait)?.landscape
       : await first.locator('source').evaluateAll((sources) => sources[0]?.srcset);
     const expected = landscape && width >= 740 ? landscape : portrait;
     await expect.poll(() => currentImage(image)).toBe(expected);
@@ -49,26 +51,109 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(first).toBeVisible();
   });
 }
-// Run with the same local allowlist as the preview. CI uses the stock collection.
-if (approved[0][1]) {
-  test('Nordic · lỗi riêng từng nguồn ảnh ở hai phía mốc 740px', async ({ page }) => {
-    const [avatar, wide] = approved[0];
-    const portrait = '/api/web/avatar/' + avatar;
-    const landscape = '/api/web/collection/' + wide;
-    const image = page.locator('.feature img').first();
-    const narrow = { width: 739, height: 900 };
-    const desktop = { width: 740, height: 900 };
-    await page.setViewportSize(narrow);
-    await page.route('**' + portrait, (r) => r.abort());
-    await page.goto('/#/');
-    await expect.poll(() => image.evaluate((el) => el.complete && el.naturalWidth === 0)).toBe(true);
-    await page.setViewportSize(desktop);
-    await expect.poll(() => currentImage(image)).toBe(landscape);
-    await page.unroute('**' + portrait);
-    await page.route('**' + landscape, (r) => r.abort());
-    await page.reload();
-    await expect.poll(() => currentImage(image)).toBe(portrait);
-  });
+test('Nordic · danh sách duyệt độc lập với DOM, giữ giới hạn trước khi lọc tồn', () => {
+  const names = ['a', 'b', 'c', 'd'].map((ch) => ch.repeat(32) + '.jpg');
+  const [a, b, c, d] = names;
+  const wide = 'e'.repeat(32) + '.jpg';
+  const config = [[a, wide, '0'], [b], [b, wide, '52'], [c, wide, '100'], [d, wide, '50']];
+  const products = names.map((avatar) => ({ avatar, quantity: 1 }));
+  expect(previewTargets(config, products).map((t) => t.avatar)).toEqual([a, c]);
+  expect(
+    previewTargets(
+      [
+        [a, b, '101'],
+        [a, wide, '0'],
+      ],
+      products,
+    )[0].wide,
+  ).toBe(wide);
+  products[0].quantity = 0;
+  expect(previewTargets(config, [...products, { avatar: a, quantity: 1 }])[0].avatar).toBe(a);
+  expect(previewTargets(config, products).map((t) => t.avatar)).toEqual([c]);
+  products[2].avatar = '12.jpg';
+  expect(previewTargets(config, products)).toEqual([]);
+  expect(
+    previewTargets(
+      [
+        [b, '../' + wide, '1'],
+        [d, wide, '101'],
+      ],
+      products,
+    ),
+  ).toEqual([]);
+});
+
+// Use the same local allowlist as Vite. Derive eligible targets from the catalog,
+// independently of the <source> nodes removed by the fallback handler.
+if (approved.some(([, wide]) => wide)) {
+  for (const scenario of ['bình thường', 'hết hàng', 'đổi ảnh']) {
+    test('Nordic · lỗi từng nguồn ở 739/740px · ' + scenario, async ({ page }) => {
+      const url = '/api/shop/products.php';
+      const response = await page.request.get(url);
+      expect(response.ok()).toBe(true);
+      const catalog = await response.json();
+      const items = catalog.data.items;
+      const original = previewTargets(approved, items)[0];
+      if (original && scenario !== 'bình thường') {
+        const item = items.find((p) => p.avatar === original.avatar && p.quantity > 0);
+        if (scenario === 'hết hàng') {
+          item.quantity = 0;
+          for (const size of item.sizes) size.quantity = 0;
+        } else {
+          // Public fixture, never a different user's uploaded portrait.
+          item.avatar = '12.jpg';
+        }
+      }
+      const targets = previewTargets(approved, items);
+      await page.route('**' + url + '*', (route) => route.fulfill({ json: catalog }));
+      await page.setViewportSize({ width: 739, height: 900 });
+      const first = targets[0];
+      let portraitFailures = 0;
+      if (first)
+        await page.route('**' + first.portrait, (r) => {
+          portraitFailures++;
+          return r.abort();
+        });
+      await page.goto('/#/');
+      await expect(page.locator('.grid article')).toHaveCount(items.length);
+      await expect
+        .poll(() =>
+          page
+            .locator('.feature source')
+            .evaluateAll((els) => els.map((el) => el.getAttribute('srcset'))),
+        )
+        .toEqual(targets.map((t) => t.landscape));
+      if (original && !targets.some((t) => t.avatar === original.avatar)) {
+        await expect(page.locator('.feature img[src="' + original.portrait + '"]')).toHaveCount(0);
+      }
+      if (!first) return;
+      const banner = page
+        .locator('.feature')
+        .filter({ has: page.locator('img[src="' + first.portrait + '"]') });
+      const image = banner.locator('img');
+      await expect(image).toHaveCount(1);
+      await banner.scrollIntoViewIfNeeded();
+      await expect.poll(() => portraitFailures).toBeGreaterThan(0);
+      await expect.poll(() => image.evaluate((el) => el.complete && el.naturalWidth === 0)).toBe(true);
+      await page.setViewportSize({ width: 740, height: 900 });
+      await expect.poll(() => currentImage(image)).toBe(first.landscape);
+      await page.unroute('**' + first.portrait);
+      let wideFailures = 0;
+      await page.route('**' + first.landscape, (r) => {
+        wideFailures++;
+        return r.abort();
+      });
+      await page.reload();
+      await banner.scrollIntoViewIfNeeded();
+      await expect.poll(() => wideFailures).toBeGreaterThan(0);
+      await expect.poll(() => currentImage(image)).toBe(first.portrait);
+      await banner.click();
+      await expect(page.locator('dialog.piece[open] img').first()).toHaveAttribute(
+        'src',
+        first.portrait,
+      );
+    });
+  }
 }
 
 for (const success of [true, false]) {
