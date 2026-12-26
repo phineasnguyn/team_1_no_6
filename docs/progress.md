@@ -120,3 +120,6 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [T2-A01-6](plans/completed/T2-A01-6.md) · PASS quick
 - 26/12/2026 · [T4-A12-4](plans/completed/T4-A12-4.md) · PASS quick
 - 26/12/2026 · [T5-A14-2](plans/completed/T5-A14-2.md) · PASS quick
+- 26/12/2026 · [T4-B04-2](plans/completed/T4-B04-2.md) · PASS full
+- OPS-040 · Đã sửa F01, F04, F05, F02 trên nhánh local. T5 full đạt 183/183 Playwright Chromium, 4 Vitest, 9 kiểm tra agent, 12 workflow và các nhóm API gồm quyền, đơn hàng, kho và Mailpit. WebKit đạt 29/29 ca mới. Firefox đạt hai nhóm 7 và 22, khi chạy lặp có một timeout mở menu lúc Home đang tải. Theo dõi riêng bài thử đăng xuất.
+- Ngoài phạm vi B04, cần kiểm No07 khi đổi từ /admin/products/?id=1 sang /admin/products/?id=2. Chromium giữ tên sản phẩm 1 sau khi xác minh phiên, URL không có dấu gạch cuối chuyển đúng. Chỉ thử đọc, chưa thử lưu. F03 và F06 vẫn mở.

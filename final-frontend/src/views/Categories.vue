@@ -1,6 +1,7 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
 import { api, params, notify } from '../services/api';
+import { useRoute, useRouter } from 'vue-router';
 import Pager from '../components/Pager.vue';
 const path = 'admin/categories.php';
 const filters = reactive({ q: '', per_page: 10 });
@@ -33,21 +34,47 @@ async function load(page = 1, q = filters.q) {
 function search() {
   load(1, keyword.value);
 }
-import { useRoute, useRouter } from 'vue-router';
 const route = useRoute(),
   router = useRouter();
-onMounted(async () => {
-  await load();
-  if (route.query.id) {
-    try {
-      edit(await api(path + '?id=' + encodeURIComponent(route.query.id)));
-    } catch (e) {
-      notify(e.message);
-      router.replace(route.path);
-    }
-  }
+// RouterView is keyed by fullPath. Never let an earlier editor affect its replacement.
+const initialId = route.query.id;
+const initialFullPath = route.fullPath;
+const opening = ref(initialId !== undefined);
+const leaving = ref(false);
+const atRoute = () =>
+  route.fullPath === initialFullPath && window.location.hash.slice(1) === initialFullPath;
+function syncAddress() {
+  // Back may also cancel a navigation before the session guard has settled.
+  const returning = leaving.value && atRoute();
+  leaving.value = !atRoute();
+  if (returning && opening.value) openCategory();
+}
+onBeforeUnmount(() => {
+  latestRequest++;
+  window.removeEventListener('hashchange', syncAddress);
 });
+onMounted(() => {
+  window.addEventListener('hashchange', syncAddress);
+  if (opening.value) openCategory();
+  else load();
+});
+async function openCategory() {
+  const request = ++latestRequest;
+  const current = () => request === latestRequest && atRoute();
+  try {
+    if (typeof initialId !== 'string' || !initialId.trim()) throw Error('Mã danh mục không hợp lệ.');
+    const detail = await api(path + '?id=' + encodeURIComponent(initialId), undefined, current);
+    if (!current()) return;
+    edit(detail);
+    opening.value = false;
+  } catch (e) {
+    if (!current()) return;
+    notify(e.message);
+    await router.replace(route.path);
+  }
+}
 function edit(item) {
+  if (!atRoute()) return;
   draft.value = item ? { ...item } : { name: '', sort_order: '', visible_flag: 1 };
   errors.value = {};
   error.value = '';
@@ -59,7 +86,7 @@ function back() {
   if (!step.value && route.query.id) router.replace(route.path);
 }
 async function submit() {
-  if (busy.value) return;
+  if (!atRoute() || busy.value) return;
   busy.value = true;
   error.value = '';
   errors.value = {};
@@ -82,7 +109,12 @@ async function submit() {
   }
 }
 async function remove(item) {
-  if (busy.value || !window.confirm('Bạn có chắc chắn muốn xóa danh mục ' + item.name + '?')) return;
+  if (
+    !atRoute() ||
+    busy.value ||
+    !window.confirm('Bạn có chắc chắn muốn xóa danh mục ' + item.name + '?')
+  )
+    return;
   busy.value = true;
   try {
     await api(path, { action: 'delete', id: item.id });
@@ -101,7 +133,8 @@ async function remove(item) {
     <RouterLink to="/home">← Quản trị</RouterLink>
     <h1>Danh mục</h1>
     <p class="error" v-if="error" role="alert">{{ error }}</p>
-    <template v-if="!step">
+    <p v-if="opening || leaving" role="status">Đang tải danh mục…</p>
+    <template v-else-if="!step">
       <div class="heading">
         <form class="line" @submit.prevent="search">
           <input v-model="keyword" placeholder="Tên danh mục" aria-label="Tên danh mục" /><button>

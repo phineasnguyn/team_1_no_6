@@ -26,7 +26,7 @@ async function logout() {
         :key="
           ['/orders', '/profile'].includes($route.matched[0]?.path)
             ? $route.path + ':' + state.actor?.role + ':' + state.actor?.id
-            : ['/admin/categories', '/admin/products'].includes($route.path)
+            : $route.matched[0]?.path === '/admin/categories' || $route.path === '/admin/products'
               ? $route.fullPath
               : $route.path
         "
