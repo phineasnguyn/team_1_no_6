@@ -127,3 +127,5 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [T4-B05-2](plans/completed/T4-B05-2.md) · PASS quick
 - 26/12/2026 · [T4-B07-1](plans/completed/T4-B07-1.md) · PASS quick
 - 26/12/2026 · [T5-C18-3](plans/completed/T5-C18-3.md) · PASS quick
+- 26/12/2026 · [T4-B07-2](plans/completed/T4-B07-2.md) · PASS full
+- 26/12/2026 · [Hồi quy OPS-040](testing/OPS-040-retest.md) · Đã xử lý F03, No07, F06 và lỗi quay về No06/07. T5 full 214/214 Chromium. Firefox và WebKit mỗi bên 51/51 ca chọn lọc. 63 nhóm đạt trọn vẹn, 12b và 14a còn D01, EM2 và QA3 chưa chạy. Chỉ local.

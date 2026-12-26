@@ -178,7 +178,8 @@ async function submit() {
       confirmed = null;
     }
     step.value++;
-    if (step.value === 3) await load();
+    // Editing leaves this route. Only creation needs a refresh in the same view.
+    if (step.value === 3 && initialId === undefined) void load();
   } catch (e) {
     errors.value = e.errors || {};
     if (

@@ -197,3 +197,45 @@ test('No07 · không mở nháp thêm trước khi thoát màn sửa', async ({ 
   await expect(name(page)).toHaveValue('');
   expect(premature).toBe(false);
 });
+
+for (const editing of [false, true]) {
+  test(
+    (editing ? 'No07' : 'No06') + ' · một lần bấm về danh sách khi tải chậm sau lưu',
+    async ({ page }) => {
+      await page.goto(editing ? list + '?id=1' : list);
+      if (!editing) {
+        await button(page, '+ Thêm sản phẩm').click();
+        await name(page).fill('QA quay lại ' + Date.now());
+        await page.locator('fieldset select').selectOption({ index: 1 });
+        await page.getByLabel('Mô tả').fill('QA');
+        await page.getByLabel('Số lượng').fill('3');
+        await page.getByLabel('Giá bán').fill('123000');
+        await page.locator('input[type=file]').setInputFiles('../final-api/web/collection/14.jpg');
+      }
+      await button(page, 'Xác nhận').click();
+      const save = button(page, 'Lưu sản phẩm');
+      await expect(save).toBeVisible();
+      const paused = Promise.withResolvers();
+      let writes = 0;
+      await page.route('**/api/admin/products.php*', async (route) => {
+        if (route.request().method() === 'POST') {
+          writes++;
+          return route.fulfill({ json: { success: true, data: null } });
+        }
+        await paused.promise;
+        await route.continue();
+      });
+      try {
+        await save.click();
+        const back = button(page, 'Về danh sách');
+        await back.click();
+        await expect(back).toBeHidden({ timeout: 3000 });
+        await expect(page).toHaveURL(/products$/);
+      } finally {
+        paused.resolve();
+      }
+      await expect(page.locator('tbody tr').first()).toBeVisible();
+      expect(writes).toBe(1);
+    },
+  );
+}
