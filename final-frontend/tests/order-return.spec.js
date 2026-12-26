@@ -75,6 +75,13 @@ for (const conflict of [false, true]) {
       await button(p, 'Hủy đơn').click();
       await p.locator('dialog select').selectOption({ label: 'Khác' });
       await p.locator('dialog textarea').fill('đ'.repeat(256));
+      await expect(p.locator('dialog textarea')).toHaveValue('đ'.repeat(256));
+      await button(p, 'Xác nhận hủy').click();
+      await expect(p.locator('dialog [role=alert]')).toHaveText(
+        'Lý do hủy không được vượt quá 255 ký tự.',
+      );
+      expect(writes).toHaveLength(0);
+      await p.locator('dialog textarea').fill('đ'.repeat(255));
       await expect(p.locator('dialog textarea')).toHaveValue('đ'.repeat(255));
       await button(p, 'Xác nhận hủy').click();
       await expect(p).toHaveURL(/#\/orders$/);

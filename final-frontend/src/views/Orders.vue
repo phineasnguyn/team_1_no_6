@@ -129,6 +129,18 @@ async function open(action, fromList = false) {
   await nextTick();
   if (current(request) && confirmation.value) dialog.value.showModal();
 }
+// Match PHP cancellationReason and mb_strlen. HTML maxlength counts UTF-16 code units.
+const blank = (char) => char === '\0' || /[\s\u0085\u200b]/u.test(char);
+function cleanReason(text) {
+  let first = 0,
+    end = text.length;
+  while (first < end && blank(text[first])) first++;
+  while (end > first && blank(text[end - 1])) end--;
+  return text.slice(first, end);
+}
+function reasonLengthError(text) {
+  return Array.from(cleanReason(text)).length > 255 ? 'Lý do hủy không được vượt quá 255 ký tự.' : '';
+}
 async function change() {
   if (busy.value || loading.value || !dialog.value?.open || !confirmation.value) return;
   const { id, status, action, request, fromList } = confirmation.value;
@@ -143,8 +155,9 @@ async function change() {
   }
   const customReason = action === 'cancel' && (admin || reason.value === 'Khác');
   if (customReason) {
-    // JavaScript whitespace includes BOM but excludes NEL and zero-width space.
-    note.value = note.value.replace(/^[\s\u0085\u200b]+|[\s\u0085\u200b]+$/gu, '');
+    note.value = cleanReason(note.value);
+    reasonError.value = reasonLengthError(note.value);
+    if (reasonError.value) return;
     if (!note.value) {
       reasonError.value = 'Vui lòng nhập lý do hủy.';
       return;
@@ -157,9 +170,9 @@ async function change() {
       id,
       status,
       action,
-      note: note.value,
+      note: admin ? note.value : '',
       cancel_reason: admin ? note.value : reason.value,
-      reason_detail: note.value,
+      reason_detail: !admin && customReason ? note.value : '',
     });
     if (!current(request)) return;
     notify(result.mail_sent ? 'Đã cập nhật đơn và gửi email.' : 'Đã cập nhật đơn. Chưa gửi được email.');
@@ -340,7 +353,12 @@ async function change() {
             {{ order.order_code }}
           </h2>
           <label v-if="!admin"
-            >Lý do hủy<select required v-model="reason" :disabled="busy" @change="reasonError = ''">
+            >Lý do hủy<select
+              required
+              v-model="reason"
+              :disabled="busy"
+              @change="reasonError = $event.target.value === 'Khác' ? reasonLengthError(note) : ''"
+            >
               <option disabled value="">Chọn lý do</option>
               <option v-for="r in reasons" :key="r">{{ r }}</option>
             </select></label
@@ -350,11 +368,14 @@ async function change() {
             }}<textarea
               v-model.trim="note"
               :disabled="busy"
-              maxlength="255"
+              :maxlength="confirmation.action === 'cancel' ? undefined : 255"
               :required="confirmation.action === 'cancel'"
               :aria-invalid="!!reasonError"
               :aria-describedby="reasonError ? 'reason-error' : undefined"
-              @input="reasonError = ''"
+              @input="
+                reasonError =
+                  confirmation.action === 'cancel' ? reasonLengthError($event.target.value) : ''
+              "
               @invalid="reasonError = 'Vui lòng nhập lý do hủy.'"
             ></textarea>
           </label>
