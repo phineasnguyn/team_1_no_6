@@ -347,3 +347,93 @@
     );
   }
 }
+/* One navigation for the campaign, catalog and bag. Preview tools follow the shop. */
+#app:has(.appendix) {
+  display: flex;
+  flex-direction: column;
+}
+.previewbar.appendix {
+  position: static;
+  order: 1;
+}
+.campaign.interior {
+  background: var(--paper);
+  color: var(--navy);
+}
+.campaign-nav.solid {
+  position: relative;
+  background: none;
+  border-bottom: 1px solid var(--line);
+  color: var(--navy);
+}
+.campaign-nav.solid .brand,
+.campaign-nav.solid .bag {
+  color: inherit;
+  text-shadow: none;
+}
+.campaign-nav.solid .campaign-search {
+  box-shadow: inset 0 0 0 1px var(--line);
+  border: 0;
+  gap: 8px;
+}
+.campaign-nav.solid .campaign-search:focus-within,
+.campaign.interior :focus-visible {
+  outline-color: var(--navy);
+}
+.campaign-nav .campaign-menu {
+  right: 0;
+  top: calc(100% + 4px);
+  color: white;
+  gap: 4px;
+}
+.campaign-nav .campaign-menu button {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.campaign-nav .campaign-actions {
+  position: relative;
+}
+.campaign-nav .campaign-actions .bag b {
+  background: none;
+  color: inherit;
+  width: auto;
+}
+.campaign-nav.solid .campaign-actions > button {
+  background: var(--mist);
+  border-color: var(--line);
+}
+.campaign-menu :focus-visible {
+  outline-color: white;
+}
+.shophead .title {
+  font-size: clamp(30px, 3.5vw, 54px);
+  color: var(--navy);
+}
+.product h2,
+.piece-info h2,
+.cartline h2 {
+  font-family: var(--sans);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.product h2 {
+  font-size: clamp(18px, 1.4vw, 24px);
+}
+.piece-info h2 {
+  font-size: clamp(24px, 2.2vw, 38px);
+}
+.btn {
+  border-radius: 999px;
+}
+.campaign-search input {
+  min-height: 44px;
+}
+.campaign-nav .campaign-menu {
+  max-width: calc(100vw - 40px);
+}
+.campaign-nav .campaign-menu :focus-visible {
+  outline-color: white;
+}

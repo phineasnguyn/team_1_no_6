@@ -99,30 +99,33 @@ const Campaign = {
   setup() {
     return Vue.inject("store");
   },
-  template: `<section class="campaign">
-  <header class="campaign-nav" @keydown.esc="menu=false">
-    <a class="brand" href="#shop"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#snow"></use></svg><span>The Winter Prince</span></a>
+  template: `<section class="campaign" :class="{interior:screen!=='lookbook'}">
+  <header class="campaign-nav" :class="{solid: screen!=='lookbook'}" @keydown.esc="menu=false">
+    <a class="brand" href="#lookbook"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#snow"></use></svg><span>The Winter Prince</span></a>
     <div class="campaign-links">
       <button type="button" @click="openShop(0)">Tất cả</button>
       <button type="button" @click="openShop(1)">Áo khoác</button>
       <button type="button" @click="openShop(2)">Đồ len</button>
     </div>
-    <form class="campaign-search" @submit.prevent="searchShop">
-      <input type="search" aria-label="Tìm sản phẩm" v-model="term" placeholder="Bạn đang tìm sản phẩm gì?">
+    <form class="campaign-search" :class="{searchbox: screen==='shop'}" @submit.prevent="screen==='shop' ? go('shop') : searchShop()">
+      <input v-if="screen==='shop'" type="search" aria-label="Tìm sản phẩm" v-model="filters.q" placeholder="Bạn đang tìm sản phẩm gì?"><input v-else type="search" aria-label="Tìm sản phẩm" v-model="term" placeholder="Bạn đang tìm sản phẩm gì?">
       <button type="submit" aria-label="Tìm kiếm"><ic name="search"></ic></button>
     </form>
-    <div class="campaign-actions">
-      <a href="#cart" aria-label="Giỏ hàng"><ic name="shopping-bag"></ic><span v-if="member">{{cartCount}}</span></a>
-      <button type="button" @click="menu=!menu" :aria-expanded="menu ? 'true' : 'false'" aria-label="Menu"><ic name="list-filter"></ic></button>
+    <div class="campaign-actions utility" :class="{profile:member}">
+      <a v-if="member" class="bag" href="#cart" @click.prevent="go('cart')" aria-label="Giỏ hàng"><ic name="shopping-bag"></ic><b>{{cartCount}}</b></a>
+      <button v-if="!member" type="button" class="enter" @click="member=true;menu=false;tell('Đã vào tài khoản mẫu của An')" aria-label="Đăng nhập"><ic name="user-round"></ic></button>
+      <button type="button" @click="menu=!menu" :aria-expanded="menu" aria-label="Menu"><ic name="list-filter"></ic></button>
+      <nav class="campaign-menu popover" v-if="menu" @click="menu=false">
+        <strong v-if="member">Xin chào An</strong>
+        <a href="#lookbook">Trang chủ</a>
+        <a href="#shop">Cửa hàng</a>
+        <a v-if="member" href="#cart">Giỏ hàng</a>
+        <button v-if="member" @click="member=false;go('shop')">Đăng xuất</button>
+        <button v-else @click="tell('Đăng ký có trong ứng dụng T5')">Đăng ký</button>
+      </nav>
     </div>
-    <nav class="campaign-menu" v-if="menu">
-      <a href="#shop">Cửa hàng</a>
-      <a href="#cart">Giỏ hàng</a>
-      <a href="#orders">Đơn hàng</a>
-      <a href="#system">Thiết kế</a>
-    </nav>
   </header>
-  <button type="button" class="feature" v-for="p in looks" :key="p.id" :data-piece="p.id" @click="menu=false;showProduct(p)">
+  <template v-if="screen==='lookbook'"><button type="button" class="feature" v-for="p in looks" :key="p.id" :data-piece="p.id" @click="menu=false;showProduct(p)">
     <img :src="p.img" :alt="p.name">
     <span class="feature-copy">
       <span class="kicker">Bộ sưu tập mùa đông</span>
@@ -131,6 +134,6 @@ const Campaign = {
       <span class="feature-price">{{money(p.price_vnd)}}</span>
       <span class="discover">Xem sản phẩm <ic name="arrow-up-right"></ic></span>
     </span>
-  </button>
+  </button></template>
 </section>`,
 };

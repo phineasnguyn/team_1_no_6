@@ -212,9 +212,19 @@ async function submit() {
 </script>
 <template>
   <p v-if="checking" role="status">Đang kiểm tra phiên…</p>
-  <section v-else class="wrap">
-    <RouterLink to="/">← Tiếp tục mua hàng</RouterLink>
+  <section v-else class="wrap checkout-flow">
+    <RouterLink to="/?page=1">← Tiếp tục mua hàng</RouterLink>
     <h1>{{ ['Giỏ hàng', 'Thông tin nhận hàng', 'Xác nhận đơn hàng', 'Đặt hàng thành công'][step] }}</h1>
+    <ol class="steps" aria-label="Các bước đặt hàng">
+      <li
+        v-for="(label, i) of ['Giỏ hàng', 'Giao nhận', 'Xác nhận', 'Hoàn tất']"
+        :key="label"
+        :aria-current="step === i ? 'step' : undefined"
+      >
+        <span>0{{ i + 1 }}</span
+        >{{ label }}
+      </li>
+    </ol>
     <p v-if="err" class="error" role="alert">{{ err }}</p>
     <div v-if="step === 3" class="stack panel">
       <h2>{{ order.order_code }}</h2>
@@ -248,8 +258,8 @@ async function submit() {
                 {{ p.name }}
                 <p v-if="stockWarning(p)" class="error">{{ stockWarning(p) }}</p>
               </td>
-              <td>{{ price(p.price) }}</td>
-              <td>
+              <td data-label="Đơn giá">{{ price(p.price) }}</td>
+              <td data-label="Số lượng">
                 <div class="line">
                   <button
                     v-if="!step"
@@ -291,7 +301,7 @@ async function submit() {
                   {{ rowError.message }}
                 </p>
               </td>
-              <td>{{ price(p.price * p.quantity) }}</td>
+              <td data-label="Thành tiền">{{ price(p.price * p.quantity) }}</td>
               <td>
                 <button v-if="!step" class="plain" :disabled="busy" @click="update(p, 0)">Xóa</button>
               </td>
