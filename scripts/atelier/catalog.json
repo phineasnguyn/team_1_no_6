@@ -1,0 +1,229 @@
+[
+  {
+    "id": 1,
+    "name": "Mũ lưỡi trai Pine",
+    "category_id": 5,
+    "total": 1,
+    "price_vnd": 249000,
+    "sizes": null,
+    "test_range_c": null,
+    "photo": 19
+  },
+  {
+    "id": 2,
+    "name": "Balo City Navy",
+    "category_id": 4,
+    "total": 9,
+    "price_vnd": 790000,
+    "sizes": null,
+    "test_range_c": null,
+    "photo": 22
+  },
+  {
+    "id": 3,
+    "name": "Denim Deep Blue",
+    "category_id": 3,
+    "total": 19,
+    "price_vnd": 680000,
+    "sizes": {
+      "28": 3,
+      "29": 4,
+      "30": 5,
+      "31": 4,
+      "32": 3
+    },
+    "test_range_c": null,
+    "photo": 7
+  },
+  {
+    "id": 4,
+    "name": "Đồng hồ Snow",
+    "category_id": 5,
+    "total": 0,
+    "price_vnd": 850000,
+    "sizes": null,
+    "test_range_c": null,
+    "photo": 18
+  },
+  {
+    "id": 5,
+    "name": "Quần linen Sky",
+    "category_id": 3,
+    "total": 14,
+    "price_vnd": 450000,
+    "sizes": {
+      "S": 3,
+      "M": 4,
+      "L": 4,
+      "XL": 3
+    },
+    "test_range_c": null,
+    "photo": 25
+  },
+  {
+    "id": 6,
+    "name": "Bộ len Weekend",
+    "category_id": 2,
+    "total": 9,
+    "price_vnd": 1200000,
+    "sizes": {
+      "S": 2,
+      "M": 4,
+      "L": 2,
+      "XL": 1
+    },
+    "test_range_c": null,
+    "photo": 26
+  },
+  {
+    "id": 7,
+    "name": "Kính tròn Retro",
+    "category_id": 5,
+    "total": 5,
+    "price_vnd": 440000,
+    "sizes": null,
+    "test_range_c": null,
+    "photo": 20
+  },
+  {
+    "id": 8,
+    "name": "Trench Milano",
+    "category_id": 1,
+    "total": 7,
+    "price_vnd": 1680000,
+    "sizes": {
+      "S": 1,
+      "M": 3,
+      "L": 2,
+      "XL": 1
+    },
+    "test_range_c": [10, 18],
+    "photo": 0
+  },
+  {
+    "id": 9,
+    "name": "Túi đeo chéo Nuit",
+    "category_id": 4,
+    "total": 16,
+    "price_vnd": 890000,
+    "sizes": null,
+    "test_range_c": null,
+    "photo": 17
+  },
+  {
+    "id": 10,
+    "name": "Áo thun Original",
+    "category_id": 6,
+    "total": 0,
+    "price_vnd": 299000,
+    "sizes": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "test_range_c": [18, 26],
+    "photo": 9
+  },
+  {
+    "id": 11,
+    "name": "Trench dáng dài Siena",
+    "category_id": 1,
+    "total": 14,
+    "price_vnd": 1450000,
+    "sizes": {
+      "S": 2,
+      "M": 5,
+      "L": 5,
+      "XL": 2
+    },
+    "test_range_c": [8, 16],
+    "photo": 13
+  },
+  {
+    "id": 12,
+    "name": "Áo thun Rock",
+    "category_id": 6,
+    "total": 7,
+    "price_vnd": 399000,
+    "sizes": {
+      "S": 1,
+      "M": 3,
+      "L": 2,
+      "XL": 1
+    },
+    "test_range_c": null,
+    "photo": 16
+  },
+  {
+    "id": 13,
+    "name": "Sneaker Caramel",
+    "category_id": 7,
+    "total": 8,
+    "price_vnd": 990000,
+    "sizes": {
+      "39": 1,
+      "40": 2,
+      "41": 2,
+      "42": 2,
+      "43": 1
+    },
+    "test_range_c": null,
+    "photo": 21
+  },
+  {
+    "id": 14,
+    "name": "Áo thun Essential",
+    "category_id": 6,
+    "total": 20,
+    "price_vnd": 390000,
+    "sizes": {
+      "S": 4,
+      "M": 8,
+      "L": 6,
+      "XL": 2
+    },
+    "test_range_c": [18, 26],
+    "photo": 24
+  },
+  {
+    "id": 15,
+    "name": "Áo len Ivory",
+    "category_id": 2,
+    "total": 5,
+    "price_vnd": 690000,
+    "sizes": {
+      "S": 0,
+      "M": 2,
+      "L": 2,
+      "XL": 1
+    },
+    "test_range_c": [10, 18],
+    "photo": 12
+  },
+  {
+    "id": 16,
+    "name": "Biker da Midnight",
+    "category_id": 1,
+    "total": 8,
+    "price_vnd": 1590000,
+    "sizes": {
+      "S": 2,
+      "M": 3,
+      "L": 2,
+      "XL": 1
+    },
+    "test_range_c": [9, 18],
+    "photo": 5
+  },
+  {
+    "id": 17,
+    "name": "Áo khoác mẫu nội bộ",
+    "category_id": 8,
+    "total": 7,
+    "price_vnd": 790000,
+    "sizes": null,
+    "test_range_c": [10, 18],
+    "photo": 14
+  }
+]

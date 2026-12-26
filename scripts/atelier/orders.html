@@ -1,0 +1,156 @@
+<section class="wrap admin" v-if="screen === 'orders'">
+  <div class="brandrow storebar row between">
+    <div class="brand">
+      <svg><use href="#snow" /></svg>The Winter Prince
+    </div>
+    <span class="tag">Quản trị mẫu</span>
+  </div>
+  <div class="sectionhead">
+    <h1 class="title">Quản lý <em>đơn hàng</em></h1>
+    <span class="minor">Đơn cũ nhất hiển thị trước</span>
+  </div>
+  <div class="orderfilters">
+    <div class="searchrow">
+      <label class="field"
+        >Từ khóa<input
+          type="search"
+          v-model="query.q"
+          placeholder="Mã, tên, email, người nhận, SĐT"
+      /></label>
+      <label class="field">Ngày đặt từ<input type="date" v-model="query.from" /></label>
+      <label class="field">Ngày đặt đến<input type="date" v-model="query.to" /></label>
+      <button class="btn alt" @click="clearOrders">Đặt lại</button>
+    </div>
+    <div class="statuses">
+      <label v-for="(title, key) in statuses"
+        ><input type="checkbox" :value="Number(key)" v-model="query.states" />{{ title }}</label
+      >
+      <button class="link" @click="query.states = []">Tất cả trạng thái</button>
+    </div>
+  </div>
+  <div class="error" role="alert" v-if="orderError">{{ orderError }}</div>
+  <template v-else>
+    <div class="orderstats row between" aria-live="polite">
+      <h2>{{ matched.length }} đơn hàng</h2>
+      <div>
+        <span class="minor">Tổng tiền · đã loại đơn hủy</span><b class="amount">{{ money(revenue) }}</b>
+      </div>
+    </div>
+    <div v-if="!matched.length" class="blank">
+      <h2>Không tìm thấy đơn hàng.</h2>
+      <button class="btn" @click="clearOrders">Đặt lại bộ lọc</button>
+    </div>
+    <template v-else>
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Mã đơn / Ngày đặt</th>
+            <th>Khách hàng</th>
+            <th>Người nhận</th>
+            <th><abbr title="Số lượng sản phẩm">SL</abbr></th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th><span class="visually-hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(o, i) in rows" :key="o.code">
+            <td>{{ pad((orderPage - 1) * query.limit + i + 1) }}</td>
+            <td>
+              <a
+                href="#orders"
+                @click.prevent="
+                  detail = o;
+                  openDialog('detail');
+                "
+                >{{ o.code }}</a
+              ><span>{{ o.date }}</span>
+            </td>
+            <td data-label="Khách hàng">
+              {{ o.name }}<span>{{ o.email }}</span>
+            </td>
+            <td data-label="Người nhận">
+              {{ o.receiver }}<span>{{ o.phone }}</span>
+            </td>
+            <td data-label="Số lượng">{{ o.count }}</td>
+            <td data-label="Tổng tiền" class="amount">{{ money(o.total) }}</td>
+            <td>
+              <span
+                class="badge"
+                :class="{
+                  wait: o.status === 1,
+                  good: o.status === 3,
+                  bad: o.status === 9,
+                  moving: o.status === 2,
+                }"
+                >{{ statuses[o.status] }}</span
+              >
+            </td>
+            <td>
+              <button
+                class="bare"
+                @click="
+                  detail = o;
+                  openDialog('detail');
+                "
+                :aria-label="'Chi tiết ' + o.code"
+              >
+                Chi tiết <ic name="arrow-up-right" width="16" />
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pager row between">
+        <label
+          >Hiển thị
+          <select class="sort" v-model.number="query.limit">
+            <option>10</option>
+            <option>20</option>
+          </select>
+          / trang</label
+        >
+        <div class="row">
+          <button
+            class="iconbtn"
+            :disabled="orderPage <= 1"
+            aria-label="Trang trước"
+            @click="
+              orderPage--;
+              go('orders');
+            "
+          >
+            <ic name="chevron-left" /></button
+          >{{ orderPage }} / {{ orderPages
+          }}<button
+            class="iconbtn"
+            :disabled="orderPage >= orderPages"
+            aria-label="Trang sau"
+            @click="
+              orderPage++;
+              go('orders');
+            "
+          >
+            <ic name="chevron-right" />
+          </button>
+        </div>
+      </div> </template
+  ></template>
+  <dialog id="detail" aria-labelledby="detail-title" @click.self="$event.target.close()">
+    <form method="dialog" v-if="detail">
+      <div class="row between">
+        <h2 id="detail-title">{{ detail.code }}</h2>
+        <button class="iconbtn" aria-label="Đóng"><ic name="x" /></button>
+      </div>
+      <p>{{ detail.date }} · {{ statuses[detail.status] }}</p>
+      <p>Khách hàng · {{ detail.name }}<br />{{ detail.email }}</p>
+      <p>Người nhận · {{ detail.receiver }}<br />{{ detail.phone }}</p>
+      <hr />
+      <p>{{ detail.product }} {{ detail.size }} × {{ detail.count }}</p>
+      <b>Tổng tiền {{ money(detail.total) }}</b>
+      <p class="minor">Xem nhanh dữ liệu mẫu. Xử lý đơn thuộc màn hình No09.</p>
+      <button class="btn alt">Đóng</button>
+    </form>
+  </dialog>
+</section>

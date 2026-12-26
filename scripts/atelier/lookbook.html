@@ -1,0 +1,89 @@
+<campaign-home v-if="screen==='lookbook'"></campaign-home>
+<dialog id="piece" @close="!$event.target.open && (featured = null)" aria-labelledby="piece-title" @click.self="$event.target.close()">
+  <div v-if="featured" class="piece-grid">
+    <button
+      autofocus
+      class="iconbtn closepiece"
+      aria-label="Đóng chi tiết"
+      @click="$event.currentTarget.closest('dialog').close()"
+    >
+      <ic name="x" />
+    </button>
+    <button class="piece-photo" aria-label="Phóng to trang phục" @click="zoom(featured)">
+      <img :src="featured.img" :alt="featured.name" :class="'photo-' + featured.id" /><span class="lens"
+        ><ic name="zoom-in"
+      /></span>
+    </button>
+    <div class="piece-info">
+      <span class="eyebrow"
+        >The Winter Prince &nbsp; / &nbsp; {{ categories[featured.category_id - 1] }}</span
+      >
+      <h2 id="piece-title">{{ featured.name }}</h2>
+      <b class="amount">{{ money(featured.price_vnd) }}</b>
+      <p class="minor">{{ featured.description }}</p>
+      <div class="row between">
+        <b>{{ featured.sizes ? "Chọn cỡ" : "Một cỡ" }}</b
+        ><span class="minor" aria-live="polite">{{
+          !featured.total
+            ? "Hết hàng"
+            : chosen[featured.id]
+              ? "Cỡ " + chosen[featured.id] + " · Còn " + stock(featured)
+              : "Còn " + featured.total
+        }}</span>
+      </div>
+      <div class="sizes" v-if="featured.sizes">
+        <button
+          v-for="(n, k) in featured.sizes"
+          :disabled="!n"
+          :aria-pressed="chosen[featured.id] === k"
+          :aria-label="'Cỡ ' + k + ', còn ' + n"
+          @click="
+            chosen[featured.id] = k;
+            qty[featured.id] = 1;
+          "
+        >
+          {{ k }}
+        </button>
+      </div>
+      <div class="row between">
+        <span>Số lượng</span>
+        <div class="step">
+          <button
+            aria-label="Giảm"
+            :disabled="!left(featured) || qty[featured.id] <= 1"
+            @click="stepQty(featured, -1)"
+          >
+            <ic name="minus" width="16" />
+          </button>
+          <input
+            aria-label="Số lượng mua"
+            inputmode="numeric"
+            v-model="qty[featured.id]"
+            :disabled="!left(featured)"
+          />
+          <button
+            aria-label="Tăng"
+            :disabled="!left(featured) || qty[featured.id] >= left(featured)"
+            @click="stepQty(featured, 1)"
+          >
+            <ic name="plus" width="16" />
+          </button>
+        </div>
+      </div>
+      <p class="errorText" v-if="stock(featured) && !canAdd(featured)" role="alert">
+        {{
+          !left(featured)
+            ? "Đã thêm hết số lượng có sẵn."
+            : "Nhập số nguyên từ 1 đến " + left(featured) + "."
+        }}
+      </p>
+      <p class="minor" v-if="notice" role="status">{{ notice }}</p>
+      <button class="btn piece-add" :disabled="!canAdd(featured)" @click="buyLook">
+        <ic name="shopping-bag" />{{
+          !featured.total ? "Hết hàng" : member ? "Thêm và xem giỏ hàng" : "Đăng nhập mẫu"
+        }}
+      </button>
+      <small class="minor">Giá, cỡ và tồn kho dùng cho bản thử.</small>
+    </div>
+  </div>
+</dialog>
