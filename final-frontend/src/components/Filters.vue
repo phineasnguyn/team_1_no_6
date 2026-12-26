@@ -16,7 +16,7 @@ const fields = props.model;
 defineEmits(['search', 'clear']);
 </script>
 <template>
-  <form class="filters" :novalidate="!admin" @submit.prevent="$emit('search')">
+  <form class="filters product-filters" :novalidate="!admin" @submit.prevent="$emit('search')">
     <select v-model="fields.category_id" aria-label="Danh mục">
       <option value="">Tất cả danh mục</option>
       <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>

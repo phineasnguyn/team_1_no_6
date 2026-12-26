@@ -261,7 +261,7 @@ async function submit() {
             <tr v-for="p in data.items" :key="lineKey(p)">
               <td><ZoomPhoto :src="photo(p.avatar)" :alt="lineName(p)" /></td>
               <td>
-                {{ lineName(p) }}
+                {{ p.name }} <span v-if="p.size_code" class="size-tag">Cỡ {{ p.size_code }}</span>
                 <p v-if="stockWarning(p)" class="error">{{ stockWarning(p) }}</p>
               </td>
               <td data-label="Đơn giá">{{ price(p.price) }}</td>

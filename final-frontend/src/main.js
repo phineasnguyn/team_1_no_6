@@ -10,6 +10,7 @@ import './style.css';
 import './details.css';
 import './nordic.css';
 import './commerce.css';
+import './selection.css';
 import Account from './views/Account.vue';
 import Users from './views/Users.vue';
 import Products from './views/Products.vue';

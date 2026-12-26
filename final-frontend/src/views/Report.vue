@@ -154,7 +154,7 @@ onMounted(() => load(true));
           Đã bán và doanh thu tính theo ngày giao thành công trong kỳ. Tồn kho là số lượng hiện tại. Hàng
           không chia cỡ vẫn nằm trong tổng chung.
         </p>
-        <div class="table">
+        <div class="table item-lines">
           <table>
             <thead>
               <tr>
@@ -168,10 +168,10 @@ onMounted(() => load(true));
             <tbody>
               <tr v-for="p in r.size_breakdown" :key="p.product_id + '-' + p.size_code">
                 <td>{{ p.name }}</td>
-                <td>{{ p.size_code }}</td>
-                <td>{{ p.stock }}</td>
-                <td>{{ p.sold }}</td>
-                <td>{{ price(p.amount) }}</td>
+                <td data-label="Cỡ">{{ p.size_code }}</td>
+                <td data-label="Còn lại">{{ p.stock }}</td>
+                <td data-label="Đã bán">{{ p.sold }}</td>
+                <td data-label="Doanh thu">{{ price(p.amount) }}</td>
               </tr>
             </tbody>
           </table>
