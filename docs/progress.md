@@ -112,3 +112,6 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
   - [DESIGN-04](design/design-04.md) · 18 màn hình, 90 lượt đo. Đạt 153/153 Playwright trên Chromium và 11/11 ca giao diện trên từng trình duyệt Firefox, WebKit. Đã kiểm tra thẻ đơn trên màn hẹp và focus khi đóng chi tiết. QA-01 còn riêng. Giữ ở local, chưa điều chỉnh quy tắc nhánh design.
 - 26/12/2026 · [OPS-034](plans/completed/OPS-034.md) · PASS quick
   - [Bộ ảnh tại 5187](design/nordic.md) · 11 sản phẩm mới trong Docker nội bộ, ba ảnh lớn. PASS xem và chọn M cả 11, xác nhận giỏ tạm và 14/14 ca hồi quy trên Docker khác. Ảnh, SQL cục bộ và cấu hình không thuộc Git. Chưa chạy QA-01.
+- 26/12/2026 · [OPS-036](plans/completed/OPS-036.md) · PASS full
+- 26/12/2026 · [OPS-037](plans/completed/OPS-037.md) · PASS quick
+  - [QA-01 và 7 nhánh local](testing/QA-01.md) · 65/67 nhóm đạt lần này gồm 53 nhóm chức năng của 18 màn hình. Gmail có biên bản cũ, Actions chưa chạy. Đã sửa tổng tồn No07 sau hoàn kho tại 8f5eae1. Chưa đẩy nhánh, mở PR, đổi main hoặc tag.

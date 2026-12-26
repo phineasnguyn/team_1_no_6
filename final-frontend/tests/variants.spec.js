@@ -14,6 +14,7 @@ test('No07 · sửa cỡ, khoảng nhiệt và xem lại, chưa ghi kho', async 
   await page.goto('/#/admin/products?id=11');
   await expect(page.getByRole('heading', { name: 'Sửa sản phẩm' })).toBeVisible();
   await expect(page.locator('.size-editor input[type=number]')).toHaveCount(4);
+  await expect(page.locator('.se-total strong')).toHaveText('14');
   await page.getByLabel('Từ (°C)').fill('17');
   await page.getByRole('button', { name: 'Xác nhận' }).click();
   await expect(page.getByRole('alert')).toContainText('nhiệt độ tối thiểu');
@@ -26,6 +27,25 @@ test('No07 · sửa cỡ, khoảng nhiệt và xem lại, chưa ghi kho', async 
   const p = (await (await page.request.get('/api/admin/products.php?id=11')).json()).data;
   expect(p.quantity).toBe(14);
   expect(p.temp_min).toBe(8);
+});
+test('No07 · tổng sau hoàn kho vẫn gồm cỡ vượt mức nhập mới', async ({ page }) => {
+  await login(page, true);
+  await page.route('**/admin/products.php?id=8', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.data.sizes = [{ size_code: 'S', quantity: 100000 }];
+    json.data.quantity = 100000;
+    await route.fulfill({ response, json });
+  });
+  await page.goto('/#/admin/products?id=8');
+  const qty = page.locator('.size-editor input[type=number]');
+  await expect(qty).toHaveValue('100000');
+  await expect(page.locator('.se-total strong')).toHaveText('100000');
+  await expect(qty).toHaveAttribute('max', '99999');
+  await expect(qty).toHaveAttribute('aria-invalid', 'true');
+  await qty.fill('7');
+  await expect(page.locator('.se-total strong')).toHaveText('7');
+  await expect(qty).toHaveAttribute('aria-invalid', 'false');
 });
 test('No15/16 · cùng mẫu hai cỡ, chỉ sửa và xóa đúng dòng', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

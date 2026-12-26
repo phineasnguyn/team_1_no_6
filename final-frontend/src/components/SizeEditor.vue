@@ -51,20 +51,11 @@ const issues = computed(() =>
   }),
 );
 
+// A late cancellation can restore stock above the limit for new entries.
 const total = computed(() =>
-  rows.value.reduce((s, r) => {
-    const q = r?.quantity,
-      n = Number(q);
-    return (
-      s +
-      (String(q ?? '').trim() !== '' &&
-      typeof q !== 'boolean' &&
-      Number.isInteger(n) &&
-      n >= 0 &&
-      n <= 99999
-        ? n
-        : 0)
-    );
+  rows.value.reduce((sum, row) => {
+    const quantity = row.quantity;
+    return Number.isSafeInteger(quantity) && quantity >= 0 ? sum + quantity : sum;
   }, 0),
 );
 
