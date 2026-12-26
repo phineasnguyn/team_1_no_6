@@ -1,4 +1,9 @@
+import { env } from 'node:process';
 import { test, expect } from '@playwright/test';
+
+const approved = (env.VITE_LOCAL_EDITORIAL || '').split(',').map((entry) => entry.trim().split(':'));
+const currentImage = (img) =>
+  img.evaluate((el) => el.complete && el.naturalWidth > 0 && new URL(el.currentSrc).pathname);
 
 for (const width of [320, 390, 768, 1440]) {
   test('Nordic · tìm từ ảnh, chi tiết, zoom và điều hướng ' + width, async ({ page }) => {
@@ -10,9 +15,18 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(first).toBeVisible();
     await fits();
     const product = await first.locator('img').getAttribute('alt');
+    const image = first.locator('img');
+    const portrait = await image.getAttribute('src');
+    const wide = approved.find(([file]) => portrait === '/api/web/avatar/' + file)?.[1];
+    const landscape = wide
+      ? '/api/web/collection/' + wide
+      : await first.locator('source').evaluateAll((sources) => sources[0]?.srcset);
+    const expected = landscape && width >= 740 ? landscape : portrait;
+    await expect.poll(() => currentImage(image)).toBe(expected);
     await first.click();
     const detail = page.locator('dialog.piece');
     await expect(detail).toContainText(product);
+    await expect(detail.locator('img').first()).toHaveAttribute('src', portrait);
     await page.keyboard.press('Escape');
     await expect(detail).not.toBeVisible();
     const search = page.getByLabel('Tìm sản phẩm');
@@ -35,6 +49,28 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(first).toBeVisible();
   });
 }
+// Run with the same local allowlist as the preview. CI uses the stock collection.
+if (approved[0][1]) {
+  test('Nordic · lỗi riêng từng nguồn ảnh ở hai phía mốc 740px', async ({ page }) => {
+    const [avatar, wide] = approved[0];
+    const portrait = '/api/web/avatar/' + avatar;
+    const landscape = '/api/web/collection/' + wide;
+    const image = page.locator('.feature img').first();
+    const narrow = { width: 739, height: 900 };
+    const desktop = { width: 740, height: 900 };
+    await page.setViewportSize(narrow);
+    await page.route('**' + portrait, (r) => r.abort());
+    await page.goto('/#/');
+    await expect.poll(() => image.evaluate((el) => el.complete && el.naturalWidth === 0)).toBe(true);
+    await page.setViewportSize(desktop);
+    await expect.poll(() => currentImage(image)).toBe(landscape);
+    await page.unroute('**' + portrait);
+    await page.route('**' + landscape, (r) => r.abort());
+    await page.reload();
+    await expect.poll(() => currentImage(image)).toBe(portrait);
+  });
+}
+
 for (const success of [true, false]) {
   test('Phản hồi thêm giỏ cũ không làm thay đổi chi tiết mở lại ' + success, async ({ page }) => {
     await page.setViewportSize({ width: success ? 320 : 1440, height: 620 });

@@ -1,4 +1,5 @@
 <script setup>
+import { reactive } from 'vue';
 import { photo, price } from '../services/api';
 import { ArrowUpRight, ArrowDown } from '@lucide/vue';
 
@@ -10,6 +11,18 @@ defineProps({
 });
 
 const emit = defineEmits(['detail', 'browse']);
+
+const failed = reactive(new Set());
+function hasLandscape(piece) {
+  return piece.landscape && !failed.has(piece.landscape);
+}
+
+function handleImageError(event, piece) {
+  const src = event.currentTarget.currentSrc;
+  if (hasLandscape(piece) && src && new URL(src).pathname === '/api/web/collection/' + piece.landscape) {
+    failed.add(piece.landscape);
+  }
+}
 
 function padIndex(n) {
   return String(n).padStart(2, '0');
@@ -27,21 +40,32 @@ function padIndex(n) {
       <button
         type="button"
         class="feature"
+        :class="{ 'has-landscape': hasLandscape(p) }"
         :aria-label="'Xem sản phẩm ' + p.name"
         @click="emit('detail', p, $event.currentTarget)"
       >
-        <img
-          class="feature-photo"
-          :src="photo(p.avatar)"
-          :alt="p.name"
-          :loading="index === 0 ? 'eager' : 'lazy'"
-          :fetchpriority="index === 0 ? 'high' : 'auto'"
-          decoding="async"
-        />
+        <picture :key="hasLandscape(p) ? p.landscape : p.avatar">
+          <source
+            v-if="hasLandscape(p)"
+            media="(min-width: 740px)"
+            :srcset="'/api/web/collection/' + p.landscape"
+          />
+          <img
+            class="feature-photo"
+            :style="hasLandscape(p) ? { '--focus-y': p.focusY + '%' } : null"
+            :src="photo(p.avatar)"
+            :alt="p.name"
+            :loading="index === 0 ? 'eager' : 'lazy'"
+            :fetchpriority="index === 0 ? 'high' : 'auto'"
+            decoding="async"
+            @error="handleImageError($event, p)"
+          />
+        </picture>
         <span class="feature-scrim" aria-hidden="true"></span>
 
         <span class="feature-copy">
           <span class="eyebrow">
+            <span v-if="hasLandscape(p)" class="styling">Gợi ý phối đồ</span>
             <span class="season">BỘ SƯU TẬP MÙA ĐÔNG</span>
             <span class="sep" aria-hidden="true"></span>
             <span class="index">{{ padIndex(index + 1) }} / {{ padIndex(pieces.length) }}</span>
@@ -188,6 +212,29 @@ function padIndex(n) {
       rgba(6, 13, 24, 0.93) 100%
     ),
     radial-gradient(85% 75% at 0% 100%, rgba(6, 14, 27, 0.74) 0%, rgba(6, 14, 27, 0) 72%);
+}
+
+.styling {
+  display: none;
+}
+
+@media (min-width: 740px) {
+  .has-landscape .season {
+    display: none;
+  }
+  .has-landscape .styling {
+    display: inline;
+  }
+  .feature.has-landscape .feature-photo {
+    object-position: center var(--focus-y);
+  }
+  .feature.has-landscape .feature-scrim {
+    background:
+      radial-gradient(38% 45% at 100% 100%, rgba(6, 13, 24, 0.56), transparent 80%),
+      linear-gradient(to top, rgba(6, 13, 24, 0.55), transparent 40%),
+      radial-gradient(78% 82% at 0% 100%, rgba(6, 14, 27, 0.94), transparent 88%),
+      linear-gradient(to bottom, rgba(8, 16, 28, 0.7), transparent 26%);
+  }
 }
 
 .feature-copy {
