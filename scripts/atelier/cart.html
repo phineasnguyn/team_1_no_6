@@ -1,0 +1,128 @@
+<section class="wrap cartview" v-if="screen === 'cart'">
+  <div v-if="!member" class="blank">
+    <h2>Đăng nhập để mở giỏ hàng</h2>
+    <button class="btn" @click="member = true">Đăng nhập mẫu</button>
+  </div>
+  <template v-else>
+    <div class="sectionhead">
+      <h1 class="title">Giỏ hàng <em>của bạn</em></h1>
+      <a class="bare" href="#shop"><ic name="arrow-left" />Tiếp tục mua hàng</a>
+    </div>
+    <div v-if="!cart.length" class="blank">
+      <h2>Giỏ hàng chưa có sản phẩm.</h2>
+      <a class="btn" href="#shop">Tiếp tục mua hàng</a>
+    </div>
+    <div class="cartgrid" v-else>
+      <div>
+        <div class="linehead eyebrow">
+          <span>Sản phẩm</span><span>Số lượng</span><span>Thành tiền</span>
+        </div>
+        <article v-for="(l, i) in cart" :key="lineKey(l)" class="cartline">
+          <div class="lineinfo">
+            <button class="photo" @click="zoom(productOf(l))" :aria-label="'Phóng to ' + productOf(l).name">
+              <img :src="productOf(l).img" :alt="productOf(l).name" /><span class="lens"
+                ><ic name="zoom-in" width="16"
+              /></span>
+            </button>
+            <div>
+              <span class="eyebrow">{{ pad(i + 1) }} / {{ categories[productOf(l).category_id - 1] }}</span>
+              <h2>{{ productOf(l).name }}</h2>
+              <div class="row minor">
+                <span class="tag">{{ l.size ? "Cỡ " + l.size : "Một cỡ" }}</span
+                >Còn {{ available(l) }}
+              </div>
+              <p class="minor">Đơn giá {{ money(productOf(l).price_vnd) }}</p>
+            </div>
+          </div>
+          <div class="adjust">
+            <div class="step">
+              <button
+                :disabled="l.qty <= 1"
+                aria-label="Giảm"
+                @click="edit(l, Math.min(l.qty - 1, available(l)))"
+              >
+                <ic name="minus" width="16" />
+              </button>
+              <input
+                :aria-label="'Số lượng ' + productOf(l).name + ' ' + l.size"
+                inputmode="numeric"
+                :value="drafts[lineKey(l)] ?? l.qty"
+                @input="edit(l, $event.target.value)"
+                :aria-invalid="drafts[lineKey(l)] !== undefined || l.qty > available(l)"
+              />
+              <button :disabled="l.qty >= available(l)" aria-label="Tăng" @click="edit(l, l.qty + 1)">
+                <ic name="plus" width="16" />
+              </button>
+            </div>
+            <button
+              class="bare delete"
+              @click="
+                pending = l;
+                openDialog('remove');
+              "
+            >
+              <ic name="trash" width="16" />Xóa
+            </button>
+          </div>
+          <b class="amount">{{ money(subtotal(l)) }}</b>
+          <p class="errorText" role="alert" v-if="l.qty > available(l) || drafts[lineKey(l)] !== undefined">
+            {{
+              l.qty > available(l) || Number(drafts[lineKey(l)]) > available(l)
+                ? "Chỉ còn " + available(l) + " sản phẩm."
+                : "Số lượng phải là số nguyên lớn hơn 0."
+            }}
+          </p>
+        </article>
+        <label class="scenario"
+          ><input type="checkbox" v-model="shortage" /> Thử tình huống tồn kho giảm ở dòng đầu</label
+        >
+      </div>
+      <aside class="summary">
+        <span class="eyebrow">The Winter Prince &nbsp; / &nbsp; Phiếu mua</span>
+        <h2>Tóm tắt giỏ hàng</h2>
+        <p class="row between">
+          <span>Số lượng</span><b>{{ cartCount }} sản phẩm</b>
+        </p>
+        <div class="total row between" aria-live="polite">
+          <span>Tổng cộng</span><b class="amount">{{ money(cartSum) }}</b>
+        </div>
+        <p class="errorText" v-if="blocked">
+          Kiểm tra số lượng trước khi đặt hàng. Tổng tiền dựa trên số lượng hợp lệ gần nhất.
+        </p>
+        <button class="btn checkout" :disabled="blocked" @click="!blocked && openDialog('checkout')">
+          Đặt hàng <ic name="arrow-right" />
+        </button>
+        <p class="minor">Bạn có thể kiểm tra lại giỏ trước khi xác nhận.</p>
+      </aside>
+    </div>
+    <dialog id="remove" aria-labelledby="remove-title">
+      <form method="dialog" v-if="pending">
+        <h2 id="remove-title">Bạn có chắc chắn muốn xóa {{ productOf(pending).name }} khỏi giỏ hàng?</h2>
+        <p v-if="pending.size">Chỉ xóa cỡ {{ pending.size }}.</p>
+        <div class="row">
+          <button class="btn alt" autofocus>Giữ lại</button
+          ><button
+            class="btn"
+            @click="
+              remove(pending);
+
+            "
+          >
+            Xác nhận xóa
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="checkout" aria-labelledby="checkout-title">
+      <form method="dialog">
+        <h2 id="checkout-title">Kiểm tra giỏ hàng</h2>
+        <p v-for="l in cart">
+          {{ productOf(l).name }} {{ l.size }} × {{ l.qty }} · {{ money(subtotal(l)) }}
+        </p>
+        <b>Tổng cộng {{ money(cartSum) }}</b>
+        <p>Đã đến bước chuyển sang No17. Bản mẫu dừng tại đây và không gửi đơn.</p>
+        <button class="btn">Quay lại giỏ hàng</button>
+      </form>
+    </dialog>
+  </template>
+</section>
