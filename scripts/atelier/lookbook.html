@@ -1,4 +1,4 @@
-<campaign-home v-if="screen==='lookbook'"></campaign-home>
+<campaign-home v-if="['lookbook','shop','cart'].includes(screen)"></campaign-home>
 <dialog id="piece" @close="!$event.target.open && (featured = null)" aria-labelledby="piece-title" @click.self="$event.target.close()">
   <div v-if="featured" class="piece-grid">
     <button

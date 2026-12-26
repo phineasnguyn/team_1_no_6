@@ -78,7 +78,7 @@ for (const width of [1280, 390]) {
       if (admin) await expect(menu.getByRole('link')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({ path: testInfo.outputPath('header.png') });
-      await page.locator('.ribbon').click();
+      await page.getByRole('heading', { name: 'Xin chào' }).click({ position: { x: 4, y: 4 } });
       await expect(menu).toBeHidden();
       if (!admin) {
         await page.goto('/#/admin/categories');
@@ -403,8 +403,8 @@ test('C15 · new searches reset the page and empty results offer recovery', asyn
   await page.goto('/');
   const shop = page.locator('#shop');
   const search = async (keyword) => {
-    await shop.getByLabel('Tìm sản phẩm').fill(keyword);
-    await shop.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+    await page.getByRole('banner').getByLabel('Tìm sản phẩm').fill(keyword);
+    await page.getByRole('banner').getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
   };
   const cards = shop.getByRole('article');
   await shop.getByRole('button', { name: 'Sau', exact: true }).click();
@@ -425,7 +425,7 @@ test('C15 · new searches reset the page and empty results offer recovery', asyn
   await expect(shop.getByText('Không tìm thấy sản phẩm.')).toBeVisible();
   await shop.screenshot({ path: testInfo.outputPath('catalog-empty.png') });
   await shop.getByRole('button', { name: 'Xem lại' }).click();
-  await expect(shop.getByLabel('Tìm sản phẩm')).toHaveValue('');
+  await expect(page.getByRole('banner').getByLabel('Tìm sản phẩm')).toHaveValue('');
   await expect(cards).toHaveCount(10);
   await expect(cards.first().locator('small')).toHaveText(/^01 ·/);
 });
@@ -435,7 +435,7 @@ test('C15 · changing the keyword before clicking Next starts a new result set',
   const shop = page.locator('#shop');
   const next = shop.getByRole('button', { name: 'Sau', exact: true });
   await expect(next).toBeEnabled();
-  await shop.getByLabel('Tìm sản phẩm').fill('Ivory');
+  await page.getByRole('banner').getByLabel('Tìm sản phẩm').fill('Ivory');
   await next.click();
   await expect(shop.locator('sup')).toHaveText('1');
   await expect(shop.locator('.pager span')).toHaveText('1 / 1');

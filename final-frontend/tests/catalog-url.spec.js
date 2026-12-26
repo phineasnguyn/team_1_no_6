@@ -55,7 +55,7 @@ test('C15-2 stop after one correction when the last page changes again', async (
   await expect(page.locator('#shop [role=alert]')).toContainText('thử lại');
   expect(requests).toBe(2);
   await page.unroute(products);
-  await page.locator('#shop input[type=search]').press('Enter');
+  await page.getByRole('banner').getByLabel('Tìm sản phẩm').press('Enter');
   await expect(page.locator('#shop article')).toHaveCount(10);
 });
 
@@ -74,7 +74,7 @@ test('C15-2 a late correction cannot overwrite a newer search', async ({ page })
   });
   await page.goto('/#/?page=999');
   await started.promise;
-  const input = page.locator('#shop input[type=search]');
+  const input = page.getByRole('banner').getByLabel('Tìm sản phẩm');
   await input.fill('Ivory');
   await input.press('Enter');
   await expect.poll(() => query(page).get('q')).toBe('Ivory');
@@ -103,11 +103,11 @@ test('C15-2 same tab hash edits refresh filters without a duplicate request', as
   await page.goto('/#/?q=Ivory&per_page=20&page=888');
   await expect(page.locator('#shop article h3')).toHaveText(['Áo len Ivory']);
   await expect.poll(() => query(page).get('page')).toBe('1');
-  await expect(page.locator('#shop input[type=search]')).toHaveValue('Ivory');
+  await expect(page.getByRole('banner').getByLabel('Tìm sản phẩm')).toHaveValue('Ivory');
   await expect(page.getByLabel('Số dòng mỗi trang')).toHaveValue('20');
   await page.goto('/#/?page=2');
   await expect(page.locator('#shop article')).toHaveCount(6);
-  await expect(page.locator('#shop input[type=search]')).toHaveValue('');
+  await expect(page.getByRole('banner').getByLabel('Tìm sản phẩm')).toHaveValue('');
   await expect(page.getByLabel('Số dòng mỗi trang')).toHaveValue('10');
   expect(requests).toBe(4);
 });
@@ -127,7 +127,7 @@ test('C15-4 correction outage clears stale results and supports retry', async ({
   await expect(shop.locator('.pager')).toHaveCount(0);
   await expect(shop.getByRole('alert')).toContainText('kết nối');
   await page.unroute(products);
-  await shop.locator('input[type=search]').press('Enter');
+  await page.getByRole('banner').getByLabel('Tìm sản phẩm').press('Enter');
   await expect(shop.locator('article h3')).toHaveText(['Áo len Ivory']);
   await expect.poll(() => query(page).get('page')).toBe('1');
 });

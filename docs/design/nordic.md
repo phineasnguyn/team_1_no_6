@@ -1,5 +1,9 @@
 # Nordic Atelier · The Winter Prince
 
+## UI-01 đến UI-07 · OPS-031
+
+Xem [hướng dẫn dùng và ma trận 18 màn hình T5](ui-01-07.md). Ở bản duyệt mới, logo dẫn về trang ảnh. Header, tìm kiếm và giỏ ở cùng vị trí khi vào cửa hàng. Thanh điều hướng dành cho người duyệt nằm cuối trang cửa hàng và giỏ. Các phần phía dưới ghi lại từng phiên bản trước.
+
 ## DESIGN-05 · OPS-030 · Trang chủ mùa đông
 
 Chọn Trang chủ để xem từng ảnh rộng theo chiều cuộn. Chọn ảnh để mở chi tiết, chọn cỡ và thêm vào giỏ. Ô tìm kiếm và liên kết danh mục chuyển sang No15. Danh mục trong mẫu bám dữ liệu hiện có. Nền kem và xanh dương giữ nguyên ở các trang mua sắm. Menu góc phải dẫn đến các màn hình mẫu.
