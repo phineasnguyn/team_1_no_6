@@ -62,6 +62,13 @@ export async function api(path, body, accept = () => true) {
   if (result.data?.csrf) {
     state.actor = result.data.actor;
     state.csrf = result.data.csrf;
+    if (
+      path === 'user/profile.php' &&
+      body?.action === 'password' &&
+      sessionToken !== result.data.csrf
+    ) {
+      sessionChanges?.postMessage('credentials');
+    }
     if (path === 'login.php' || path === 'logout.php') sessionChanges?.postMessage('changed');
   }
   return path === 'session.php' && revoked ? { ...result.data, revoked: true } : result.data;

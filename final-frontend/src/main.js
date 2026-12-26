@@ -56,7 +56,7 @@ function sessionChanged(event) {
   // A mounted Cart verifies its own buyer. During navigation it cannot hear the signal yet.
   if (cart && !pending && event.type !== 'pageshow') return;
   const register = to.name === 'register';
-  if (register || (!shop && event.type !== 'message')) {
+  if (register || (!shop && (event.type !== 'message' || event.data === 'credentials'))) {
     if (!register && !to.meta.role && !current.meta.role) return;
     // Hide the shell until the last guard settles. Keep the current form mounted.
     state.verifyingSession = true;
@@ -94,11 +94,16 @@ router.beforeEach(async (to) => {
   }
   try {
     const prev = state.actor;
+    const previousToken = state.csrf;
     const signedIn = !!prev;
     const session = await api('session.php', undefined, current);
     if (!current()) return;
     if (!session?.csrf) throw Error('Invalid session');
     const same = prev?.id === state.actor?.id && prev?.role === state.actor?.role;
+    // Two different guest sessions both have a null actor. Do not share a registration draft.
+    if (to.name === 'register' && !state.actor && previousToken !== state.csrf) {
+      state.changingSession = true;
+    }
     if (state.verifyingSession && !same && to.name !== 'register') {
       state.changingSession = true;
       state.message = '';
