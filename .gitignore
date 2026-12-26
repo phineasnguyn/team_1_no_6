@@ -6,6 +6,25 @@
 **/vendor/
 /final-api/web/avatar/*
 !/final-api/web/avatar/.gitkeep
+# Keep the shipped photos in sync with allowedPath in scripts/workflow/plans.mjs.
+/final-api/web/collection/**
+!/final-api/web/collection/0.jpg
+!/final-api/web/collection/5.jpg
+!/final-api/web/collection/7.jpg
+!/final-api/web/collection/9.jpg
+!/final-api/web/collection/12.jpg
+!/final-api/web/collection/13.jpg
+!/final-api/web/collection/14.jpg
+!/final-api/web/collection/16.jpg
+!/final-api/web/collection/17.jpg
+!/final-api/web/collection/18.jpg
+!/final-api/web/collection/19.jpg
+!/final-api/web/collection/20.jpg
+!/final-api/web/collection/21.jpg
+!/final-api/web/collection/22.jpg
+!/final-api/web/collection/24.jpg
+!/final-api/web/collection/25.jpg
+!/final-api/web/collection/26.jpg
 /final-api/batch/log/
 /output/
 **/test-results/
