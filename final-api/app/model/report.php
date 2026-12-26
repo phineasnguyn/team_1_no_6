@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/variantStock.php';
+
 function report(array $q): array
 {
     $today = new DateTimeImmutable('first day of this month');
@@ -43,5 +45,5 @@ function report(array $q): array
     $kpi = ['revenue' => $total,'placed' => $placed,'completed' => $completed,'cancel_rate' => $placed ? round($cancelled * 100 / $placed, 2) : 0,'average' => $completed ? round($total / $completed) : 0,'pending' => (int)query('SELECT COUNT(*) FROM orders WHERE status IN (1,2)')->fetchColumn()];
     $top = query("SELECT p.id,p.name,SUM(d.quantity) AS sold,SUM(d.price*d.quantity) AS amount FROM order_details d JOIN products p ON p.id=d.product_id JOIN (SELECT o.id $done) done ON done.id=d.order_id GROUP BY p.id,p.name ORDER BY sold DESC,amount DESC,p.id LIMIT 5", $range)->fetchAll();
     $low = query('SELECT id,name,quantity FROM products WHERE quantity<=10 ORDER BY quantity,id')->fetchAll();
-    return ['months' => array_keys($counts),'revenue' => array_values($amounts),'orders' => array_values($counts),'kpi' => $kpi,'top_products' => $top,'low_stock' => $low];
+    return ['months' => array_keys($counts),'revenue' => array_values($amounts),'orders' => array_values($counts),'kpi' => $kpi,'top_products' => $top,'low_stock' => $low,'size_breakdown' => sizeBreakdown($range)];
 }

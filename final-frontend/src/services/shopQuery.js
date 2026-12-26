@@ -1,5 +1,5 @@
 // Only carry catalogue fields. The destination after login is always the shop.
-const fields = ['q', 'category_id', 'min', 'max', 'sort', 'per_page', 'page'];
+const fields = ['q', 'category_id', 'min', 'max', 'temp', 'sort', 'per_page', 'page'];
 export function shopQuery(query) {
   const values = Object.fromEntries(
     fields.filter((key) => typeof query[key] === 'string').map((key) => [key, query[key]]),

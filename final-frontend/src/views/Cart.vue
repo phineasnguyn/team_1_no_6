@@ -12,6 +12,12 @@ const data = ref({ items: [] }),
 const blocked = computed(() => data.value.items.some((p) => !p.visible_flag || p.quantity > p.stock));
 const errors = ref({});
 const rowError = ref(null);
+function lineKey(p) {
+  return p.size_code ? p.product_id + '-' + p.size_code : p.product_id;
+}
+function lineName(p) {
+  return p.name + (p.size_code ? ' · Cỡ ' + p.size_code : '');
+}
 const buyer = computed(() => (state.actor?.role === 'user' ? state.actor.id : null));
 const checking = ref(false);
 let generation = 0;
@@ -72,7 +78,7 @@ function stockWarning(p) {
   if (!p.visible_flag) return 'Sản phẩm đã ẩn';
   if (p.quantity <= p.stock) return '';
   const message = 'Chỉ còn ' + p.stock + ' sản phẩm.';
-  return rowError.value?.id === p.product_id && rowError.value.message === message ? '' : message;
+  return rowError.value?.id === lineKey(p) && rowError.value.message === message ? '' : message;
 }
 async function enter(p, input) {
   const qty = Number(input.value);
@@ -82,8 +88,7 @@ async function enter(p, input) {
     return;
   }
   await update(p, null, qty);
-  input.value =
-    data.value.items.find((item) => item.product_id === p.product_id)?.quantity ?? p.quantity;
+  input.value = data.value.items.find((item) => lineKey(item) === lineKey(p))?.quantity ?? p.quantity;
 }
 async function update(p, delta, direct) {
   const request = generation;
@@ -92,7 +97,7 @@ async function update(p, delta, direct) {
   if (
     !buyer.value ||
     busy.value ||
-    (delta === 0 && !window.confirm('Bạn có chắc chắn muốn xóa ' + p.name + ' khỏi giỏ hàng?'))
+    (delta === 0 && !window.confirm('Bạn có chắc chắn muốn xóa ' + lineName(p) + ' khỏi giỏ hàng?'))
   )
     return;
   rowError.value = null;
@@ -105,6 +110,7 @@ async function update(p, delta, direct) {
         ? {
             action: delta === 0 ? 'delete' : 'set',
             product_id: p.product_id,
+            ...(p.size_code ? { size_code: p.size_code } : {}),
             quantity,
           }
         : undefined,
@@ -136,7 +142,7 @@ async function update(p, delta, direct) {
         if (!current()) return;
         data.value = fresh;
         state.count = fresh.count;
-        const line = fresh.items.find((item) => item.product_id === p.product_id);
+        const line = fresh.items.find((item) => lineKey(item) === lineKey(p));
         if (line && e.errors?.quantity && Number.isSafeInteger(quantity) && quantity > 0) {
           message =
             quantity > line.stock
@@ -148,8 +154,8 @@ async function update(p, delta, direct) {
         err.value = reloadError.message;
       }
     }
-    if (data.value.items.some((item) => item.product_id === p.product_id)) {
-      rowError.value = { id: p.product_id, message };
+    if (data.value.items.some((item) => lineKey(item) === lineKey(p))) {
+      rowError.value = { id: lineKey(p), message };
     } else err.value = e.message;
   } finally {
     if (current()) busy.value = false;
@@ -252,10 +258,10 @@ async function submit() {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in data.items" :key="p.product_id">
-              <td><ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /></td>
+            <tr v-for="p in data.items" :key="lineKey(p)">
+              <td><ZoomPhoto :src="photo(p.avatar)" :alt="lineName(p)" /></td>
               <td>
-                {{ p.name }}
+                {{ lineName(p) }}
                 <p v-if="stockWarning(p)" class="error">{{ stockWarning(p) }}</p>
               </td>
               <td data-label="Đơn giá">{{ price(p.price) }}</td>
@@ -276,10 +282,10 @@ async function submit() {
                     :value="p.quantity"
                     min="1"
                     :max="p.stock"
-                    :aria-label="'Số lượng ' + p.name"
-                    :aria-invalid="rowError?.id === p.product_id"
+                    :aria-label="'Số lượng ' + lineName(p)"
+                    :aria-invalid="rowError?.id === lineKey(p)"
                     :aria-describedby="
-                      rowError?.id === p.product_id ? 'quantity-error-' + p.product_id : undefined
+                      rowError?.id === lineKey(p) ? 'quantity-error-' + lineKey(p) : undefined
                     "
                     @change="enter(p, $event.target)"
                     :disabled="busy"
@@ -293,8 +299,8 @@ async function submit() {
                   </button>
                 </div>
                 <p
-                  v-if="rowError?.id === p.product_id"
-                  :id="'quantity-error-' + p.product_id"
+                  v-if="rowError?.id === lineKey(p)"
+                  :id="'quantity-error-' + lineKey(p)"
                   class="error"
                   role="alert"
                 >

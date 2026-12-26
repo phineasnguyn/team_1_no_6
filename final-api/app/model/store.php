@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/temperature.php';
+require_once __DIR__ . '/sizes.php';
+
 function query(string $sql, array $params = []): PDOStatement
 {
     $stmt = db()->prepare($sql);
@@ -56,6 +59,22 @@ function categoryOptions(bool $admin = false): array
 {
     return query('SELECT id,name FROM categories ' . ($admin ? '' : 'WHERE visible_flag=1') . ' ORDER BY sort_order,id')->fetchAll();
 }
+// The parent and its allocation must come from the same database snapshot.
+function productColumns(): string
+{
+    return "p.*,(SELECT JSON_ARRAYAGG(JSON_OBJECT('size_code',s.size_code,'quantity',s.quantity))
+        FROM product_sizes s WHERE s.product_id=p.id) AS sizes";
+}
+
+function productView(array $p): array
+{
+    $p['sizes'] = json_decode($p['sizes'] ?? '[]', true, 16, JSON_THROW_ON_ERROR);
+    $order = array_flip(['XXS','XS','S','M','L','XL','XXL','3XL','4XL']);
+    $rank = static fn(array $s): int => $order[$s['size_code']] ?? (int)$s['size_code'];
+    usort($p['sizes'], static fn(array $a, array $b): int => $rank($a) <=> $rank($b));
+    return $p;
+}
+
 function catalog(bool $admin): array
 {
     $q = pattern();
@@ -79,6 +98,7 @@ function catalog(bool $admin): array
             }
         }
     }
+    filterTemperature($_GET, $where, $args);
     if (isset($_GET['min'], $_GET['max']) && $_GET['min'] > $_GET['max']) {
         invalid($admin ? 'min' : 'max', 'Giá từ phải nhỏ hơn hoặc bằng giá đến.');
     }
@@ -90,7 +110,9 @@ function catalog(bool $admin): array
     $order = match ($_GET['sort'] ?? '') {
         'asc'=>'p.price ASC,p.id','desc'=>'p.price DESC,p.id','name'=>'p.name ASC,p.id',default=>'p.id DESC'
     };
-    return listing('p.*,c.name AS category', $where, $args, $order) + ['categories' => categoryOptions($admin)];
+    $page = listing(productColumns() . ',c.name AS category', $where, $args, $order);
+    $page['items'] = array_map('productView', $page['items']);
+    return $page + ['categories' => categoryOptions($admin)];
 }
 function categoryList(): array
 {
