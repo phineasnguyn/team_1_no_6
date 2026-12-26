@@ -118,3 +118,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [OPS-040](plans/completed/OPS-040.md) · PASS quick
   - [Ma trận T5.2 và kế hoạch khắc phục](testing/OPS-040.md) · 60/67 nhóm đạt, 6 nhóm có lỗi, EM2 chưa chạy. Full 154 Chromium, kiểm riêng 30 Firefox và 13 WebKit. Ưu tiên F01 trước khi dùng chung máy. Chưa sửa ứng dụng hay phát hành.
 - 26/12/2026 · [T2-A01-6](plans/completed/T2-A01-6.md) · PASS quick
+- 26/12/2026 · [T4-A12-4](plans/completed/T4-A12-4.md) · PASS quick

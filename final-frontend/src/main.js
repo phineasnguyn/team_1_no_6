@@ -55,8 +55,9 @@ function sessionChanged(event) {
   const cart = to.matched[0]?.path === '/cart';
   // A mounted Cart verifies its own buyer. During navigation it cannot hear the signal yet.
   if (cart && !pending && event.type !== 'pageshow') return;
-  if (!shop && event.type !== 'message') {
-    if (!to.meta.role && !current.meta.role) return;
+  const register = to.name === 'register';
+  if (register || (!shop && event.type !== 'message')) {
+    if (!register && !to.meta.role && !current.meta.role) return;
     // Hide the shell until the last guard settles. Keep the current form mounted.
     state.verifyingSession = true;
     return router.replace({ path: to.path, query: to.query, hash: to.hash, force: true });
@@ -98,7 +99,7 @@ router.beforeEach(async (to) => {
     if (!current()) return;
     if (!session?.csrf) throw Error('Invalid session');
     const same = prev?.id === state.actor?.id && prev?.role === state.actor?.role;
-    if (state.verifyingSession && !same) {
+    if (state.verifyingSession && !same && to.name !== 'register') {
       state.changingSession = true;
       state.message = '';
       state.count = 0;
