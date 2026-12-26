@@ -1,6 +1,27 @@
 vendor
 web/avatar/*
 !web/avatar/.gitkeep
+# Keep the shipped photos in sync with allowedPath in scripts/workflow/plans.mjs.
+web/collection/**
+!web/collection/0.jpg
+!web/collection/5.jpg
+!web/collection/7.jpg
+!web/collection/9.jpg
+!web/collection/12.jpg
+!web/collection/13.jpg
+!web/collection/14.jpg
+!web/collection/16.jpg
+!web/collection/17.jpg
+!web/collection/18.jpg
+!web/collection/19.jpg
+!web/collection/20.jpg
+!web/collection/21.jpg
+!web/collection/22.jpg
+!web/collection/24.jpg
+!web/collection/25.jpg
+!web/collection/26.jpg
+# An allowed name must not reopen a directory with that name.
+web/collection/*/**
 *.log
 **/*.log
 batch/log

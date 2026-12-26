@@ -47,6 +47,53 @@ test("Paths, ticket IDs and plan validation", () => {
   }
 });
 
+test("Collection keeps only the exact stock JPG paths, even with force-add", (t) => {
+  const f = fixture(t);
+  f.write(".gitignore", readFileSync(".gitignore", "utf8"));
+  f.git("config", "core.ignoreCase", "false");
+  const base = "final-api/web/collection/";
+  const sample = base + "a".repeat(32) + ".jpg";
+  const stock = [
+    0, 5, 7, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26,
+  ].map((n) => n + ".jpg");
+  for (const name of stock) {
+    const path = base + name;
+    allowedPath(path);
+    f.reject(["check-ignore", "--no-index", path], /^$/);
+  }
+  for (const path of [
+    sample,
+    base + "1".repeat(32) + ".jpg",
+    base + "013.jpg",
+    base + "27.jpg",
+    base + "sub/13.jpg",
+    base + "13.jpg/extra.png",
+    base + "13.JPG",
+    base + ".private",
+    base + "portrait.png",
+    base + "source.webp",
+  ]) {
+    assert.throws(() => allowedPath(path), /bỏ khỏi stage/);
+    assert.equal(f.git("check-ignore", "--no-index", path), path);
+  }
+  assert.throws(() => allowedPath(base.toUpperCase() + "13.jpg"), /bỏ khỏi stage/);
+  assert.throws(() => allowedPath(sample.replaceAll("/", "\\")), /bỏ khỏi stage/);
+  allowedPath("final-api/web/collection-notes/1.jpg");
+  assert.deepEqual(
+    readFileSync("final-api/.dockerignore", "utf8")
+      .split(/\r?\n/)
+      .filter((line) => line.includes("web/collection/")),
+    [
+      "web/collection/**",
+      ...stock.map((name) => "!web/collection/" + name),
+      "web/collection/*/**",
+    ],
+  );
+  f.write(sample, "synthetic fixture only\n");
+  f.git("add", "-f", sample);
+  f.reject(["commit", "-m", "test: synthetic private path [OPS-001]"], /bỏ khỏi stage/);
+});
+
 test("Order changes require full verification and a review note", () => {
   const file = "docs/plans/completed/T4-C17.md";
   const data = {

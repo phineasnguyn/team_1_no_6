@@ -38,6 +38,16 @@ export function inScope(file, scope) {
     entry.endsWith("/") ? file.startsWith(entry) : file === entry,
   );
 }
+// Keep this shipped collection allowlist in sync with both .gitignore and final-api/.dockerignore.
+const COLLECTION_DIR = "final-api/web/collection";
+const COLLECTION_PATH_RE =
+  /^(?:\.[\\/]|[\\/])*final-api[\\/]+web[\\/]+collection(?:[\\/]|$)/i;
+const SHIPPED_COLLECTION_FILES = new Set(
+  [0, 5, 7, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26].map(
+    (id) => `${COLLECTION_DIR}/${id}.jpg`,
+  ),
+);
+
 export function allowedPath(file) {
   ensure(
     !/(^|\/)(?:\.env(?:\..*)?|node_modules|vendor|\.idea|\.vscode|playwright-report|test-results)(?:\/|$)|\.(?:key|pem|pfx|log|local)$|^output\/|^final-api\/(?:batch\/log\/|web\/avatar\/(?!\.gitkeep$))/i.test(
@@ -45,6 +55,13 @@ export function allowedPath(file) {
     ) || file === ".env.example",
     "Tệp riêng hoặc sinh tự động, bỏ khỏi stage: " + file,
   );
+  if (COLLECTION_PATH_RE.test(file)) {
+    ensure(
+      SHIPPED_COLLECTION_FILES.has(file),
+      "Tệp riêng trong collection chưa cho phép phát hành, bỏ khỏi stage: " +
+        file,
+    );
+  }
 }
 
 // Use the object ids of the index or commit. Never read working files for an index decision.
