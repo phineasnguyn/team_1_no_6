@@ -97,3 +97,15 @@ Mở #orders. Tham khảo nhóm điều khiển lọc của [Supabase](https://2
 ### Ranh giới duyệt
 
 Thanh xanh đóng vai trò chuyển màn hình giữa các vai mẫu. Đăng nhập và đăng xuất chỉ mô phỏng một khách và một tài khoản. Đăng ký, lịch sử riêng, xử lý đơn No09 và gửi đơn No17 nằm ngoài lượt duyệt. Giỏ chỉ hiện bước kiểm tra, đơn quản trị chỉ mở xem nhanh. Cần duyệt thiết kế trước khi triển khai 18 màn hình, lưu cỡ, xử lý giao dịch hay xác thực qua máy chủ. Không thay đổi dữ liệu thật.
+
+### Cửa hàng Vue nội bộ · OPS-034
+
+Ngày 26/12/2026, bản Docker tại cổng 5187 có thêm 10 sản phẩm từ ảnh tham khảo Pinterest và một sản phẩm thường từ ảnh riêng. Bốn mẫu đã có bản duyệt giữ giá và số lượng đã chọn. Bảy mẫu bổ sung dùng dữ liệu minh họa. Khoảng nhiệt độ để thử bộ lọc. Ba ảnh Neve, Linde và Alta rộng 236 px nên có thể mờ khi phóng to.
+
+Ảnh, bản sao lưu và cấu hình chỉ nằm trên máy. Không dùng bộ dữ liệu này để phát hành, nộp bài hoặc mở ra mạng. Người truy cập được cửa hàng có thể xem ảnh sản phẩm. Việc loại ảnh khỏi banner không phải kiểm soát truy cập. Cần xác minh quyền sử dụng trước khi công bố.
+
+Vue ở chế độ phát triển trên localhost hoặc 127.0.0.1 đọc `VITE_LOCAL_EDITORIAL` từ `final-frontend/.env.development.local`. Chỉ điền tên tệp tải lên đã duyệt, phân cách bằng dấu phẩy, tối đa ba ảnh. Vite đưa giá trị này ra trình duyệt, tuyệt đối không chứa bí mật. Ảnh chỉ hiện lớn khi có trong kết quả mặc định, còn hàng và khớp chính xác tên tệp. Nếu không có ảnh phù hợp, chỉ thử hai ảnh mặc định có sẵn trên trang. Cài đặt mới dùng dữ liệu mẫu của dự án.
+
+**Tự thử** Mở trang chủ ở cổng 5187, bấm Brume, Fjord và Moss. Kiểm tra tên, giá, chọn cỡ M và đóng chi tiết. Chọn Tất cả sản phẩm rồi xem trang 2 ở mức 10 sản phẩm mỗi trang. Tìm Lumière để kiểm tra chỉ một kết quả, không có banner.
+
+**Vấn đáp** Tại sao chọn banner bằng tên tệp thay vì mã sản phẩm? Khi đổi số sản phẩm mỗi trang, vì sao vị trí của sơ mi có thể thay đổi?

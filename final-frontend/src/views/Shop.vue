@@ -5,6 +5,7 @@ import { computed, ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowUpRight, X, ZoomIn } from '@lucide/vue';
 import Editorial from '../components/Editorial.vue';
+import { editorialItems } from '../services/editorial';
 import { api, params, photo, price, state, notify } from '../services/api';
 import { shopQuery } from '../services/shopQuery';
 import Pager from '../components/Pager.vue';
@@ -22,11 +23,11 @@ const detail = ref(null),
 let opening = 0;
 const pieces = computed(() => {
   if (Object.keys(route.query).length || error.value) return [];
-  // Only show catalog photos curated for the campaign, never customer uploads.
-  return ['13.jpg', '0.jpg']
-    .map((avatar) => data.value.items.find((item) => item.avatar === avatar && item.quantity > 0))
-    .filter(Boolean);
+  const localPreview =
+    import.meta.env.DEV && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+  return editorialItems(data.value.items, localPreview ? import.meta.env.VITE_LOCAL_EDITORIAL : '');
 });
+const referencePhotos = computed(() => pieces.value.some((item) => !/^\d+\.jpg$/.test(item.avatar)));
 function showProduct(product, trigger) {
   // WebKit does not focus a clicked button before the dialog saves its return target.
   trigger.focus({ preventScroll: true });
@@ -186,7 +187,12 @@ function browse() {
         aria-label="Tìm sản phẩm"
       /><button class="plain" aria-label="Tìm kiếm"><Search :size="19" /></button></form
   ></Teleport>
-  <Editorial :pieces="pieces" @detail="showProduct" @browse="browse" />
+  <Editorial
+    :class="{ 'reference-photos': referencePhotos }"
+    :pieces="pieces"
+    @detail="showProduct"
+    @browse="browse"
+  />
   <section class="wrap" id="shop">
     <p v-if="!state.checkingShop && !state.csrf" class="error" role="alert">
       Chưa xác minh được phiên đăng nhập.
@@ -297,6 +303,21 @@ function browse() {
   </dialog>
 </template>
 <style scoped>
+.reference-photos :deep(.feature-photo) {
+  object-position: 18% top;
+}
+
+@media (max-width: 1020px) {
+  :global(header.mast:has(+ main .editorial.reference-photos)) {
+    position: relative;
+    background: var(--ink);
+  }
+
+  .reference-photos :deep(.spread--first) {
+    min-height: max(510px, calc(95svh - 10rem));
+  }
+}
+
 .piece-info .weather {
   color: var(--ink);
   font-size: 0.9rem;
