@@ -125,3 +125,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - Ngoài phạm vi B04, cần kiểm No07 khi đổi từ /admin/products/?id=1 sang /admin/products/?id=2. Chromium giữ tên sản phẩm 1 sau khi xác minh phiên, URL không có dấu gạch cuối chuyển đúng. Chỉ thử đọc, chưa thử lưu. F03 và F06 vẫn mở.
 - 26/12/2026 · [OPS-041](plans/completed/OPS-041.md) · PASS quick
 - 26/12/2026 · [T4-B05-2](plans/completed/T4-B05-2.md) · PASS quick
+- 26/12/2026 · [T4-B07-1](plans/completed/T4-B07-1.md) · PASS quick
