@@ -1,9 +1,11 @@
 <script setup>
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { state, api, photo, formData } from '../services/api';
 import PhotoField from '../components/PhotoField.vue';
 import FormField from '../components/FormField.vue';
 
+const router = useRouter();
 const name = ref(state.actor?.name);
 const avatar = ref(null);
 const credentials = ref({});
@@ -12,6 +14,16 @@ const instance = ref(0);
 const feedback = () => reactive({ errors: {}, error: '', success: '' });
 const info = feedback();
 const security = feedback();
+// Invalidate only the password form on rotation. The name and selected photo belong to the same user.
+watch(
+  () => state.csrf,
+  () => {
+    credentials.value = {};
+    security.errors = {};
+    security.error = security.success = '';
+  },
+  { flush: 'sync' },
+);
 const fields = [
   ['current', 'Mật khẩu hiện tại'],
   ['password', 'Mật khẩu mới'],
@@ -23,7 +35,9 @@ function clear(form, key) {
   form.error = form.success = '';
 }
 async function save(change) {
-  if (busy.value) return;
+  if (busy.value || state.verifyingSession) return;
+  const route = router.currentRoute.value;
+  const token = state.csrf;
   const form = change ? security : info;
   busy.value = true;
   form.errors = {};
@@ -48,7 +62,14 @@ async function save(change) {
     }
     form.success = change ? 'Đã đổi mật khẩu.' : 'Đã cập nhật hồ sơ.';
   } catch (e) {
-    if (e.code === 422 && Object.keys(e.errors || {}).length) form.errors = e.errors;
+    if (token !== state.csrf) return;
+    if (e.code === 403 && router.currentRoute.value === route && !state.verifyingSession) {
+      // A missed signal must not leave the next manual submission using the same stale token.
+      state.verifyingSession = true;
+      await router.replace({ path: route.path, query: route.query, hash: route.hash, force: true });
+      form.error =
+        token === state.csrf ? e.message : 'Phiên đã thay đổi. Vui lòng kiểm tra thông tin rồi gửi lại.';
+    } else if (e.code === 422 && Object.keys(e.errors || {}).length) form.errors = e.errors;
     else form.error = e.message;
   } finally {
     busy.value = false;
@@ -104,7 +125,7 @@ async function save(change) {
             :disabled="busy"
           />
         </FormField>
-        <small>Dùng 8–32 ký tự, có chữ và số. Chấp nhận chữ tiếng Việt, tối đa 72 byte UTF-8.</small>
+        <small>Dùng 8–32 ký tự, có chữ và số. Có thể dùng chữ tiếng Việt.</small>
         <p v-if="security.error" role="alert" class="error">{{ security.error }}</p>
         <p v-if="security.success" role="status">{{ security.success }}</p>
         <button :disabled="busy">Đổi mật khẩu</button>

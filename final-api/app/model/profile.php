@@ -43,7 +43,7 @@ function updateProfile(array $who, array $a): array
             }
             if ($change) {
                 $pw = validatePasswordChange($a, $user['password']);
-                query('UPDATE users SET password=?,session_version=session_version+1,reset_requested=0,reset_requested_at=NULL WHERE id=?', [password_hash($pw, PASSWORD_DEFAULT),$id]);
+                query('UPDATE users SET password=?,session_version=session_version+1,reset_requested=0,reset_requested_at=NULL WHERE id=?', [hashPassword($pw),$id]);
             } else {
                 query('UPDATE users SET name=?,avatar=COALESCE(?,avatar) WHERE id=?', [$name,$file,$id]);
             }

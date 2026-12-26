@@ -10,7 +10,7 @@ const mail = (process.env.MAIL_URL || "http://127.0.0.1:8025").replace(
   "",
 );
 const email = "qa-" + randomUUID() + "@example.test";
-const password = "Qa9" + randomUUID().slice(0, 12);
+const password = "ế".repeat(24) + "1"; // 25 code points, 73 UTF-8 bytes.
 
 async function client(base = api) {
   let cookie;
@@ -117,6 +117,20 @@ assert.equal(
 
 let id;
 try {
+  for (const value of ["a123456\0", "ế".repeat(32) + "1"]) {
+    const invalid = await guest(
+      "/user/register.php",
+      {
+        email,
+        password: value,
+        confirm: value,
+        name: "QA Tài khoản",
+      },
+      [422],
+    );
+    assert.ok(invalid.errors.password);
+  }
+  assert.ok(!(await account()));
   await guest("/user/register.php", {
     email,
     password,
@@ -170,6 +184,7 @@ try {
   console.log(
     "PASS activation: malformed input, two sessions, one winner, reuse denied",
   );
+  await login(await client(), "ế".repeat(24) + "2", [401]);
   await login(guest, password);
   await guest("/shop/cart.php");
 
@@ -284,10 +299,7 @@ try {
   for (const [value, expected] of [
     ["đ".repeat(6) + "1", "Mật khẩu từ 8 đến 32 ký tự."],
     ["a".repeat(32) + "1", "Mật khẩu từ 8 đến 32 ký tự."],
-    [
-      "ế".repeat(24) + "1",
-      "Mật khẩu không được vượt quá 72 byte hoặc chứa ký tự NUL.",
-    ],
+    ["a123456\0", "Mật khẩu không được chứa ký tự NUL."],
     ["12345678", "Mật khẩu phải có cả chữ và số."],
     ["đ".repeat(8), "Mật khẩu phải có cả chữ và số."],
   ]) {
@@ -304,7 +316,7 @@ try {
     assert.equal(result.errors.password, expected);
   }
   let previous = password;
-  for (const value of [maxBytes, maxLength]) {
+  for (const value of [maxBytes, maxLength, "🧣".repeat(30) + "a1"]) {
     await profile("/user/profile.php", {
       action: "password",
       current: previous,
@@ -325,6 +337,9 @@ try {
         [422],
       );
       assert.ok(denied.errors.current);
+    }
+    if (value.startsWith("🧣")) {
+      await login(await client(), value.slice(0, -1) + "2", [401]);
     }
     previous = value;
   }

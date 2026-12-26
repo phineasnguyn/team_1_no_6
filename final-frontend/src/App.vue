@@ -18,7 +18,7 @@ async function logout() {
 }
 </script>
 <template>
-  <div class="shell">
+  <div v-show="!state.verifyingSession" class="shell">
     <SiteHeader @logout="logout" />
     <main :class="{ 'admin-space': $route.meta.role === 'admin' }">
       <RouterView
@@ -26,7 +26,7 @@ async function logout() {
         :key="
           ['/orders', '/profile'].includes($route.matched[0]?.path)
             ? $route.path + ':' + state.actor?.role + ':' + state.actor?.id
-            : ['/admin/categories', '/admin/products'].includes($route.path)
+            : ['/admin/categories', '/admin/products'].includes($route.matched[0]?.path)
               ? $route.fullPath
               : $route.path
         "

@@ -115,3 +115,19 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [OPS-036](plans/completed/OPS-036.md) · PASS full
 - 26/12/2026 · [OPS-037](plans/completed/OPS-037.md) · PASS quick
   - [QA-01 và 7 nhánh local](testing/QA-01.md) · 65/67 nhóm đạt lần này gồm 53 nhóm chức năng của 18 màn hình. Gmail có biên bản cũ, Actions chưa chạy. Đã sửa tổng tồn No07 sau hoàn kho tại 8f5eae1. Chưa đẩy nhánh, mở PR, đổi main hoặc tag.
+- 26/12/2026 · [OPS-040](plans/completed/OPS-040.md) · PASS quick
+  - [Ma trận T5.2 và kế hoạch khắc phục](testing/OPS-040.md) · 60/67 nhóm đạt, 6 nhóm có lỗi, EM2 chưa chạy. Full 154 Chromium, kiểm riêng 30 Firefox và 13 WebKit. Ưu tiên F01 trước khi dùng chung máy. Chưa sửa ứng dụng hay phát hành.
+- 26/12/2026 · [T2-A01-6](plans/completed/T2-A01-6.md) · PASS quick
+- 26/12/2026 · [T4-A12-4](plans/completed/T4-A12-4.md) · PASS quick
+- 26/12/2026 · [T5-A14-2](plans/completed/T5-A14-2.md) · PASS quick
+- 26/12/2026 · [T4-B04-2](plans/completed/T4-B04-2.md) · PASS full
+- OPS-040 · Đã sửa F01, F04, F05, F02 trên nhánh local. T5 full đạt 183/183 Playwright Chromium, 4 Vitest, 9 kiểm tra agent, 12 workflow và các nhóm API gồm quyền, đơn hàng, kho và Mailpit. WebKit đạt 29/29 ca mới. Firefox đạt hai nhóm 7 và 22, khi chạy lặp có một timeout mở menu lúc Home đang tải. Theo dõi riêng bài thử đăng xuất.
+- Ngoài phạm vi B04, cần kiểm No07 khi đổi từ /admin/products/?id=1 sang /admin/products/?id=2. Chromium giữ tên sản phẩm 1 sau khi xác minh phiên, URL không có dấu gạch cuối chuyển đúng. Chỉ thử đọc, chưa thử lưu. F03 và F06 vẫn mở.
+- 26/12/2026 · [OPS-041](plans/completed/OPS-041.md) · PASS quick
+- 26/12/2026 · [T4-B05-2](plans/completed/T4-B05-2.md) · PASS quick
+- 26/12/2026 · [T4-B07-1](plans/completed/T4-B07-1.md) · PASS quick
+- 26/12/2026 · [T5-C18-3](plans/completed/T5-C18-3.md) · PASS quick
+- 26/12/2026 · [T4-B07-2](plans/completed/T4-B07-2.md) · PASS full
+- 26/12/2026 · [Hồi quy OPS-040](testing/OPS-040-retest.md) · Đã xử lý F03, No07, F06 và lỗi quay về No06/07. T5 full 214/214 Chromium. Firefox và WebKit mỗi bên 51/51 ca chọn lọc. 63 nhóm đạt trọn vẹn, 12b và 14a còn D01, EM2 và QA3 chưa chạy. Chỉ local.
+- 27/12/2026 · [T4-A12-5](plans/completed/T4-A12-5.md) · PASS full
+- 27/12/2026 · [Ứng viên T5.3](testing/T5.3.md) · D01 và EM2 đạt. 214/214 Chromium, các bộ API và 9/9 thư thật vào hộp đến. 66/67 nhóm có bằng chứng trước CI, kiểm tra QA3 trên đúng SHA của PR và main. Xem [yêu cầu Argon2id](decisions/003-password-unicode.md) khi triển khai hoặc hoàn tác.

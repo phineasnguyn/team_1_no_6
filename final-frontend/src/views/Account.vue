@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref, watch, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api, formData } from '../services/api';
+import { api, formData, state } from '../services/api';
 import FormField from '../components/FormField.vue';
 import PhotoField from '../components/PhotoField.vue';
 const route = useRoute();
@@ -65,6 +65,7 @@ if (activate) {
 async function submit() {
   // The URL may already have changed while the router is verifying the next session.
   if (window.location.hash.slice(1) !== route.fullPath) return;
+  if (isRegister && (state.verifyingSession || state.actor)) return;
   if (activate || busy.value || step.value === 3) return;
   busy.value = true;
   error.value = '';
@@ -155,7 +156,7 @@ async function submit() {
                 autocomplete="new-password"
                 required
             /></FormField>
-            <small>Dùng 8–32 ký tự, có chữ và số. Chấp nhận chữ tiếng Việt, tối đa 72 byte UTF-8.</small>
+            <small>Dùng 8–32 ký tự, có chữ và số. Có thể dùng chữ tiếng Việt.</small>
             <FormField
               label="Nhập lại mật khẩu"
               :error="errors.confirm"

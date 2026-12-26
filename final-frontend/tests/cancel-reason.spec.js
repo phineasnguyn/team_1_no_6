@@ -60,6 +60,66 @@ for (const admin of [true, false]) {
   const path = admin ? adminPath : buyerPath;
   const field = admin ? 'cancel_reason' : 'reason_detail';
 
+  test(screen + ' · ký tự ngoài BMP, giới hạn 255 và chỉ hủy một lần', async ({ page, baseURL }) => {
+    const { id, detail } = await createOrder({ page, baseURL }, admin);
+    const before = await detail();
+    const count = (await mailbox()).total;
+    const valid = '🧣'.repeat(255);
+    const invalid = valid + '🧣';
+    const rejected = await post(
+      page.request,
+      path,
+      admin
+        ? { id, action: 'cancel', status: 1, cancel_reason: invalid }
+        : { id, cancel_reason: 'Khác', reason_detail: invalid },
+      422,
+    );
+    const message = 'Lý do hủy không được vượt quá 255 ký tự.';
+    expect(rejected.errors[field]).toBe(message);
+    const posts = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith(path)) posts.push(r.postDataJSON()[field]);
+    });
+    await page.goto((admin ? '/#/admin/orders' : '/#/orders') + '?id=' + id);
+    await page.getByRole('button', { name: 'Hủy đơn', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    if (!admin) await dialog.getByRole('combobox').selectOption({ label: 'Khác' });
+    const input = dialog.getByRole('textbox');
+    const submit = dialog.getByRole('button', { name: 'Xác nhận hủy' });
+    await input.fill('🧣'.repeat(128));
+    await expect(input).toHaveValue('🧣'.repeat(128));
+    await input.fill(valid);
+    await input.press('End');
+    await page.keyboard.insertText('🧣');
+    await expect(input).toHaveValue(invalid);
+    await expect(dialog.getByRole('alert')).toHaveText(message);
+    await submit.click();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(posts).toHaveLength(0);
+    expect(await detail()).toEqual(before);
+    expect((await mailbox()).total).toBe(count);
+    await input.fill('\u3000' + valid + '\u200b');
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await submit.evaluate((el) => {
+      el.click();
+      el.click();
+    });
+    await expect(page.locator('.status')).toHaveText('Đã hủy');
+    expect(posts).toEqual([valid]);
+    const after = await detail();
+    expect(after.cancel_reason).toBe(valid);
+    expect(after.history.at(-1).note).toBe(valid);
+    expect(after.history.map((h) => h.to_status)).toEqual([1, 9]);
+    expect(after.items[0].stock).toBe(before.items[0].stock + 1);
+    const inbox = await mailbox();
+    expect(inbox.total).toBe(count + 1);
+    const messageId = inbox.messages.find(
+      (m) => m.Subject === '[Mini Shop] Đơn ' + before.order_code + ' đã hủy',
+    )?.ID;
+    expect(messageId).toBeTruthy();
+    expect((await mailbox('message/' + encodeURIComponent(messageId))).Text).toContain(valid);
+  });
+
   test(screen + ' · API kiểm lý do trước khi hủy, hoàn kho và gửi thư', async ({ page, baseURL }) => {
     const { id, detail } = await createOrder({ page, baseURL }, admin);
     const before = await detail();
@@ -177,3 +237,25 @@ for (const admin of [true, false]) {
     },
   );
 }
+
+test('No18 · đổi sang lý do có sẵn không gửi nháp đã ẩn', async ({ page, baseURL }) => {
+  const { id, detail } = await createOrder({ page, baseURL }, false);
+  const before = await detail();
+  await page.goto('/#/orders?id=' + id);
+  await page.getByRole('button', { name: 'Hủy đơn', exact: true }).click();
+  const d = page.getByRole('dialog');
+  const choice = d.getByRole('combobox');
+  await choice.selectOption({ label: 'Khác' });
+  await d.getByRole('textbox').fill('🧣'.repeat(256));
+  await expect(d.getByRole('alert')).toBeVisible();
+  await choice.selectOption({ label: 'Đặt nhầm' });
+  await expect(d.getByRole('alert')).toHaveCount(0);
+  const sent = page.waitForRequest('**' + buyerPath);
+  await d.getByRole('button', { name: 'Xác nhận hủy' }).click();
+  await expect(page.locator('.status')).toHaveText('Đã hủy');
+  const after = await detail();
+  expect(after.items[0].stock).toBe(before.items[0].stock + 1);
+  expect(after.history.map((h) => h.to_status)).toEqual([1, 9]);
+  expect(after.history.at(-1).note).toBe('Đặt nhầm');
+  expect((await sent).postData()).not.toContain('🧣');
+});
