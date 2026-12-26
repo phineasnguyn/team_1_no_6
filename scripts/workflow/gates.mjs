@@ -31,6 +31,9 @@ const reviewedT4 = "ee8f5be3039cf584b9cf7bd21841754ecd77b5a1";
 const t5Base = "4afe3fc38b41e609805cccdf60a9a48183572664";
 const candidateT4 = "1c79e93a28aa0f624a2b154546999b3b0d19db0d";
 const reviewedT5 = "1108af30e33f3e3404556c8aafae796e636f13fd";
+// Work branches must include the published T5.1 tree in their history.
+// It is a provenance check, never an exemption from commit verification.
+const releasedT51 = "49545ff2e2c41218545a3bd252403c30eb22e87b";
 const nullOid = /^0+$/;
 const has = (...args) =>
   spawnSync("git", args, { stdio: "ignore" }).status === 0;
@@ -352,8 +355,16 @@ export function range(base, tip, branch) {
   const t5Release =
     branch === "release/t5" ||
     /^refs\/tags\/checkpoint-t5(?:\.\d+)*$/.test(branch);
+  const t5Work =
+    branch === "design/nordic-atelier" ||
+    /^(?:chore|design|feat|fix|test)\/t5-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(
+      branch,
+    );
   const releasing =
-    t5Release || t4Release || ["release/t2.2", "main"].includes(branch);
+    t5Work ||
+    t5Release ||
+    t4Release ||
+    ["release/t2.2", "main"].includes(branch);
   if (
     releasing ||
     onT4 ||
@@ -366,7 +377,8 @@ export function range(base, tip, branch) {
       (submission === "T4" &&
         (branch === "main" ||
           (branch.startsWith("fix/t4-") && branch !== "fix/t4-retest")));
-    const promoteT5 = t5Release || (branch === "main" && submission === "T5");
+    const promoteT5 =
+      t5Work || t5Release || (branch === "main" && submission === "T5");
     const expected = promoteT5 ? "T5" : promoteT4 ? "T4" : "T2";
     ensure(
       submission === expected,
@@ -380,6 +392,11 @@ export function range(base, tip, branch) {
           ),
         branch + " thiếu lịch sử ứng viên T4 hoặc bản T5 đã kiểm tra.",
       );
+      if (t5Work)
+        ensure(
+          has("merge-base", "--is-ancestor", releasedT51, end),
+          branch + " thiếu lịch sử phát hành T5.1.",
+        );
       if (branch === "main") {
         // The incoming tree cannot authorize a jump from T2 directly to T5.
         ensure(
