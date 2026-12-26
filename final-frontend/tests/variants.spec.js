@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test';
+async function login(page, admin = false) {
+  expect(process.env.TEST_DB).toBe('isolated');
+  const check = await page.request.get('/api/session.php', { maxRedirects: 0 });
+  expect(check.headers()['x-winter-test']).toBe('isolated');
+  await page.goto('/#/login');
+  await page.locator('[autocomplete=username]').fill(admin ? 'admin001' : 'user2@example.test');
+  await page.locator('[autocomplete=current-password]').fill(admin ? 'Admin123!' : 'User123!');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page.locator('h1')).toHaveText('Xin chào');
+}
+test('No07 · sửa cỡ, khoảng nhiệt và xem lại, chưa ghi kho', async ({ page }) => {
+  await login(page, true);
+  await page.goto('/#/admin/products?id=11');
+  await expect(page.getByRole('heading', { name: 'Sửa sản phẩm' })).toBeVisible();
+  await expect(page.locator('.size-editor input[type=number]')).toHaveCount(4);
+  await page.getByLabel('Từ (°C)').fill('17');
+  await page.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(page.getByRole('alert')).toContainText('nhiệt độ tối thiểu');
+  await page.getByLabel('Từ (°C)').fill('-2');
+  await page.locator('.size-editor input[type=number]').first().fill('3');
+  await page.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(page.locator('dl')).toContainText('-2');
+  await expect(page.locator('dl')).toContainText('15');
+  await expect(page.locator('dl')).toContainText('XL');
+  const p = (await (await page.request.get('/api/admin/products.php?id=11')).json()).data;
+  expect(p.quantity).toBe(14);
+  expect(p.temp_min).toBe(8);
+});
+test('No15/16 · cùng mẫu hai cỡ, chỉ sửa và xóa đúng dòng', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  await page.goto('/#/?q=Siena&temp=12');
+  const product = page.locator('article');
+  const button = (scope, name) => scope.getByRole('button', { name, exact: true });
+  await expect(button(product, 'Thêm vào giỏ')).toBeDisabled();
+  await button(product, 'M').click();
+  await product.locator('h3 button').click();
+  const detail = page.locator('dialog.piece');
+  await expect(button(detail, 'M')).toHaveAttribute('aria-pressed', 'true');
+  await button(detail, 'Thêm vào giỏ').click();
+  await expect(detail).toBeHidden();
+  await button(product, 'L').click();
+  await button(product, 'Thêm vào giỏ').click();
+  await expect(page.getByLabel('Giỏ hàng')).toHaveText('2');
+  await page.getByLabel('Giỏ hàng').click();
+  const lines = page.locator('tbody tr');
+  await expect(lines).toHaveCount(2);
+  const m = lines.filter({ hasText: 'Cỡ M' }),
+    l = lines.filter({ hasText: 'Cỡ L' });
+  await button(m, '+').click();
+  await expect(m.getByRole('spinbutton')).toHaveValue('2');
+  await expect(l.getByRole('spinbutton')).toHaveValue('1');
+  await button(page, 'Đặt hàng').click();
+  await expect(page.getByRole('heading', { name: 'Thông tin nhận hàng' })).toBeVisible();
+  await expect(l).toHaveCount(1);
+  await button(page, 'Về giỏ hàng').click();
+  page.on('dialog', (d) => d.accept());
+  await button(m, 'Xóa').click();
+  await expect(lines).toHaveCount(1);
+  await button(l, 'Xóa').click();
+  await expect(lines).toHaveCount(0);
+});

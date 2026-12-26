@@ -10,7 +10,14 @@ test('T5 · report period, stock deep link', async ({ page: p }) => {
   await login(p, true);
   await p.getByText('Báo cáo bán hàng', { exact: false }).click();
   await expect(p.locator('.metrics strong')).toHaveCount(5);
-  await expect(p.locator('details tbody tr')).toHaveCount(12);
+  await expect(
+    p.locator('details').filter({ hasText: 'Số liệu theo tháng' }).locator('tbody tr'),
+  ).toHaveCount(12);
+  const allocation = p.locator('details').filter({ hasText: 'Doanh thu và tồn kho theo cỡ' });
+  await allocation.locator('summary').click();
+  const siena = allocation.locator('tbody tr').filter({ hasText: 'Trench dáng dài Siena' });
+  await expect(siena).toHaveCount(4);
+  await expect(siena.filter({ has: p.getByRole('cell', { name: 'M', exact: true }) })).toBeVisible();
   await expect(p.locator('canvas')).toHaveCount(2);
   await expect(p.locator('canvas').first()).toBeVisible();
   await p.getByLabel('Từ tháng').fill('1998-01');
@@ -47,14 +54,18 @@ test('No10 · kỳ áp dụng độc lập với ô nhập, lỗi và phản h�
     to = p.getByLabel('Đến tháng');
   const apply = p.getByRole('button', { name: 'Xem', exact: true });
   await expect(period).toBeVisible();
-  await expect(p.locator('details tbody tr')).toHaveCount(12);
+  await expect(
+    p.locator('details').filter({ hasText: 'Số liệu theo tháng' }).locator('tbody tr'),
+  ).toHaveCount(12);
   const initial = await period.textContent();
   await from.fill('2000-01');
   await to.fill('2001-12');
   await expect(period).toHaveText(initial);
   await apply.click();
   await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2001-12');
-  await expect(p.locator('details tbody tr')).toHaveCount(24);
+  await expect(
+    p.locator('details').filter({ hasText: 'Số liệu theo tháng' }).locator('tbody tr'),
+  ).toHaveCount(24);
   await expect(p.locator('canvas')).toHaveCount(2);
   await expect(p.getByText('Chưa có sản phẩm bán ra trong kỳ.')).toBeVisible();
   await to.fill('2002-01');
@@ -94,7 +105,9 @@ test('No10 · kỳ áp dụng độc lập với ô nhập, lỗi và phản h�
   await p.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   );
-  await expect(p.locator('details tbody tr')).toHaveCount(2);
+  await expect(
+    p.locator('details').filter({ hasText: 'Số liệu theo tháng' }).locator('tbody tr'),
+  ).toHaveCount(2);
   await expect(to).toHaveValue('2000-02');
   await expect(p.locator('canvas')).toHaveCount(2);
   await expect(p.getByRole('alert')).toHaveCount(0);
@@ -109,6 +122,8 @@ test('No10 · kỳ áp dụng độc lập với ô nhập, lỗi và phản h�
   await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2000-02');
   await apply.click();
   await expect(period).toHaveText('Kỳ đang hiển thị từ 2000-01 đến 2000-03');
-  await expect(p.locator('details tbody tr')).toHaveCount(3);
+  await expect(
+    p.locator('details').filter({ hasText: 'Số liệu theo tháng' }).locator('tbody tr'),
+  ).toHaveCount(3);
   await expect(p.getByRole('alert')).toHaveCount(0);
 });

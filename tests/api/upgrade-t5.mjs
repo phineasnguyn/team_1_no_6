@@ -83,11 +83,24 @@ const stats = (db) =>
 assert.equal(stats(copy), "3\t1\t1\t1\t149\t1");
 sql(copy, read("04-history"));
 assert.equal(stats(copy), "3\t33\t33\t91\t149\t1");
+// Apply only the schema upgrade. A real store must never receive the demo allocation.
+sql(copy, read("05-variants"));
+assert.equal(stats(copy), "3\t33\t33\t91\t149\t1");
+assert.equal(
+  sql(
+    copy,
+    `SELECT (SELECT COUNT(*) FROM carts WHERE size_code=''),
+ (SELECT COUNT(*) FROM order_details WHERE size_code=''),
+ (SELECT COUNT(*) FROM products WHERE temp_min IS NOT NULL OR temp_max IS NOT NULL),
+ (SELECT COUNT(*) FROM product_sizes)`,
+  ),
+  "1\t33\t0\t0",
+);
 sql(restore, backup);
 assert.ok(
   dump(restore) === backup && dump(source) === backup,
   "Check restore and unchanged source",
 );
 console.log(
-  "PASS T4 snapshot, optional 04 on a copy, 33 orders, 91 events, stock 149, cart 3, verified restore",
+  "PASS T4 snapshot, optional 04 and schema 05 on a copy, 33 orders, 91 events, stock 149, cart 3, verified restore",
 );

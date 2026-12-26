@@ -148,6 +148,35 @@ onMounted(() => load(true));
           </div>
         </div>
       </div>
+      <details v-if="r.size_breakdown?.length">
+        <summary>Doanh thu và tồn kho theo cỡ</summary>
+        <p>
+          Đã bán và doanh thu tính theo ngày giao thành công trong kỳ. Tồn kho là số lượng hiện tại. Hàng
+          không chia cỡ vẫn nằm trong tổng chung.
+        </p>
+        <div class="table">
+          <table>
+            <thead>
+              <tr>
+                <th>Sản phẩm</th>
+                <th>Cỡ</th>
+                <th>Còn lại</th>
+                <th>Đã bán</th>
+                <th>Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in r.size_breakdown" :key="p.product_id + '-' + p.size_code">
+                <td>{{ p.name }}</td>
+                <td>{{ p.size_code }}</td>
+                <td>{{ p.stock }}</td>
+                <td>{{ p.sold }}</td>
+                <td>{{ price(p.amount) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
     </template>
   </section>
 </template>

@@ -301,7 +301,9 @@ async function change() {
           </thead>
           <tbody>
             <tr v-for="p in order.items" :key="p.id">
-              <td>{{ p.product_name }}</td>
+              <td>
+                {{ p.product_name }}<span v-if="p.size_code"> · Cỡ {{ p.size_code }}</span>
+              </td>
               <td>{{ price(p.price) }}</td>
               <td>{{ p.quantity }}</td>
               <td>{{ price(p.price * p.quantity) }}</td>

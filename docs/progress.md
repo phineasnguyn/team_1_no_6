@@ -106,3 +106,5 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [OPS-029](plans/completed/OPS-029.md) · PASS quick
 - 26/12/2026 · [OPS-030](plans/completed/OPS-030.md) · PASS quick
 - 26/12/2026 · [OPS-031](plans/completed/OPS-031.md) · PASS full
+- 26/12/2026 · [OPS-032](plans/completed/OPS-032.md) · PASS full
+  - FEATURE-01 đến FEATURE-03 · 148/148 Playwright, 12/12 workflow, 9/9 điều phối, 2/2 Vitest, API, kiểm tra mã và build đạt. Ca chuyên biệt độc lập đạt khi tranh chiếc cuối, hủy đồng thời, hoàn kho sau nhập tối đa, lỗi lịch sử và xác nhận email Mailpit. Thử thêm trên trình duyệt 360 px với dữ liệu thật của DB thử cho No07, No10, No18. [Tự thử và vấn đáp](learning/feature-01-03.md). Cần SQL 05 trước khi dùng mã mới. Không nạp 06 vào dữ liệu cũ.

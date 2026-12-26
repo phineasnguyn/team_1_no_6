@@ -36,7 +36,7 @@ Tài khoản mẫu dành cho học tập. Không dùng lại mật khẩu thật
 
 ## Cài trực tiếp trên máy khác
 - Dùng PHP 8.6.0 có pdo_mysql, mbstring, fileinfo, openssl, Composer 2, Node 26.14.0 và MySQL 8.4. Bật upload ≥ 2 MiB và đặt múi giờ MySQL +07:00.
-- Tạo DB final_course dùng utf8mb4. Nhập 01-schema.sql, 02-seed.sql, 03-orders.sql theo thứ tự. Chỉ dùng 04-history.sql cho bản demo mới cần dữ liệu minh họa. Cấp tài khoản ứng dụng riêng SELECT, INSERT, UPDATE, DELETE.
+- Tạo DB final_course dùng utf8mb4. Nhập 01-schema.sql, 02-seed.sql, 03-orders.sql theo thứ tự. Chỉ dùng 04-history.sql cho bản demo mới cần dữ liệu minh họa. Tiếp theo nhập 05-variants.sql (bắt buộc). Chỉ nhập 06-variant-demo.sql trên bản mẫu mới, chưa phát sinh giao dịch. Cấp tài khoản ứng dụng riêng SELECT, INSERT, UPDATE, DELETE.
 - Đặt DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, APP_URL trong môi trường PHP. Dùng Mailpit nội bộ, chỉ định SMTP_HOST và SMTP_PORT tương ứng. Trong final-api chạy `composer install`, sau đó `php -S 127.0.0.1:8000 router.php`.
 - Trong terminal khác, vào final-frontend, chạy `npm ci` rồi `npm run dev -- --host 127.0.0.1`. Dùng nhất quán 127.0.0.1. PHP CLI dùng cho phát triển và demo ngắn.
 
@@ -44,7 +44,7 @@ Tài khoản mẫu dành cho học tập. Không dùng lại mật khẩu thật
 Trong final-frontend cài `npm ci` và `npx playwright install chromium`. Từ gốc repo chạy `node scripts/check.mjs quick` và `node scripts/verify-checkpoint.mjs T5`. Đặt LOCAL_PHP=1 nếu dùng PHP trực tiếp. Trên máy đã chuẩn bị dùng `./scripts/local.ps1 quick` để chọn đúng phiên bản portable.
 
 ### Bộ full ghi dữ liệu
-Dùng stack thử riêng mới tạo có đủ SQL 01–04. Không trỏ tới DB demo. Trên máy Docker với cổng 5173, 8000 và 8025 đang trống, có thể chạy PowerShell sau khi đã cài gói và Chromium như trên. Dùng cửa sổ PowerShell riêng với cấu hình Compose mặc định, đóng cửa sổ sau khi kiểm tra để bỏ các biến thử. Không dùng đoạn lệnh T5 này cho nhánh T4 cũ.
+Dùng stack thử riêng mới tạo có đủ SQL 01–06. Không trỏ tới DB demo. Trên máy Docker với cổng 5173, 8000 và 8025 đang trống, có thể chạy PowerShell sau khi đã cài gói và Chromium như trên. Dùng cửa sổ PowerShell riêng với cấu hình Compose mặc định, đóng cửa sổ sau khi kiểm tra để bỏ các biến thử. Không dùng đoạn lệnh T5 này cho nhánh T4 cũ.
 ```powershell
 $env:DB_NAME='winter_test'
 $env:COMPOSE_DISABLE_ENV_FILE='1'
@@ -80,3 +80,11 @@ Remove-Item Env:COMPOSE_PROJECT_NAME,Env:DB_NAME,Env:TEST_DB
 if ($result) { throw 'Full chưa đạt' }
 ```
 Khi đóng việc có thay đổi rủi ro cao, thay dòng chạy full ở trên bằng `node scripts/task.mjs finish MÃ full` sau khi chuẩn bị [kế hoạch](PLANS.md) và stage mã. Chạy trong terminal riêng với cấu hình SMTP mặc định và mật khẩu DB thử. Bộ full từ T5 đối chiếu dấu hiệu môi trường thử qua PHP và Vite. Trên máy Windows chạy trực tiếp, đọc [thiết lập QA](docs/testing/windows.md). Xem bằng chứng theo [T2](docs/testing/t2.md), [T4](docs/testing/t4.md) và [T5](docs/testing/t5.md).
+
+### Thử nhiệt độ và cỡ trên bản Nordic
+
+[Xem bài tự thử, câu hỏi vấn đáp và cách kiểm tra kết quả](docs/learning/feature-01-03.md).
+
+- Mở [Siena ở 12 °C](http://127.0.0.1:5173/#/?q=Siena&temp=12). Chọn M, mở ảnh và thêm vào giỏ. Thêm L, thay đổi số lượng M. Cả hai dòng phải giữ cỡ ở bước xác nhận và trong đơn. Đặt hàng mới trừ kho, hủy hợp lệ hoàn đúng từng cỡ.
+- Đăng nhập quản trị, mở [Siena](http://127.0.0.1:5173/#/admin/products?id=11). Xem thử thay đổi tồn M. Nếu quản trị viên khác đã sửa, tải lại trước khi lưu. Trong báo cáo mở **Doanh thu và tồn kho theo cỡ**.
+- Xem [nâng cấp và hoàn tác](docs/architecture/upgrades.md) trước khi chạy trên dữ liệu có sẵn. Chạy riêng `node tests/api/variants.mjs` với biến QA đã xác minh trên stack mẫu 01–06 mới, giỏ rỗng và Mailpit. Bộ này tạo đơn và ghi kho, dùng stack mới khác để chạy full.

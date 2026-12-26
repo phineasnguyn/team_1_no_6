@@ -14,7 +14,7 @@ const data = ref({ items: [] }),
   error = ref(''),
   busy = ref(false);
 import Filters from '../components/Filters.vue';
-const initial = { q: '', category_id: '', min: '', max: '', sort: '', per_page: 10 };
+const initial = { q: '', category_id: '', min: '', max: '', temp: '', sort: '', per_page: 10 };
 const filterForm = ref(null);
 const detail = ref(null),
   selected = ref(null),
@@ -37,6 +37,7 @@ watch([() => route.fullPath, () => state.csrf, data], () => detail.value?.close(
 
 const filters = reactive({ ...initial, ...shopQuery(route.query) }),
   qty = ref({}),
+  chosen = ref({}),
   adding = ref(false),
   canShop = computed(() => !state.checkingShop && !!state.csrf);
 let buyer = 0;
@@ -46,6 +47,7 @@ watch(
     buyer++;
     adding.value = false;
     qty.value = {};
+    chosen.value = {};
   },
   { flush: 'sync' },
 );
@@ -59,6 +61,7 @@ function clear() {
   load();
 }
 async function add(p, fromDetail = false) {
+  if (p.sizes?.length && !p.sizes.some((s) => s.size_code === chosen.value[p.id] && s.quantity)) return;
   if (!canShop.value || busy.value || adding.value || !p.quantity) return;
   if (!state.actor) {
     return router.push({ name: 'login', query: { shop: '1', ...shopQuery(route.query) } });
@@ -75,6 +78,7 @@ async function add(p, fromDetail = false) {
       {
         action: 'add',
         product_id: p.id,
+        ...(p.sizes?.length ? { size_code: chosen.value[p.id] } : {}),
         quantity: qty.value[p.id] ?? 1,
       },
       current,
@@ -82,7 +86,9 @@ async function add(p, fromDetail = false) {
     if (!current()) return;
     state.count = result.count;
     if (sameDetail()) detail.value.close();
-    notify('Đã thêm ' + p.name + ' vào giỏ hàng.');
+    notify(
+      'Đã thêm ' + p.name + (p.sizes?.length ? ' · Cỡ ' + chosen.value[p.id] : '') + ' vào giỏ hàng.',
+    );
   } catch (e) {
     if (!current()) return;
     if (e.code === 403) {
@@ -201,14 +207,7 @@ function browse() {
     <p v-else-if="busy">Đang tải…</p>
     <p v-else-if="!data.items.length">
       Không tìm thấy sản phẩm.
-      <button
-        @click="
-          filters.q = '';
-          load();
-        "
-      >
-        Xem lại
-      </button>
+      <button @click="clear">Xem lại</button>
     </p>
     <div class="grid">
       <article v-for="(p, i) in data.items" :key="p.id">
@@ -222,6 +221,7 @@ function browse() {
           >{{ String(data.pagination.offset + i + 1).padStart(2, '0') }} · {{ p.category }} ·
           {{ p.quantity ? 'Còn ' + p.quantity : 'Hết hàng' }}</small
         >
+        <span v-if="p.temp_min != null" class="weather">Gợi ý {{ p.temp_min }}–{{ p.temp_max }} °C</span>
         <h3>
           <button class="plain piece-name" type="button" @click="showProduct(p)">
             {{ p.name }} <ArrowUpRight :size="16" aria-hidden="true" />
@@ -232,6 +232,7 @@ function browse() {
           v-if="state.actor?.role !== 'admin'"
           :product="p"
           v-model="qty[p.id]"
+          v-model:size="chosen[p.id]"
           :disabled="!canShop"
           :pending="busy || adding"
           @buy="add(p)"
@@ -269,12 +270,16 @@ function browse() {
         <p class="kicker">{{ selected.category }}</p>
         <h2 id="piece-title">{{ selected.name }}</h2>
         <strong class="price">{{ price(selected.price) }}</strong>
+        <span v-if="selected.temp_min != null" class="weather"
+          >Gợi ý mặc khi {{ selected.temp_min }}–{{ selected.temp_max }} °C</span
+        >
         <p v-if="selected.description">{{ selected.description }}</p>
         <p>{{ selected.quantity ? 'Còn ' + selected.quantity + ' sản phẩm' : 'Hết hàng' }}</p>
         <Purchase
           v-if="state.actor?.role !== 'admin'"
           :product="selected"
           v-model="qty[selected.id]"
+          v-model:size="chosen[selected.id]"
           :disabled="!canShop"
           :pending="busy || adding"
           @buy="add(selected, true)"
@@ -284,3 +289,11 @@ function browse() {
     </div>
   </dialog>
 </template>
+<style scoped>
+.weather {
+  color: var(--ink);
+  font-size: 0.9rem;
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
+}
+</style>

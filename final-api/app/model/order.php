@@ -58,8 +58,9 @@ function checkout(array $actor, array $a): array
             if ($qty > $it['stock']) {
                 throw new ApiException(409, "Sản phẩm {$it['name']} chỉ còn {$it['stock']}.");
             }
-            $confirmed[] = [$it['cart_id'], $it['product_id'], $it['name'], $qty, $it['price']];
-            $lines[] = "{$it['name']}: {$it['price']} × $qty = " . ($it['price'] * $qty) . ' đ';
+            $confirmed[] = [$it['cart_id'], $it['product_id'], $it['size_code'], $it['name'], $qty, $it['price']];
+            $label = $it['name'] . ($it['size_code'] === '' ? '' : ' · Cỡ ' . $it['size_code']);
+            $lines[] = "$label: {$it['price']} × $qty = " . ($it['price'] * $qty) . ' đ';
         }
         $version = hash('sha256', json_encode([$uid, $actor['session_version'], $confirmed, $address], JSON_THROW_ON_ERROR));
         if (!$preview && ($a['version'] ?? null) !== $version) {
@@ -70,10 +71,7 @@ function checkout(array $actor, array $a): array
         }
         foreach ($cart['items'] as $it) {
             $qty = $it['quantity'];
-            $updated = query('UPDATE products SET quantity=quantity-? WHERE id=? AND quantity>=?', [$qty, $it['product_id'], $qty]);
-            if ($updated->rowCount() !== 1) {
-                throw new ApiException(409, 'Tồn kho đã thay đổi. Hãy kiểm tra lại.');
-            }
+            adjustInventory($it['product_id'], $it['size_code'], -$qty);
         }
         for ($try = 0; $try < 10; $try++) {
             $code = 'OD' . date('Ymd') . '-' . sprintf('%04d', random_int(0, 9999));
@@ -88,7 +86,7 @@ function checkout(array $actor, array $a): array
         }
         $id = (int)db()->lastInsertId();
         foreach ($cart['items'] as $it) {
-            query('INSERT INTO order_details(order_id,product_id,product_name,price,quantity) VALUES(?,?,?,?,?)', [$id,$it['product_id'],$it['name'],$it['price'],$it['quantity']]);
+            query('INSERT INTO order_details(order_id,product_id,product_name,price,quantity,size_code) VALUES(?,?,?,?,?,?)', [$id,$it['product_id'],$it['name'],$it['price'],$it['quantity'],$it['size_code']]);
         }
         recordEvent($id, null, 1, $actor, 'Mới đặt');
         query('DELETE FROM carts WHERE user_id=?', [$uid]);
@@ -111,7 +109,10 @@ function detail(int $id, array $actor, bool $lock = false): array
     if (!$order) {
         throw new ApiException(404, 'Đơn hàng không tồn tại.');
     }
-    $order['items'] = query('SELECT d.*,p.quantity AS stock FROM order_details d JOIN products p ON d.product_id=p.id WHERE d.order_id=? ORDER BY d.product_id', [$id])->fetchAll();
+    $order['items'] = query("SELECT d.*,CASE WHEN d.size_code='' THEN p.quantity ELSE COALESCE(s.quantity,0) END AS stock
+        FROM order_details d JOIN products p ON d.product_id=p.id
+        LEFT JOIN product_sizes s ON s.product_id=p.id AND s.size_code=d.size_code
+        WHERE d.order_id=? ORDER BY d.product_id,d.size_code", [$id])->fetchAll();
     $name = $admin ? 'COALESCE(a.login_id,u.email) AS actor' : "IF(h.actor_type=1,'Bạn','Cửa hàng') AS actor";
     $order['history'] = query("SELECT h.from_status,h.to_status,h.note,h.created,$name FROM order_histories h LEFT JOIN admins a ON h.actor_type=2 AND h.actor_id=a.id LEFT JOIN users u ON h.actor_type=1 AND h.actor_id=u.id WHERE h.order_id=? ORDER BY h.created,h.id", [$id])->fetchAll();
     return $order;
@@ -171,7 +172,7 @@ function changeOrder(array $actor, array $a): array
         }
         if ($cancel) {
             foreach ($order['items'] as $it) {
-                query('UPDATE products SET quantity=quantity+? WHERE id=?', [$it['quantity'],$it['product_id']]);
+                adjustInventory($it['product_id'], $it['size_code'], $it['quantity']);
             }
         }
         recordEvent($id, $from, $to, $actor, $note);
@@ -179,6 +180,11 @@ function changeOrder(array $actor, array $a): array
     });
     $label = [2 => 'đang được giao',3 => 'đã giao thành công',9 => 'đã hủy'][$to];
     $title = "Đơn {$order['order_code']} $label";
+    foreach ($order['items'] as $item) {
+        if ($item['size_code'] !== '') {
+            $note .= "\n{$item['product_name']} · Cỡ {$item['size_code']} × {$item['quantity']}";
+        }
+    }
     return ['mail_sent' => sendShopMail($order['email'], $title, $title . "\n" . $note),'status' => $to];
 }
 function orders(array $who): array

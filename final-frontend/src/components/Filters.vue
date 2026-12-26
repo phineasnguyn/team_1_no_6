@@ -37,6 +37,13 @@ defineEmits(['search', 'clear']);
       placeholder="Giá đến"
       aria-label="Giá đến"
     />
+    <input
+      type="text"
+      v-model.trim="fields.temp"
+      placeholder="Nhiệt độ (°C)"
+      aria-label="Nhiệt độ (°C)"
+      title="Gợi ý phối đồ theo nhiệt độ từ -50 đến 60 °C"
+    />
     <select v-if="admin" v-model="fields.stock" aria-label="Tồn kho">
       <option value="">Mọi mức kho</option>
       <option value="available">Còn hàng</option>
