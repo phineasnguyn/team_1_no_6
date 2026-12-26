@@ -108,3 +108,7 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [OPS-031](plans/completed/OPS-031.md) · PASS full
 - 26/12/2026 · [OPS-032](plans/completed/OPS-032.md) · PASS full
   - FEATURE-01 đến FEATURE-03 · 148/148 Playwright, 12/12 workflow, 9/9 điều phối, 2/2 Vitest, API, kiểm tra mã và build đạt. Ca chuyên biệt độc lập đạt khi tranh chiếc cuối, hủy đồng thời, hoàn kho sau nhập tối đa, lỗi lịch sử và xác nhận email Mailpit. Thử thêm trên trình duyệt 360 px với dữ liệu thật của DB thử cho No07, No10, No18. [Tự thử và vấn đáp](learning/feature-01-03.md). Cần SQL 05 trước khi dùng mã mới. Không nạp 06 vào dữ liệu cũ.
+- 26/12/2026 · [OPS-033](plans/completed/OPS-033.md) · PASS full
+  - [DESIGN-04](design/design-04.md) · 18 màn hình, 90 lượt đo. Đạt 153/153 Playwright trên Chromium và 11/11 ca giao diện trên từng trình duyệt Firefox, WebKit. Đã kiểm tra thẻ đơn trên màn hẹp và focus khi đóng chi tiết. QA-01 còn riêng. Giữ ở local, chưa điều chỉnh quy tắc nhánh design.
+- 26/12/2026 · [OPS-034](plans/completed/OPS-034.md) · PASS quick
+  - [Bộ ảnh tại 5187](design/nordic.md) · 11 sản phẩm mới trong Docker nội bộ, ba ảnh lớn. PASS xem và chọn M cả 11, xác nhận giỏ tạm và 14/14 ca hồi quy trên Docker khác. Ảnh, SQL cục bộ và cấu hình không thuộc Git. Chưa chạy QA-01.

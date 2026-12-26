@@ -5,6 +5,7 @@ import { computed, ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowUpRight, X, ZoomIn } from '@lucide/vue';
 import Editorial from '../components/Editorial.vue';
+import { editorialItems } from '../services/editorial';
 import { api, params, photo, price, state, notify } from '../services/api';
 import { shopQuery } from '../services/shopQuery';
 import Pager from '../components/Pager.vue';
@@ -22,12 +23,14 @@ const detail = ref(null),
 let opening = 0;
 const pieces = computed(() => {
   if (Object.keys(route.query).length || error.value) return [];
-  // Only show catalog photos curated for the campaign, never customer uploads.
-  return ['13.jpg', '0.jpg']
-    .map((avatar) => data.value.items.find((item) => item.avatar === avatar && item.quantity > 0))
-    .filter(Boolean);
+  const localPreview =
+    import.meta.env.DEV && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+  return editorialItems(data.value.items, localPreview ? import.meta.env.VITE_LOCAL_EDITORIAL : '');
 });
-function showProduct(product) {
+const referencePhotos = computed(() => pieces.value.some((item) => !/^\d+\.jpg$/.test(item.avatar)));
+function showProduct(product, trigger) {
+  // WebKit does not focus a clicked button before the dialog saves its return target.
+  trigger.focus({ preventScroll: true });
   opening++;
   detailError.value = '';
   selected.value = product;
@@ -184,7 +187,12 @@ function browse() {
         aria-label="Tìm sản phẩm"
       /><button class="plain" aria-label="Tìm kiếm"><Search :size="19" /></button></form
   ></Teleport>
-  <Editorial :pieces="pieces" @detail="showProduct" @browse="browse" />
+  <Editorial
+    :class="{ 'reference-photos': referencePhotos }"
+    :pieces="pieces"
+    @detail="showProduct"
+    @browse="browse"
+  />
   <section class="wrap" id="shop">
     <p v-if="!state.checkingShop && !state.csrf" class="error" role="alert">
       Chưa xác minh được phiên đăng nhập.
@@ -216,14 +224,14 @@ function browse() {
             class="magnifier"
             aria-hidden="true"
           /><span v-if="!p.quantity">Hết hàng</span>
+          <em v-if="p.temp_min != null" class="weather">Gợi ý {{ p.temp_min }}–{{ p.temp_max }} °C</em>
         </div>
         <small
           >{{ String(data.pagination.offset + i + 1).padStart(2, '0') }} · {{ p.category }} ·
           {{ p.quantity ? 'Còn ' + p.quantity : 'Hết hàng' }}</small
         >
-        <span v-if="p.temp_min != null" class="weather">Gợi ý {{ p.temp_min }}–{{ p.temp_max }} °C</span>
         <h3>
-          <button class="plain piece-name" type="button" @click="showProduct(p)">
+          <button class="plain piece-name" type="button" @click="showProduct(p, $event.currentTarget)">
             {{ p.name }} <ArrowUpRight :size="16" aria-hidden="true" />
           </button>
         </h3>
@@ -255,16 +263,16 @@ function browse() {
     @close="!$event.target.open && (selected = null)"
     @click.self="detail.close()"
   >
+    <button
+      type="button"
+      class="plain dismiss"
+      aria-label="Đóng chi tiết"
+      @click="detail.close()"
+      autofocus
+    >
+      <X />
+    </button>
     <div v-if="selected" class="piece-body">
-      <button
-        type="button"
-        class="plain dismiss"
-        aria-label="Đóng chi tiết"
-        @click="detail.close()"
-        autofocus
-      >
-        <X />
-      </button>
       <ZoomPhoto :src="photo(selected.avatar)" :alt="selected.name" />
       <div class="piece-info">
         <p class="kicker">{{ selected.category }}</p>
@@ -274,7 +282,12 @@ function browse() {
           >Gợi ý mặc khi {{ selected.temp_min }}–{{ selected.temp_max }} °C</span
         >
         <p v-if="selected.description">{{ selected.description }}</p>
-        <p>{{ selected.quantity ? 'Còn ' + selected.quantity + ' sản phẩm' : 'Hết hàng' }}</p>
+        <p v-if="selected.sizes?.length && selected.quantity">
+          Tổng tồn · {{ selected.quantity }} sản phẩm
+        </p>
+        <p v-else>
+          {{ selected.quantity ? 'Còn ' + selected.quantity + ' sản phẩm' : 'Hết hàng' }}
+        </p>
         <Purchase
           v-if="state.actor?.role !== 'admin'"
           :product="selected"
@@ -290,7 +303,22 @@ function browse() {
   </dialog>
 </template>
 <style scoped>
-.weather {
+.reference-photos :deep(.feature-photo) {
+  object-position: 18% top;
+}
+
+@media (max-width: 1020px) {
+  :global(header.mast:has(+ main .editorial.reference-photos)) {
+    position: relative;
+    background: var(--ink);
+  }
+
+  .reference-photos :deep(.spread--first) {
+    min-height: max(510px, calc(95svh - 10rem));
+  }
+}
+
+.piece-info .weather {
   color: var(--ink);
   font-size: 0.9rem;
   letter-spacing: 0.015em;

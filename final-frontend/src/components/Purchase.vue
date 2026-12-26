@@ -20,12 +20,15 @@ defineEmits(['buy']);
 </script>
 <template>
   <div v-if="product.sizes?.length" class="sizes" role="group" :aria-label="'Cỡ ' + product.name">
-    <span aria-live="polite">{{ size ? 'Cỡ ' + size + ' · Còn ' + stock : 'Chọn cỡ' }}</span>
+    <span aria-live="polite">{{
+      !product.quantity ? 'Hết tất cả các cỡ' : size ? 'Cỡ ' + size + ' · Còn ' + stock : 'Chọn cỡ'
+    }}</span>
     <button
       type="button"
       v-for="s in product.sizes"
       :key="s.size_code"
       :aria-pressed="s.size_code === size"
+      :title="s.quantity ? 'Còn ' + s.quantity + ' sản phẩm' : 'Hết cỡ ' + s.size_code"
       :disabled="disabled || pending || !s.quantity"
       @click="choose(s.size_code)"
     >
@@ -46,33 +49,3 @@ defineEmits(['buy']);
     /><button :disabled="disabled || pending || !stock">Thêm vào giỏ</button>
   </form>
 </template>
-<style scoped>
-.sizes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0;
-}
-.sizes span {
-  width: 100%;
-  font-size: 0.85rem;
-}
-.sizes button[type='button'] {
-  min-width: 40px;
-  min-height: 40px;
-  padding: 4px 9px;
-  border: 1px solid #8593a3;
-  color: #162f4f;
-  background: transparent;
-  border-radius: 3px;
-}
-.sizes button[aria-pressed='true'],
-.sizes button:enabled:hover {
-  color: #fff;
-  background: #162f4f;
-}
-.sizes button:disabled {
-  text-decoration: line-through;
-  opacity: 0.55;
-}
-</style>

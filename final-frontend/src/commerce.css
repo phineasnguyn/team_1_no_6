@@ -169,11 +169,13 @@
   .my-orders .order-list {
     max-width: 100%;
   }
+  .table.item-lines :is(table, tbody),
   .checkout-flow .table :is(table, tbody),
   .my-orders .order-list :is(table, tbody) {
     display: block;
     width: 100%;
   }
+  .table.item-lines thead,
   .checkout-flow .table thead,
   .my-orders .order-list thead {
     position: absolute;
@@ -187,6 +189,7 @@
     white-space: nowrap;
     border: 0;
   }
+  .table.item-lines tbody tr,
   .checkout-flow .table tbody tr,
   .my-orders .order-list tbody tr {
     display: grid;
@@ -204,12 +207,14 @@
   .my-orders .order-list tbody tr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .table.item-lines td,
   .checkout-flow .table td,
   .my-orders .order-list td {
     min-width: 0;
     padding: 0;
     border: 0;
   }
+  .table.item-lines td[data-label]::before,
   .checkout-flow .table td[data-label]::before,
   .my-orders .order-list td[data-label]::before {
     content: attr(data-label);
@@ -319,4 +324,67 @@
 }
 .admin-space :is(.pair, details) .table td:first-child {
   overflow-wrap: anywhere;
+}
+.orders,
+.checkout-flow {
+  overflow-wrap: anywhere;
+}
+.size-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--ink);
+  background: #e9eef5;
+  font-size: 0.83rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.order-amount {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.admin-space details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+}
+.admin-space details > p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  max-width: 68ch;
+}
+@media (max-width: 759.98px) {
+  .table.item-lines,
+  .admin-space .table.item-lines,
+  .admin-space .table.item-lines table {
+    min-width: 0;
+    border: 0;
+    background: transparent;
+  }
+  .table.item-lines tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+  .table.item-lines tbody tr td:first-child {
+    overflow-wrap: anywhere;
+    grid-column: 1/-1;
+    max-width: none;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+  .table.item-lines tbody tr td[data-label] {
+    padding: 0;
+    min-width: 0;
+    border: none;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .table.item-lines tbody tr td[data-label='Thành tiền']:last-child {
+    grid-column: 1/-1;
+  }
 }
