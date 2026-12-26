@@ -90,7 +90,7 @@ function catalog(bool $admin): array
             try {
                 $args[] = numberField($_GET, $key, $admin ? 1 : $minimum, 2147483647);
             } catch (ApiException $error) {
-                if ($admin || $key === 'category_id') {
+                if ($key === 'category_id') {
                     throw $error;
                 }
                 $label = $key === 'min' ? 'Giá từ' : 'Giá đến';

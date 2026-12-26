@@ -1,7 +1,7 @@
 <script setup>
 import SizeEditor from '../components/SizeEditor.vue';
 import ZoomPhoto from '../components/ZoomPhoto.vue';
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, nextTick } from 'vue';
 import { api, price, photo, formData, notify } from '../services/api';
 import { useRoute, useRouter } from 'vue-router';
 import { pagedList } from '../services/pagination';
@@ -22,18 +22,34 @@ const router = useRouter(),
 const errors = ref({}),
   review = ref(null);
 const read = pagedList(url);
-async function load(page = 1, refresh = false) {
+const filterForm = ref(null);
+const pagerVersion = ref(0);
+let latestSearch = 0;
+async function load(page = 1, refresh = false, size = f.per_page) {
+  const turn = ++latestSearch;
+  if (!refresh) {
+    const message = filterForm.value?.priceError();
+    if (message) {
+      // Restore the displayed page size when a draft prevents the change.
+      if (size !== f.per_page) pagerVersion.value++;
+      err.value = message;
+      return;
+    }
+    f.per_page = size;
+  }
   data.value = { categories: data.value.categories };
   try {
     err.value = '';
-    const result = await read(refresh ? null : f, page);
+    const result = await read(refresh ? null : f, page, () => turn === latestSearch);
     if (result) data.value = result;
   } catch (e) {
     err.value = e.message;
   }
 }
-function clear() {
+async function clear() {
+  filterForm.value?.resetIncomplete();
   Object.assign(f, initial);
+  await nextTick();
   load();
 }
 function edit(p) {
@@ -156,7 +172,14 @@ async function submit() {
           aria-label="Tên hoặc mô tả"
         /><button>Tìm</button>
       </form>
-      <Filters :model="f" :categories="data.categories" admin @search="load()" @clear="clear" />
+      <Filters
+        ref="filterForm"
+        :model="f"
+        :categories="data.categories"
+        admin
+        @search="load()"
+        @clear="clear"
+      />
       <p>{{ data.pagination?.total }} sản phẩm</p>
       <div class="table">
         <table>
@@ -196,16 +219,7 @@ async function submit() {
           </tbody>
         </table>
       </div>
-      <Pager
-        :p="data.pagination"
-        @page="load"
-        @size="
-          (n) => {
-            f.per_page = n;
-            load();
-          }
-        "
-      />
+      <Pager :key="pagerVersion" :p="data.pagination" @page="load" @size="load(1, false, $event)" />
     </template>
     <form novalidate class="stack panel" v-else-if="step < 3" @submit.prevent="submit">
       <h2>{{ step === 1 ? (a.id ? 'Sửa sản phẩm' : 'Thêm sản phẩm') : 'Xác nhận thông tin' }}</h2>

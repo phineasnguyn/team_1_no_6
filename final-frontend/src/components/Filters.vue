@@ -4,8 +4,24 @@ const min = ref(null),
   max = ref(null);
 // Unfinished number input (e.g. "1e") and an empty field both expose value="".
 function priceError() {
-  if (min.value.validity.badInput) return 'Giá từ phải là số nguyên dương.';
-  if (max.value.validity.badInput) return 'Giá đến phải là số nguyên dương.';
+  const minEl = min.value;
+  const maxEl = max.value;
+  for (const [el, label] of [
+    [minEl, 'Giá từ'],
+    [maxEl, 'Giá đến'],
+  ]) {
+    const raw = el.value.trim();
+    const invalidAdmin =
+      props.admin && raw !== '' && (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 2147483647);
+    if (el.validity.badInput || invalidAdmin) {
+      el.focus();
+      return label + ' phải là số nguyên dương.';
+    }
+  }
+  if (props.admin && minEl.valueAsNumber > maxEl.valueAsNumber) {
+    minEl.focus();
+    return 'Giá từ phải nhỏ hơn hoặc bằng giá đến.';
+  }
 }
 function resetIncomplete() {
   for (const el of [min.value, max.value]) if (el.validity.badInput) el.value = '';
@@ -16,7 +32,7 @@ const fields = props.model;
 defineEmits(['search', 'clear']);
 </script>
 <template>
-  <form class="filters product-filters" :novalidate="!admin" @submit.prevent="$emit('search')">
+  <form class="filters product-filters" novalidate @submit.prevent="$emit('search')">
     <select v-model="fields.category_id" aria-label="Danh mục">
       <option value="">Tất cả danh mục</option>
       <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
