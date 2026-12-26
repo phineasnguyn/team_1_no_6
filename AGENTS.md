@@ -28,3 +28,8 @@
 - Đóng tính năng khi luồng chính, lỗi, quyền và hồi quy có bằng chứng. Phân biệt PASS, FAIL và NOT RUN. Kiểm tra tài liệu không chứng minh chức năng đã chạy.
 - Ghi nhật ký cho mỗi commit mã, giữ mã việc trên tiêu đề commit. Stage đúng mã, dùng `node scripts/task.mjs finish MÃ quick` hoặc `full` khi đủ tiêu chí. Một lần finish full thành công đã bao gồm quick và full. Ghi lý do nếu blocked.
 - Cập nhật tiến độ, ghi quyết định và phần còn thiếu. Bàn giao lệnh, kết quả, thay đổi, cách tự thử và 2 câu hỏi vấn đáp. Dừng tại phạm vi được giao.
+
+## Phối hợp với Antigravity
+
+- Khi chủ dự án giao phối hợp, đọc [no6-handoff](.agents/skills/no6-handoff/SKILL.md) và [hướng dẫn CLI](docs/learning/antigravity.md). Codex giữ kế hoạch và Git. Antigravity viết mã chính và sửa theo review. Mỗi lượt một tệp, một người viết.
+- Mở đúng gốc worktree, kiểm tra nhánh, HEAD và việc doing. Chạy thử scripts/agy-task.mjs với mô tả đã rà trước khi dùng --send. Không gửi tài liệu gốc, khóa, dữ liệu thật hay log thô. Bản trả về là đề xuất, không tự chạy hay ghi đè. Codex kiểm tra lại task, tệp gốc, diff và các cổng chất lượng trước khi đóng việc.
