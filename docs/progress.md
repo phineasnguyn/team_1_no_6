@@ -115,3 +115,5 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 26/12/2026 · [OPS-036](plans/completed/OPS-036.md) · PASS full
 - 26/12/2026 · [OPS-037](plans/completed/OPS-037.md) · PASS quick
   - [QA-01 và 7 nhánh local](testing/QA-01.md) · 65/67 nhóm đạt lần này gồm 53 nhóm chức năng của 18 màn hình. Gmail có biên bản cũ, Actions chưa chạy. Đã sửa tổng tồn No07 sau hoàn kho tại 8f5eae1. Chưa đẩy nhánh, mở PR, đổi main hoặc tag.
+- 26/12/2026 · [OPS-040](plans/completed/OPS-040.md) · PASS quick
+  - [Ma trận T5.2 và kế hoạch khắc phục](testing/OPS-040.md) · 60/67 nhóm đạt, 6 nhóm có lỗi, EM2 chưa chạy. Full 154 Chromium, kiểm riêng 30 Firefox và 13 WebKit. Ưu tiên F01 trước khi dùng chung máy. Chưa sửa ứng dụng hay phát hành.
