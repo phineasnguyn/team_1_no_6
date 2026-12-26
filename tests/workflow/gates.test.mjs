@@ -550,14 +550,15 @@ test("T5 release checks both ancestors, active tasks, target stage and replay", 
     original = f.read(policy);
   const zero = "0".repeat(40),
     stage = "docs/requirements/submission.txt";
-  const pin = (t4, t5) =>
+  const pin = (t4, t5, baseline = f.base) =>
     f.write(
       policy,
       original
         .replace("db99b37b017df3e239c3db37dee03a019a08c815", f.base)
         .replace("4afe3fc38b41e609805cccdf60a9a48183572664", f.base)
         .replace("1c79e93a28aa0f624a2b154546999b3b0d19db0d", t4)
-        .replace("1108af30e33f3e3404556c8aafae796e636f13fd", t5),
+        .replace("1108af30e33f3e3404556c8aafae796e636f13fd", t5)
+        .replace("49545ff2e2c41218545a3bd252403c30eb22e87b", baseline),
     );
   const reject = (target, fail, base = zero) =>
     f.call(
@@ -566,13 +567,16 @@ test("T5 release checks both ancestors, active tasks, target stage and replay", 
       { fail },
     );
   pin(f.base, f.base);
+  const work = "chore/t5-quality-gate";
   reject("release/t5", /phải là T5/);
+  reject(work, /phải là T5/);
   f.task("new", "OPS-001", "T5 candidate", stage);
   f.task("start", "OPS-001");
   f.write(stage, "T5\n");
   f.git("add", "docs");
   f.git("commit", "-qm", "chore: prepare [OPS-001]");
   reject("release/t5", /doing/);
+  reject(work, /doing/);
   f.write(
     plan,
     f.read(plan).replace("[ ]", "[x]") +
@@ -588,7 +592,31 @@ test("T5 release checks both ancestors, active tasks, target stage and replay", 
   pin(unknown, f.base);
   reject("release/t5", /thiếu lịch sử/);
   pin(f.base, f.base);
+  pin(f.base, f.base, unknown);
+  reject(work, /T5\.1/);
   assert.match(f.gate("range", zero, "HEAD", "release/t5"), /PASS · 2 commit/);
+  pin(f.base, f.base);
+  for (const branch of [
+    work,
+    "chore/t5-ai-workflow",
+    "design/t5-nordic-system",
+    "feat/t5-storefront",
+    "feat/t5-product-variants",
+    "feat/t5-design-polish",
+    "test/t5-final-qa",
+    "fix/t5-catalog",
+    "design/nordic-atelier",
+  ])
+    assert.match(f.gate("range", zero, "HEAD", branch), /PASS · 2 commit/);
+  assert.match(f.gate("range", f.base, "HEAD", work), /PASS · 2 commit/);
+  for (const name of [
+    "chore/t5-",
+    "design/test",
+    "feat/t5-a/b",
+    "test/t50-a",
+    "release/t5-extra",
+  ])
+    reject(name, /phải là T2/);
   assert.match(f.gate("range", f.base, "HEAD", "main"), /PASS · 2 commit/);
   reject("main", /main chưa/);
   reject("main", /main chưa/, f.earlierT2);
@@ -605,6 +633,7 @@ test("T5 release checks both ancestors, active tasks, target stage and replay", 
   f.git("add", "demo");
   f.git("commit", "-qm", "fix: no plan");
   reject("release/t5", /stage.*doing/);
+  reject(work, /stage.*doing/);
   f.git("rm", "-q", stage);
   f.git("commit", "-qm", "chore: missing stage");
   reject("release/t5", /Thiếu.*submission/);
