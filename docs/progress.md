@@ -112,3 +112,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
   - [DESIGN-04](design/design-04.md) · 18 màn hình, 90 lượt đo. Đạt 153/153 Playwright trên Chromium và 11/11 ca giao diện trên từng trình duyệt Firefox, WebKit. Đã kiểm tra thẻ đơn trên màn hẹp và focus khi đóng chi tiết. QA-01 còn riêng. Giữ ở local, chưa điều chỉnh quy tắc nhánh design.
 - 26/12/2026 · [OPS-034](plans/completed/OPS-034.md) · PASS quick
   - [Bộ ảnh tại 5187](design/nordic.md) · 11 sản phẩm mới trong Docker nội bộ, ba ảnh lớn. PASS xem và chọn M cả 11, xác nhận giỏ tạm và 14/14 ca hồi quy trên Docker khác. Ảnh, SQL cục bộ và cấu hình không thuộc Git. Chưa chạy QA-01.
+- 26/12/2026 · [OPS-036](plans/completed/OPS-036.md) · PASS full
