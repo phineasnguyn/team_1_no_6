@@ -4,6 +4,8 @@ import ZoomPhoto from '../components/ZoomPhoto.vue';
 import { computed, ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Search, ArrowUpRight, X, ZoomIn } from '@lucide/vue';
+import WinterAtlas from '../components/WinterAtlas.vue';
+import { cities, daylight, atlasFits } from '../services/winterAtlas';
 import Editorial from '../components/Editorial.vue';
 import { editorialItems } from '../services/editorial';
 import { api, params, photo, price, state, notify } from '../services/api';
@@ -106,6 +108,33 @@ async function add(p, fromDetail = false) {
 }
 const filterKey = () => params({ ...filters, page: undefined });
 let applied = filterKey();
+const atlasDraft = ref(0);
+const atlasMode = ref(daylight(new Date().getHours()));
+// Follow the existing No15 grid. A narrow row never has two spare cells.
+const narrow = window.matchMedia('(max-width: 820px)');
+const medium = window.matchMedia('(max-width: 1020px)');
+const gridColumns = ref(0);
+function measureGrid() {
+  gridColumns.value = narrow.matches ? 2 : medium.matches ? 3 : 4;
+}
+onMounted(() => {
+  measureGrid();
+  for (const query of [medium, narrow]) query.addEventListener('change', measureGrid);
+});
+onBeforeUnmount(() => {
+  for (const query of [medium, narrow]) query.removeEventListener('change', measureGrid);
+});
+const showAtlas = computed(
+  () =>
+    !busy.value &&
+    data.value.temperature_counts &&
+    filterKey() === applied &&
+    atlasFits(data.value.items.length, gridColumns.value),
+);
+function applyAtlasTemperature(degree) {
+  filters.temp = String(degree);
+  load();
+}
 let latestRequest = 0;
 let internalUrl;
 async function load(page = 1, scroll = true) {
@@ -134,6 +163,8 @@ async function load(page = 1, scroll = true) {
     }
     applied = key;
     filters.page = submitted.page;
+    atlasDraft.value =
+      submitted.temp === '' ? cities[(submitted.page - 1) % cities.length].temp : Number(submitted.temp);
     data.value = result;
     if (scroll || !valid || submitted.page !== requested) {
       const target = router.resolve('/?' + params(submitted)).fullPath;
@@ -246,6 +277,18 @@ function browse() {
           @buy="add(p)"
         />
       </article>
+      <WinterAtlas
+        v-if="showAtlas"
+        :key="'atlas-' + data.pagination.page"
+        v-model:mode="atlasMode"
+        v-model:draft="atlasDraft"
+        :page="data.pagination.page"
+        :pages="data.pagination.total_pages"
+        :temp="filters.temp === '' ? null : Number(filters.temp)"
+        :counts="data.temperature_counts"
+        @apply="applyAtlasTemperature"
+        @page="load"
+      />
     </div>
     <Pager
       :p="data.pagination"

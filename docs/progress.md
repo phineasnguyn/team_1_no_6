@@ -133,3 +133,4 @@ Phiên mới có thể chạy `git status -sb`, `git log -5 --oneline`, `node sc
 - 27/12/2026 · [Ứng viên T5.3](testing/T5.3.md) · D01 và EM2 đạt. 214/214 Chromium, các bộ API và 9/9 thư thật vào hộp đến. 66/67 nhóm có bằng chứng trước CI, kiểm tra QA3 trên đúng SHA của PR và main. Xem [yêu cầu Argon2id](decisions/003-password-unicode.md) khi triển khai hoặc hoàn tác.
 - 27/12/2026 · [OPS-042](plans/completed/OPS-042.md) · PASS quick
 - 27/12/2026 · [OPS-043](plans/completed/OPS-043.md) · PASS full
+- 27/12/2026 · [T4-C15-4](plans/completed/T4-C15-4.md) · PASS full

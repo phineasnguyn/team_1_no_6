@@ -98,6 +98,9 @@ function catalog(bool $admin): array
             }
         }
     }
+    // Changing the slider replaces only the previous temperature constraint.
+    $atlasWhere = $where;
+    $atlasArgs = $args;
     filterTemperature($_GET, $where, $args);
     if (isset($_GET['min'], $_GET['max']) && $_GET['min'] > $_GET['max']) {
         invalid($admin ? 'min' : 'max', 'Giá từ phải nhỏ hơn hoặc bằng giá đến.');
@@ -112,6 +115,9 @@ function catalog(bool $admin): array
     };
     $page = listing(productColumns() . ',c.name AS category', $where, $args, $order);
     $page['items'] = array_map('productView', $page['items']);
+    if (!$admin && $page['items']) {
+        $page['temperature_counts'] = temperatureCounts($atlasWhere, $atlasArgs);
+    }
     return $page + ['categories' => categoryOptions($admin)];
 }
 function categoryList(): array
