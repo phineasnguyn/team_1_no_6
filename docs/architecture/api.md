@@ -8,12 +8,18 @@ Các đường dẫn dưới đây tương đối với /api trên Vite hoặc b
 | user/profile.php | GET, POST user | name, avatar hoặc action=password kèm current, password, confirm |
 | admin/users.php | GET, POST admin | q, status, reset hoặc id với lock/unlock/delete/reset |
 | admin/categories.php | GET, POST admin | q hoặc id, tên, thứ tự, cờ hiện, preview hoặc delete |
-| admin/products.php | GET, POST admin | lọc, id, multipart sản phẩm, original_quantity khi sửa, delete khi chưa có đơn |
-| shop/products.php | GET công khai | q, category_id, min, max, sort, page, per_page |
-| shop/cart.php | GET, POST user | product_id, quantity, action add/set/delete |
+| admin/products.php | GET, POST admin | lọc, id, multipart sản phẩm, temp_min, temp_max, sizes, original_quantity và original_sizes khi sửa, delete khi chưa có đơn |
+| shop/products.php | GET công khai | q, category_id, min, max, temp, sort, page, per_page |
+| shop/cart.php | GET, POST user | product_id, size_code, quantity, action add/set/delete |
 | shop/checkout.php | POST user | receiver_name, phone, address, note. Gửi preview=true, kiểm tra kết quả, gửi lại với version |
 | admin/order.php | GET, POST admin | q, status, from, to, id hoặc action next/cancel và trạng thái cũ |
 | shop/orders.php, shop/order_cancel.php | GET, POST user | danh sách/chi tiết của phiên, hủy với id và cancel_reason, thêm reason_detail cho Khác |
-| admin/report.php | GET admin | từ from tới to dạng YYYY-MM, tối đa 24 tháng |
+| admin/report.php | GET admin | từ from tới to dạng YYYY-MM, tối đa 24 tháng, size_breakdown theo sản phẩm và cỡ |
 
 Phân trang 10 hoặc 20. Mã định danh người dùng đến từ session. Xem ví dụ chạy được trong tests/api. Không ghi token vào ảnh chụp, đường dẫn chia sẻ hoặc báo cáo.
+
+## Nordic
+
+- `temp` là số nguyên °C trong [-50, 60]. Khoảng gợi ý bao gồm hai đầu. Để trống cả hai đầu khi chưa có gợi ý, sản phẩm đó chỉ hiện khi không lọc nhiệt độ.
+- `sizes` và `original_sizes` là danh sách dạng `[{"size_code":"M","quantity":3}]` (chuỗi JSON nếu gửi multipart). Mỗi cỡ duy nhất trong sản phẩm. Nhận XXS, XS, S, M, L, XL, XXL, 3XL, 4XL hoặc chuỗi số 10–59, tối đa 50 dòng, tổng nhập 0–99.999. Máy chủ tính lại tổng. Khi sửa gửi cả tồn gốc từng cỡ. Xung đột kho trả 409.
+- Danh sách rỗng dùng kho chung và mã cỡ rỗng. Với sản phẩm chia cỡ, gửi đúng mã khi thêm, sửa, xóa từng dòng. Phiên bản xác nhận gồm cả cỡ. Đơn và email giữ cỡ lúc mua. Báo cáo trả tồn hiện tại, số bán và doanh thu theo ngày giao thành công cho các dòng có cỡ.

@@ -17,7 +17,14 @@ docker compose up -d --build
 Trên Windows chạy trực tiếp, dùng lệnh SOURCE database/03-orders.sql trong mysql client đã chọn đúng DB. Xác minh đăng nhập, giỏ rỗng và tra đơn. Nếu cần phục hồi, giữ nguyên DB hiện tại để điều tra, chạy lại mã T2 với DB riêng đã phục hồi và ảnh đã sao lưu.
 
 ## T4 sang T5
-T5 dùng lại schema 03. Không cần nhập thêm dữ liệu cho DB đang dùng. 04-history.sql chỉ dành cho DB demo hoặc kiểm thử vừa tạo, còn đúng các ID mẫu. Không chạy script này lần hai hoặc vào DB có đơn thật. Để tái hiện T2, dùng tag checkpoint-t2.1 và một DB riêng với 01–02.
+Bản T5.1 trước Nordic dùng lại schema 03. Không cần nhập thêm dữ liệu cho DB đang dùng. 04-history.sql chỉ dành cho DB demo hoặc kiểm thử vừa tạo, còn đúng các ID mẫu. Không chạy script này lần hai hoặc vào DB có đơn thật. Để tái hiện T2, dùng tag checkpoint-t2.1 và một DB riêng với 01–02.
+
+## Nordic · FEATURE-01 đến FEATURE-03
+
+1. Dừng ghi từ API, giao diện và tác vụ định kỳ. Sao lưu DB và thư mục ảnh ra ngoài repo, kiểm thử phục hồi ở DB trống như trên. Xác minh đúng DB, đã có 03, bảng carts có UNIQUE(user_id,product_id) tên user_id, chưa có product_sizes, temp_min hay size_code. Xử lý OPS-008 nếu cần trước khi tiếp tục.
+2. Trên bản sao, dùng mysql client đã chọn đúng DB và chạy `SOURCE database/05-variants.sql` từ gốc dự án (trong Docker dùng `SOURCE /docker-entrypoint-initdb.d/05-variants.sql`). Chỉ chạy một lần. Đối chiếu số dòng, tổng tồn, giỏ, đơn, lịch sử và ảnh. Cả hai cột nhiệt độ ban đầu NULL, product_sizes rỗng, cỡ trên giỏ và đơn cũ là chuỗi rỗng. Không chạy 04 hoặc 06 trên kho đang dùng.
+3. Khi bản sao đạt, áp dụng cùng quy trình trên DB đích trong thời gian bảo trì và cập nhật đồng bộ PHP và Vue. Thử đăng nhập, lọc, đọc đơn cũ, so kho. MySQL tự commit DDL. Nếu lỗi trước khi mở ghi, giữ lại DB lỗi, khôi phục bản sao vào DB khác và trỏ phiên bản mã trước về DB đã kiểm tra cùng ảnh đã sao lưu. Nếu đã mở ghi, dừng ghi và đối soát giao dịch mới trước khi phục hồi.
+4. Sản phẩm chưa có cỡ tiếp tục dùng tổng tồn. Khi chia cỡ, nhập số kiểm đếm thực tế. Không bỏ cỡ đang có trong giỏ hay đơn trạng thái 1 hoặc 2. Muốn ngừng bán mà vẫn cho phép hoàn kho, đặt tồn của cỡ đó bằng 0. SQL 06 chỉ cấp dữ liệu minh họa cho bản mẫu mới. Khoảng nhiệt độ là gợi ý phối đồ, không phải chỉ số bảo hộ.
 
 ## OPS-008 · Giỏ hàng trên T4 hoặc T5 đã nhập 03 cũ
 

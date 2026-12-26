@@ -1,4 +1,5 @@
 <script setup>
+import SizeEditor from '../components/SizeEditor.vue';
 import ZoomPhoto from '../components/ZoomPhoto.vue';
 import { ref, reactive, onMounted } from 'vue';
 import { api, price, photo, formData, notify } from '../services/api';
@@ -11,7 +12,7 @@ import Filters from '../components/Filters.vue';
 const router = useRouter(),
   route = useRoute(),
   url = 'admin/products.php',
-  initial = { q: '', category_id: '', min: '', max: '', stock: '' },
+  initial = { q: '', category_id: '', min: '', max: '', temp: '', stock: '' },
   f = reactive({ ...initial, per_page: 10 }),
   a = ref({}),
   data = ref({}),
@@ -38,8 +39,15 @@ function clear() {
 function edit(p) {
   errors.value = {};
   a.value = p
-    ? { ...p, original_quantity: p.quantity, old: p.avatar, avatar: null }
-    : { category_id: '' };
+    ? {
+        ...p,
+        sizes: p.sizes ?? [],
+        original_sizes: JSON.stringify(p.sizes ?? []),
+        original_quantity: p.quantity,
+        old: p.avatar,
+        avatar: null,
+      }
+    : { category_id: '', sizes: [] };
   step.value = 1;
   err.value = '';
 }
@@ -85,7 +93,22 @@ async function submit() {
         errors.value.avatar = 'Avatar không vượt quá 2MB.';
         return;
       }
-      confirmed = { id, original_quantity, name, category_id, description, price, quantity, avatar };
+      confirmed = {
+        sizes: JSON.stringify(a.value.sizes),
+        original_sizes: a.value.original_sizes,
+        temp_min: a.value.temp_min ?? '',
+        temp_max: a.value.temp_max ?? '',
+        id,
+        original_quantity,
+        name,
+        category_id,
+        description,
+        price,
+        quantity: a.value.sizes.length
+          ? a.value.sizes.reduce((sum, s) => sum + Number(s.quantity), 0)
+          : quantity,
+        avatar,
+      };
       review.value = await api(url, formData({ ...confirmed, preview: 1 }));
     } else {
       await api(url, formData({ ...confirmed, preview: 0 }));
@@ -96,7 +119,17 @@ async function submit() {
   } catch (e) {
     errors.value = e.errors || {};
     if (
-      !['name', 'category_id', 'description', 'quantity', 'price', 'avatar'].some((k) => errors.value[k])
+      ![
+        'name',
+        'category_id',
+        'description',
+        'quantity',
+        'price',
+        'avatar',
+        'temp_min',
+        'temp_max',
+        'sizes',
+      ].some((k) => errors.value[k])
     )
       err.value = e.message;
     step.value = 1;
@@ -143,10 +176,17 @@ async function submit() {
             <tr v-for="(p, i) in data.items" :key="p.id">
               <td>{{ String(data.pagination.offset + i + 1).padStart(2, '0') }}</td>
               <td><ZoomPhoto :src="photo(p.avatar)" :alt="p.name" /></td>
-              <td>{{ p.name }}</td>
+              <td>
+                {{ p.name }}
+                <div v-if="p.temp_min != null">
+                  <small>{{ p.temp_min }}–{{ p.temp_max }} °C</small>
+                </div>
+              </td>
               <td>{{ p.category }}</td>
               <td>{{ price(p.price) }}</td>
-              <td>{{ p.quantity }}</td>
+              <td>
+                {{ p.quantity }} <small v-if="p.sizes?.length">· {{ p.sizes.length }} cỡ</small>
+              </td>
               <td>{{ p.updated?.slice(0, 16) ?? '—' }}</td>
               <td>
                 <button class="plain" @click="$router.push({ query: { id: p.id } })">Sửa</button
@@ -191,13 +231,34 @@ async function submit() {
         >
           <textarea v-bind="attrs" v-model="a.description" required></textarea>
         </FormField>
+        <SizeEditor
+          v-model="a.sizes"
+          :error="errors.sizes"
+          @clear="
+            delete errors.sizes;
+            delete errors.quantity;
+          "
+        />
         <FormField
+          v-if="!a.sizes.length"
           label="Số lượng"
           :error="errors.quantity"
           @clear="delete errors.quantity"
           v-slot="attrs"
           ><input v-bind="attrs" type="number" v-model="a.quantity" required min="0" max="99999"
         /></FormField>
+        <fieldset class="climate">
+          <legend>Nhiệt độ gợi ý (°C) · Không bắt buộc</legend>
+          <FormField
+            v-for="(label, key) in { temp_min: 'Từ (°C)', temp_max: 'Đến (°C)' }"
+            :key="key"
+            :label="label"
+            :error="errors[key]"
+            @clear="delete errors[key]"
+            v-slot="attrs"
+            ><input v-bind="attrs" v-model.trim="a[key]" type="text" placeholder="—"
+          /></FormField>
+        </fieldset>
         <FormField label="Giá bán (đ)" :error="errors.price" @clear="delete errors.price" v-slot="attrs"
           ><input v-bind="attrs" type="number" v-model="a.price" required min="1000" max="100000000"
         /></FormField>
@@ -209,8 +270,16 @@ async function submit() {
         <dd>{{ review.category }}</dd>
         <dt>Mô tả</dt>
         <dd>{{ review.description }}</dd>
+        <template v-if="review.sizes?.length"
+          ><dt>Tồn kho theo cỡ</dt>
+          <dd>{{ review.sizes.map((s) => s.size_code + ' × ' + s.quantity).join(' · ') }}</dd></template
+        >
         <dt>Số lượng</dt>
         <dd>{{ review.quantity }}</dd>
+        <template v-if="review.temp_min != null"
+          ><dt>Nhiệt độ gợi ý</dt>
+          <dd>{{ review.temp_min }}–{{ review.temp_max }} °C</dd></template
+        >
         <dt>Giá bán</dt>
         <dd>{{ price(review.price) }}</dd>
       </dl>
@@ -262,5 +331,14 @@ dd {
 }
 dt {
   font-weight: 600;
+}
+.climate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.climate legend {
+  margin-bottom: 10px;
+  font-size: 0.9rem;
 }
 </style>

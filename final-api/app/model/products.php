@@ -48,6 +48,18 @@ function productWrite(array $a): ?array
             $errors['category_id'] = 'Danh mục không hợp lệ.';
         }
     }
+    $sizes = [];
+    $originalSizes = [];
+    try {
+        $sizes = parseSizes(array_key_exists('sizes', $a) ? $a['sizes'] : []);
+        // Late cancellations can return units after restocking up to the input limit.
+        $originalSizes = $id ? parseSizes($a['original_sizes'] ?? [], 2147483647) : [];
+        if ($sizes) {
+            $a['quantity'] = array_sum(array_column($sizes, 'quantity'));
+        }
+    } catch (ApiException $error) {
+        $errors['sizes'] = $error->errors['sizes'] ?? $error->getMessage();
+    }
     foreach (['quantity' => [0,99999], 'price' => [1000,100000000]] as $key => [$min,$max]) {
         try {
             $a[$key] = numberField($a, $key, $min, $max);
@@ -58,6 +70,9 @@ function productWrite(array $a): ?array
                 : ($empty ? 'Hãy nhập giá bán.' : 'Giá bán phải là số nguyên từ 1.000 đến 100.000.000 (đồng).');
         }
     }
+    // Older clients that omit both fields must not erase temperature data.
+    $setTemp = array_key_exists('temp_min', $a) || array_key_exists('temp_max', $a);
+    [$tempMin, $tempMax] = productTemperatures($a, $errors);
     $preview = preview($a);
     $original = $id && !$preview ? numberField($a, 'original_quantity', 0, 2147483647) : null;
     $file = formImage(!$id, $preview, $errors);
@@ -67,24 +82,40 @@ function productWrite(array $a): ?array
     $quantity = $a['quantity'];
     $price = $a['price'];
     if ($preview) {
-        return compact('name', 'description', 'quantity', 'price') + ['category' => $category['name']];
+        return compact('name', 'description', 'quantity', 'price') + [
+            'category' => $category['name'],
+            'temp_min' => $tempMin,
+            'temp_max' => $tempMax,
+            'sizes' => $sizes
+        ];
     }
-    $values = [$name,$category['id'],$description,$quantity,$price];
+    $values = [$name,$category['id'],$description,$quantity,$price,$tempMin,$tempMax];
     try {
         if ($id) {
-            $old = transaction(function () use ($id, $values, $original, $file) {
-                $now = row('SELECT quantity,avatar FROM products WHERE id=? FOR UPDATE', [$id]);
+            $old = transaction(function () use ($id, $values, $original, $file, $setTemp, $originalSizes, $sizes) {
+                $now = row('SELECT quantity,avatar,temp_min,temp_max FROM products WHERE id=? FOR UPDATE', [$id]);
                 if (!$now || (int)$now['quantity'] !== $original) {
                     throw new ApiException(409, 'Kho đã thay đổi. Tải lại trước khi sửa.');
                 }
+                saveSizes($id, $sizes, $originalSizes);
+                if (!$setTemp) {
+                    $values[5] = $now['temp_min'];
+                    $values[6] = $now['temp_max'];
+                }
                 query(
-                    'UPDATE products SET name=?,category_id=?,description=?,quantity=?,price=?,avatar=? WHERE id=? AND quantity=?',
+                    'UPDATE products SET name=?,category_id=?,description=?,quantity=?,price=?,temp_min=?,temp_max=?,avatar=?,updated=CURRENT_TIMESTAMP WHERE id=? AND quantity=?',
                     [...$values, $file ?? $now['avatar'], $id, $original]
                 );
                 return $now['avatar'];
             });
         } else {
-            query('INSERT INTO products(name,category_id,description,quantity,price,avatar) VALUES(?,?,?,?,?,?)', [...$values,$file]);
+            transaction(function () use ($values, $file, $sizes) {
+                query(
+                    'INSERT INTO products(name,category_id,description,quantity,price,temp_min,temp_max,avatar) VALUES(?,?,?,?,?,?,?,?)',
+                    [...$values,$file]
+                );
+                saveSizes((int)db()->lastInsertId(), $sizes, []);
+            });
         }
     } catch (Throwable $e) {
         removeImage($file);
