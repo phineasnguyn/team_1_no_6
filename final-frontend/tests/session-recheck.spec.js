@@ -86,6 +86,8 @@ test.describe('Không có BroadcastChannel', () => {
     await expect(field(page)).toBeVisible();
     const other = await context.newPage();
     await other.goto('/#/home');
+    // The account menu is already mounted while the initial route is still loading.
+    await expect(other.locator('h1')).toHaveText('Xin chào');
     await other.locator('.account > button').click();
     await other.getByRole('button', { name: 'Đăng xuất' }).click();
     await expect(other).toHaveURL(/#\/login$/);
