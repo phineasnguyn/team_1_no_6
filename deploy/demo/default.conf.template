@@ -30,11 +30,21 @@ server {
     if ($deny_origin) { return 403; }
 
     location = /api { return 404; }
+    proxy_hide_header X-Content-Type-Options;
+    proxy_set_header Host $http_host;
+    proxy_set_header Authorization "";
+    proxy_set_header Proxy "";
+
+    # Optional read-only demo files. Other photos still belong to the upload API.
+    location ~ "^/api/web/(avatar|collection)/[a-f0-9]{32}\\.(jpg|png)$" {
+        root /srv/catalog;
+        try_files $uri @photo;
+    }
+    location @photo {
+        rewrite ^/api/(.*)$ /$1 break;
+        proxy_pass http://shop_api;
+    }
     location /api/ {
-        proxy_hide_header X-Content-Type-Options;
-        proxy_set_header Host $http_host;
-        proxy_set_header Authorization "";
-        proxy_set_header Proxy "";
         proxy_pass http://shop_api/;
     }
 

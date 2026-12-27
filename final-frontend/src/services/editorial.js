@@ -1,5 +1,5 @@
 // Match the approved filenames, never an ID whose photo can change.
-// Development config accepts avatar or avatar:landscape:focusY (0–100%).
+// Campaign config accepts avatar or avatar:landscape:focusY (0–100%).
 const AVATAR_PATTERN = /^[0-9a-f]{32}\.(?:jpg|jpeg|png)$/;
 const LANDSCAPE_PATTERN = /^[0-9a-f]{32}\.jpg$/;
 const FOCUS_Y_PATTERN = /^(?:100|[1-9]?\d)$/;
@@ -56,10 +56,20 @@ export function editorialItems(items, approved = '') {
     entries
       .map(({ avatar, landscape, focusY }) => {
         const item = items.find((p) => p.avatar === avatar && p.quantity > 0);
-        // Only the local allowlist can supply landscape fields.
+        // Only the approved configuration can supply landscape fields.
         return item && { ...item, landscape, focusY };
       })
       .filter(Boolean);
   const campaign = select(parseApprovedList(approved));
   return campaign.length ? campaign : select(FALLBACK_AVATARS.map((avatar) => ({ avatar })));
+}
+
+export function campaignConfig(env, origin) {
+  if (env.DEV && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname)) {
+    return env.VITE_LOCAL_EDITORIAL || '';
+  }
+  if (env.PROD && origin.startsWith('https://') && origin === env.VITE_DEMO_ORIGIN) {
+    return env.VITE_DEMO_EDITORIAL || '';
+  }
+  return '';
 }

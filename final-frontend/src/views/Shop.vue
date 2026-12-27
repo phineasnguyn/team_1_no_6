@@ -7,7 +7,7 @@ import { Search, ArrowUpRight, X, ZoomIn } from '@lucide/vue';
 import WinterAtlas from '../components/WinterAtlas.vue';
 import { cities, daylight, atlasFits } from '../services/winterAtlas';
 import Editorial from '../components/Editorial.vue';
-import { editorialItems } from '../services/editorial';
+import { campaignConfig, editorialItems } from '../services/editorial';
 import { api, params, photo, price, state, notify } from '../services/api';
 import { shopQuery } from '../services/shopQuery';
 import Pager from '../components/Pager.vue';
@@ -25,9 +25,17 @@ const detail = ref(null),
 let opening = 0;
 const pieces = computed(() => {
   if (Object.keys(route.query).length || error.value) return [];
-  const localPreview =
-    import.meta.env.DEV && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
-  return editorialItems(data.value.items, localPreview ? import.meta.env.VITE_LOCAL_EDITORIAL : '');
+  const config = campaignConfig(
+    {
+      DEV: import.meta.env.DEV,
+      PROD: import.meta.env.PROD,
+      VITE_LOCAL_EDITORIAL: import.meta.env.DEV ? import.meta.env.VITE_LOCAL_EDITORIAL : '',
+      VITE_DEMO_ORIGIN: import.meta.env.VITE_DEMO_ORIGIN,
+      VITE_DEMO_EDITORIAL: import.meta.env.VITE_DEMO_EDITORIAL,
+    },
+    window.location.origin,
+  );
+  return editorialItems(data.value.items, config);
 });
 const referencePhotos = computed(() => pieces.value.some((item) => !/^\d+\.jpg$/.test(item.avatar)));
 function showProduct(product, trigger) {
