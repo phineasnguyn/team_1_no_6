@@ -18,3 +18,7 @@ Thay phần Mailpit dành cho địa chỉ thật trong [hồ sơ mở public](V
 - Chạy model PHP của image trên MySQL tạm biệt lập với seed. Gmail chấp nhận 7 thư thật gồm kích hoạt, mật khẩu sau khi mô phỏng yêu cầu và duyệt, 2 xác nhận, đang giao, đã giao và hủy. Đã kích hoạt bằng token trên bản thử và từ chối dùng lại. Không sử dụng token đó trên website thật. Đã gỡ DB và mạng thử.
 - API đang chạy không đọc được tệp Gmail. Thử .test vào Mailpit, kiểm HTTP đăng ký xem trước, quên mật khẩu cho địa chỉ không tồn tại, từ chối token sai, phân quyền, 100 món và TLS. Giữ web, DB, Mailpit và proxy. Dự án cũ giữ ID, chứng chỉ, HTML và 32/32 phản hồi 200.
 - Chưa kiểm thử tải, chạy lại full 18 màn hình, giao dịch mua thật hoặc bấm liên kết kích hoạt trong hộp thư trên DB public. Xác nhận SMTP khác với xác nhận thư vào Inbox.
+
+## Xác nhận từ hộp thư nhận thử
+
+Ngày 27/12/2026, chủ hộp thư đã đối chiếu và xác nhận nhận đủ 7/7 thư trong Hộp thư đến, nội dung khớp. Gồm một thư kích hoạt, một thư cấp lại mật khẩu sau duyệt, ba thư cho đơn giao thành công và hai thư cho đơn hủy. Không lưu địa chỉ, liên kết, mật khẩu hay nội dung thư trong hồ sơ.
