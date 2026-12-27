@@ -14,6 +14,8 @@ async function login(page, id) {
 }
 
 async function logout(page) {
+  // The header can show the account before the initial route commits and closes its menu.
+  await expect(page.getByRole('heading', { name: 'Xin chào', exact: true })).toBeVisible();
   await page.locator('.account > button').click();
   await button(page, 'Đăng xuất').click();
   await expect(page.locator('[autocomplete=username]')).toBeVisible();
