@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { editorialItems } from './editorial';
+import { editorialItems, campaignConfig } from './editorial';
 const a = 'a'.repeat(32) + '.jpg',
   b = 'b'.repeat(32) + '.png',
   other = 'c'.repeat(32) + '.jpg';
@@ -43,4 +43,19 @@ test('Cấu hình ảnh ngang từ chối đường dẫn ngoài, sai định d�
     const [piece] = editorialItems([{ ...product(avatar), landscape: '../x', focusY: 55 }], a);
     expect(piece.landscape).toBeUndefined();
   }
+});
+
+test('Cấu hình demo chỉ áp dụng cho bản production bật riêng trên HTTPS', () => {
+  const env = { PROD: true, VITE_LOCAL_EDITORIAL: a };
+  const origin = 'https://winter.example.test';
+  const enabled = { ...env, VITE_DEMO_ORIGIN: origin, VITE_DEMO_EDITORIAL: b };
+  expect(campaignConfig(env, origin)).toBe('');
+  expect(campaignConfig(enabled, origin)).toBe(b);
+  expect(campaignConfig(enabled, 'https://other.example.test')).toBe('');
+  expect(
+    campaignConfig({ ...enabled, VITE_DEMO_ORIGIN: 'http://winter.test' }, 'http://winter.test'),
+  ).toBe('');
+  expect(campaignConfig({ ...enabled, DEV: true, PROD: false }, origin)).toBe('');
+  expect(campaignConfig({ ...env, DEV: true, PROD: false }, 'http://127.0.0.1:5192')).toBe(a);
+  expect(campaignConfig({ ...env, DEV: true, PROD: false }, 'https://localhost.test')).toBe('');
 });

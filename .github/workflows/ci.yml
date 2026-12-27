@@ -27,6 +27,8 @@ jobs:
           GATE_HEAD: ${{ github.sha }}
           GATE_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: node scripts/gate.mjs ci
+      - name: Test manual deployment guards
+        run: python3 -B -m unittest discover -s deploy/vps
       - name: Prepare isolated environment
         run: |
           cp .env.example .env

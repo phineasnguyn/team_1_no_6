@@ -1,0 +1,8 @@
+**
+!final-frontend/package.json
+!final-frontend/package-lock.json
+!final-frontend/index.html
+!final-frontend/vite.config.js
+!final-frontend/public/favicon.ico
+!final-frontend/src/**
+!deploy/demo/default.conf.template
