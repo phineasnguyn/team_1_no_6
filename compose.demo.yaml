@@ -1,0 +1,137 @@
+# Standalone demo, separate from compose.yaml.
+name: winter54-demo
+x-runtime: &runtime
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: local
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  web:
+    <<: *runtime
+    image: winter54-web:t5.4
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: deploy/demo/web.Dockerfile
+    mem_limit: 96m
+    cpus: 0.25
+    cap_drop: [ALL]
+    environment:
+      DEMO_ORIGIN: ${DEMO_ORIGIN:?Set exact browser origin}
+      NGINX_ENVSUBST_FILTER: "^DEMO_ORIGIN$$"
+    ports: ["127.0.0.1:${DEMO_PORT:-18540}:8080"]
+    networks: [edge, backend]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", 'wget -q -O /dev/null --header "Host: $${DEMO_ORIGIN#*://}" http://127.0.0.1:8080/index.html']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api:
+    <<: *runtime
+    image: winter54-api:t5.4
+    pull_policy: never
+    # Build separately from git archive of the reviewed API tree.
+    command:
+      - apache2-foreground
+      - -c
+      - php_admin_value session.name WINTER54DEMO
+      - -c
+      - php_admin_value session.cookie_path /api/
+      - -c
+      - StartServers 2
+      - -c
+      - MinSpareServers 1
+      - -c
+      - MaxSpareServers 3
+      - -c
+      - MaxRequestWorkers 3
+    mem_limit: 352m
+    cpus: 0.5
+    environment:
+      APP_URL: ${DEMO_ORIGIN:?Set exact browser origin}
+      DB_HOST: db
+      DB_USER: winter
+      DB_NAME: winter_demo
+      DB_PASSWORD: ${DEMO_DB_PASSWORD:?Set a private database password}
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_FROM: shop@example.test
+    networks: [backend, data]
+    volumes:
+      - avatars:/var/www/html/web/avatar
+      - batchlog:/var/www/html/batch/log
+    depends_on:
+      db: { condition: service_healthy }
+      mail: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(in_array('argon2id',password_algos(),true) && @file_get_contents('http://127.0.0.1/shop/products.php?per_page=10') !== false ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  db:
+    <<: *runtime
+    image: mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
+    mem_limit: 736m
+    cpus: 0.5
+    command: ["--default-time-zone=+07:00", "--max-connections=32", "--innodb-buffer-pool-size=128M"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DEMO_ROOT_PASSWORD:?Set a separate database root password}
+      MYSQL_DATABASE: winter_demo
+      MYSQL_USER: winter
+      MYSQL_PASSWORD: ${DEMO_DB_PASSWORD:?Set a private database password}
+    networks: [data]
+    volumes:
+      - dbdata:/var/lib/mysql
+      - &sql
+        type: bind
+        read_only: true
+        bind: { create_host_path: false }
+        source: ./database/01-schema.sql
+        target: /docker-entrypoint-initdb.d/01-schema.sql
+      - <<: *sql
+        source: ./database/02-seed.sql
+        target: /docker-entrypoint-initdb.d/02-seed.sql
+      - <<: *sql
+        source: ./database/03-orders.sql
+        target: /docker-entrypoint-initdb.d/03-orders.sql
+      - <<: *sql
+        source: ./database/04-history.sql
+        target: /docker-entrypoint-initdb.d/04-history.sql
+      - <<: *sql
+        source: ./database/05-variants.sql
+        target: /docker-entrypoint-initdb.d/05-variants.sql
+      - <<: *sql
+        source: ./database/06-variant-demo.sql
+        target: /docker-entrypoint-initdb.d/06-variant-demo.sql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -uwinter winter_demo -e "SELECT 1 FROM product_sizes LIMIT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  mail:
+    <<: *runtime
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    mem_limit: 96m
+    cpus: 0.15
+    environment:
+      MP_MAX_MESSAGES: "50"
+      MP_QUIET: "true"
+    networks: [data]
+
+networks:
+  edge: {}
+  backend: { internal: true }
+  data: { internal: true }
+volumes:
+  avatars: {}
+  batchlog: {}
+  dbdata: {}
